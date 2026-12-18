@@ -68,14 +68,6 @@ func iconURL(u string) bool {
 // ErrNoIcon is Icon's answer for an address with no picture.
 var ErrNoIcon = errors.New("no such icon")
 
-// StockLogo is where a US stock's or ETF's logo is, worn by the perpetuals the
-// crypto exchanges list on it: Financial Modeling
-// Prep's, free and without a key, reached from mainland China without a
-// proxy. Its logos are PNGs of 100 or 250 pixels, drawn on nothing.
-func StockLogo(code string) string {
-	return "https://financialmodelingprep.com/image-stock/" + url.PathEscape(code) + ".png"
-}
-
 func (b Binance) Icon(ctx context.Context, u string) ([]byte, error) {
 	if !iconURL(u) {
 		return nil, fmt.Errorf("icon %q: not an https address", u)

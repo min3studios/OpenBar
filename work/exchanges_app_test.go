@@ -79,8 +79,8 @@ func TestOtherExchanges(t *testing.T) {
 			t.Errorf("%s from %s, want %s", sym, got, want)
 		}
 	}
-	if g := byFeed([]string{"MEXC:BTCUSDT.P", "SSE:600519", "BYBIT:ETHUSDT", "BTCUSDT", "BYBIT:BTCUSDT", "BYBIT:BTCUSDT.P"}); !slices.EqualFunc(g,
-		[][]string{{"BTCUSDT"}, {"BYBIT:ETHUSDT", "BYBIT:BTCUSDT"}, {"BYBIT:BTCUSDT.P"}, {"MEXC:BTCUSDT.P"}, {"SSE:600519"}}, slices.Equal) {
+	if g := byFeed([]string{"MEXC:BTCUSDT.P", "SHFE:au", "BYBIT:ETHUSDT", "BTCUSDT", "BYBIT:BTCUSDT", "BYBIT:BTCUSDT.P"}); !slices.EqualFunc(g,
+		[][]string{{"BTCUSDT"}, {"BYBIT:ETHUSDT", "BYBIT:BTCUSDT"}, {"BYBIT:BTCUSDT.P"}, {"MEXC:BTCUSDT.P"}, {"SHFE:au"}}, slices.Equal) {
 		t.Fatalf("by feed: %v", g)
 	}
 	for _, c := range []struct{ sym, venue, section, after, tag string }{

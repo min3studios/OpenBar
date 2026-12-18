@@ -2,12 +2,7 @@ package main
 
 import (
 	"context"
-	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"path/filepath"
-	"slices"
-	"strings"
 	"testing"
 
 	mygostyle "github.com/egoist/mygo/style"
@@ -17,34 +12,20 @@ import (
 	"candle/market"
 )
 
-var mktCN = []market.Stock{
-	{ID: "SSE:600519", Code: "600519", Name: "Kweichow Moutai", Sector: "Electronic Technology", Last: 250, Change: -1.18, Cap: 3.7e12, Amount: 5e10, Turnover: 0.8, PE: 33, PB: 50, YTD: 12},
-	{ID: "SZSE:300750", Code: "300750", Name: "CATL", Sector: "Electronic Technology", Last: 180, Change: 2.4, Cap: 4.4e12, Amount: 3e10, Turnover: 1.2, PE: 45, PB: 40, YTD: 30},
-	{ID: "SSE:601318", Code: "601318", Name: "Ping An Insurance", Sector: "Electronic Technology", Last: 420, Change: 0.6, Cap: 3.1e12, Amount: 2e10, Turnover: 0.5, PE: 31, PB: 11, YTD: 8},
-	{ID: "SSE:601398", Code: "601398", Name: "ICBC", Sector: "Finance", Last: 300, Change: -0.44, Cap: 8e11, Amount: 5e9, Turnover: 0.6, PE: 13, PB: 2.2, YTD: 15},
-	{ID: "SSE:601857", Code: "601857", Name: "PetroChina", Sector: "Energy Minerals", Last: 110, Change: 3.6, Cap: 4.8e11, Amount: 4e9, Turnover: 0.9, PE: 14, PB: 1.9, YTD: 5},
-	{ID: "SSE:688981", Code: "688981", Name: "SMIC", Sector: "", Last: 2.5, Change: -4.2, Cap: 7e9, Amount: 9e8, Turnover: 12, PE: -2, PB: 1.1, YTD: -40},
-}
-
-// marketMapApp is testApp whose boards come from mktCN and two coins, the
-// fetches answered at once while the map is open.
-func marketMapApp(t *testing.T) (*application, *[]string) {
+// marketMapApp is testApp whose board comes from three coins, the fetch
+// answered at once while the map is open.
+func marketMapApp(t *testing.T) (*application, *int) {
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
-	var asked []string
+	asked := new(int)
 	a.allFetch = func(context.Context) ([]market.Ticker, error) {
+		*asked++
 		return []market.Ticker{
 			{Symbol: "BTCUSDT", Open: 80000, Last: 81600, QuoteVolume: 2e9},
 			{Symbol: "USDCUSDT", Open: 1, Last: 1, QuoteVolume: 5e9},
 			{Symbol: "ETHUSDT", Open: 3000, Last: 2940, QuoteVolume: 1e9},
+			{Symbol: "SOLUSDT", Open: 100, Last: 104, QuoteVolume: 5e8},
 		}, nil
-	}
-	a.mkt.fetch = func(ctx context.Context, board string) ([]market.Stock, error) {
-		asked = append(asked, board)
-		if board == "crypto" {
-			return a.fetchBoard(ctx, board)
-		}
-		return slices.Clone(mktCN), nil
 	}
 	a.spawn = func(fn func()) {
 		if a.mkt.Open {
@@ -52,125 +33,91 @@ func marketMapApp(t *testing.T) (*application, *[]string) {
 		}
 	}
 	t.Cleanup(a.stopMarketMap)
-	return a, &asked
+	return a, asked
 }
 
-// mktPoint is where the stock id is drawn, or its sector's name, in the
-// window.
-func mktPoint(t *testing.T, tt *ui.Tester, a *application, id, sector string) (float32, float32) {
+// mktPoint is where the coin id is drawn, in the window.
+func mktPoint(t *testing.T, tt *ui.Tester, a *application, id string) (float32, float32) {
 	t.Helper()
 	box, ok := tt.Find("热力图区域")
 	if !ok {
 		t.Fatalf("no map in %v", tt.Texts())
 	}
-	for _, g := range a.mkt.groups {
-		if sector != "" && g.name == sector && g.head > 0 {
-			return box.X + g.r.X + g.r.W/2, box.Y + g.r.Y + g.head/2
-		}
-	}
 	for _, tl := range a.mkt.tiles {
-		if sector == "" && a.mkt.shown[tl.i].ID == id {
+		if a.mkt.shown[tl.i].ID == id {
 			return box.X + tl.r.X + tl.r.W/2, box.Y + tl.r.Y + tl.r.H/2
 		}
 	}
-	t.Fatalf("%s%s is not on the map", id, sector)
+	t.Fatalf("%s is not on the map", id)
 	return 0, 0
 }
 
 func TestMarketMap(t *testing.T) {
-	a, asked := marketMapApp(t)
+	a, _ := marketMapApp(t)
 	tt := newTester(a, true)
 	click(t, tt, "工具")
 	click(t, tt, "市场热力图")
-	if !a.mkt.Open || !a.modalOpen() || len(a.mkt.Rows) != len(mktCN) {
-		t.Fatalf("Tools → 市场热力图: open %v, %d stocks", a.mkt.Open, len(a.mkt.Rows))
+	if !a.mkt.Open || !a.modalOpen() || len(a.mkt.Rows) != 3 {
+		t.Fatalf("Tools → 市场热力图: open %v, %d coins", a.mkt.Open, len(a.mkt.Rows))
 	}
-	for _, want := range []string{"A股", "港股", "加密货币", "按市值", "按成交额", "热力图", "列表", "6 只", "涨跌：上涨", "市盈率：亏损", "换手率：10% 以上"} {
+	for _, want := range []string{"热力图", "列表", "3 个", "涨跌：上涨"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %v", want, tt.Texts())
 		}
 	}
+	// The A shares and Hong Kong's, which Eastmoney gave, are gone from it.
+	for _, gone := range []string{"A股", "港股", "按市值", "市盈率：亏损", "换手率：不限"} {
+		if tt.HasText(gone) {
+			t.Errorf("the map still offers %q", gone)
+		}
+	}
 	shot(t, tt, "market-map-dark")
-
-	// A sector's name shows it alone, until 全部板块.
-	x, y := mktPoint(t, tt, a, "", "Electronic Technology")
-	tt.ClickAt(testPoint(x, y))
-	tt.Frame()
-	if a.mkt.Sector != "Electronic Technology" || len(a.mktShown()) != 3 {
-		t.Fatalf("clicking 电子科技 shows %q, %d stocks", a.mkt.Sector, len(a.mktShown()))
-	}
-	click(t, tt, "← 全部板块（当前：电子科技）")
-	if a.mkt.Sector != "" {
-		t.Fatalf("全部板块 left %q", a.mkt.Sector)
+	// The stablecoins are left off; the rest are Binance's by turnover.
+	if got := a.mktShown(); len(got) != 3 || got[0].ID != "BTCUSDT" || got[1].ID != "ETHUSDT" || got[2].ID != "SOLUSDT" {
+		t.Errorf("coins %+v, want BTC, ETH and SOL by turnover", got)
 	}
 
-	// The filters narrow the map, and are kept.
+	// The filter narrows the map, and is kept.
 	click(t, tt, "涨跌：上涨")
 	for _, s := range a.mktShown() {
 		if s.Change <= 0 {
 			t.Errorf("上涨 kept %s at %v%%", s.ID, s.Change)
 		}
 	}
+	if got := loadSettings(a.file).Market.Move; got != "up" {
+		t.Errorf("saved %q, want the up filter", got)
+	}
 	click(t, tt, "涨跌：不限")
-	click(t, tt, "市盈率：亏损")
-	if got := a.mktShown(); len(got) != 1 || got[0].ID != "SSE:688981" {
-		t.Errorf("亏损 shows %+v, want SMIC", got)
-	}
-	if loadSettings(a.file).Market.PE != "loss" {
-		t.Errorf("saved %+v, want the loss filter", loadSettings(a.file).Market)
-	}
-	click(t, tt, "市盈率：不限")
 
-	// The table sorts by a column, and a row opens its stock.
+	// The table sorts by a column, and a row opens its coin.
 	click(t, tt, "列表")
-	if !a.set.Market.List || !tt.HasText("300750") || !tt.HasText("电子科技") {
+	if !a.set.Market.List || !tt.HasText("ETH") {
 		t.Fatalf("list view %v: %v", a.set.Market.List, tt.Texts())
 	}
 	shot(t, tt, "market-map-list")
 	click(t, tt, "涨跌")
-	if got := a.mktShown(); got[0].ID != "SSE:601857" || got[len(got)-1].ID != "SSE:688981" {
-		t.Errorf("by 涨跌 %v … %v, want PetroChina first, SMIC last", got[0].ID, got[len(got)-1].ID)
+	if got := a.mktShown(); got[0].ID != "SOLUSDT" || got[len(got)-1].ID != "ETHUSDT" {
+		t.Errorf("by 涨跌 %v … %v, want SOL first, ETH last", got[0].ID, got[len(got)-1].ID)
 	}
 	click(t, tt, "涨跌 ▼")
-	if got := a.mktShown(); got[0].ID != "SSE:688981" {
-		t.Errorf("涨跌 again starts at %v, want SMIC", got[0].ID)
+	if got := a.mktShown(); got[0].ID != "ETHUSDT" {
+		t.Errorf("涨跌 again starts at %v, want ETH", got[0].ID)
 	}
-	if !tt.HasText("PetroChina") {
-		t.Errorf("a stock's name is not by its code: %v", tt.Texts())
-	}
-	click(t, tt, "601857")
-	if a.mkt.Open || a.symbol != "SSE:601857" {
-		t.Fatalf("a row: open %v, chart on %q, want SSE:601857", a.mkt.Open, a.symbol)
+	click(t, tt, "SOL")
+	if a.mkt.Open || a.symbol != "SOLUSDT" {
+		t.Fatalf("a row: open %v, chart on %q, want SOLUSDT", a.mkt.Open, a.symbol)
 	}
 
-	// On the map, a stock's tile opens it.
+	// On the map, a coin's tile opens it.
 	click(t, tt, "工具")
 	click(t, tt, "市场热力图")
 	click(t, tt, "热力图")
-	x, y = mktPoint(t, tt, a, "SZSE:300750", "")
+	x, y := mktPoint(t, tt, a, "ETHUSDT")
 	tt.ClickAt(testPoint(x, y))
 	tt.Frame()
-	if a.mkt.Open || a.symbol != "SZSE:300750" {
-		t.Fatalf("CATL's tile: open %v, chart on %q", a.mkt.Open, a.symbol)
+	if a.mkt.Open || a.symbol != "ETHUSDT" {
+		t.Fatalf("ETH's tile: open %v, chart on %q", a.mkt.Open, a.symbol)
 	}
-
-	// Coins have no ratios: those choices go. They are Binance's by turnover, the stablecoins left off.
-	click(t, tt, "工具")
-	click(t, tt, "市场热力图")
-	click(t, tt, "加密货币")
-	if (*asked)[len(*asked)-1] != "crypto" {
-		t.Fatalf("asked %v", *asked)
-	}
-	a.setMarketPrefs(func(p *mktPrefs) { p.SortCol, p.SortAsc = "pe", false }) // a stock's column, sorting coins by turnover
-	if got := a.mktShown(); len(got) != 2 || got[0].ID != "BTCUSDT" || got[1].ID != "ETHUSDT" {
-		t.Errorf("coins %+v, want BTC and ETH by turnover", got)
-	}
-	for _, gone := range []string{"市盈率：亏损", "换手率：不限"} {
-		if tt.HasText(gone) {
-			t.Errorf("coins still offer %q", gone)
-		}
-	}
-	shot(t, tt, "market-map-crypto")
 }
 
 func TestMarketMapEnglish(t *testing.T) {
@@ -193,33 +140,32 @@ func TestMarketMapEnglish(t *testing.T) {
 	a.setMarketPrefs(func(p *mktPrefs) { p.List = true })
 	tt.Frame()
 	tt.Frame()
-	if !strings.Contains(strings.Join(tt.Texts(), "|"), "Electronic Technology") {
-		t.Errorf("no sector in %v", tt.Texts())
-	}
 	check("list")
 }
 
-// Eastmoney shuts out who asks too much: a board asked for again within
-// the minute is not, and one it does not answer shows as it last came.
+// A board asked for again within the minute is not, and one that does not
+// answer shows as it last came.
 func TestMarketMapKeepsLastData(t *testing.T) {
 	a, asked := marketMapApp(t)
 	tt := newTester(a, true)
 	click(t, tt, "工具")
 	click(t, tt, "市场热力图")
-	click(t, tt, "港股")
-	click(t, tt, "A股")
-	if want := []string{"cn", "hk"}; !slices.Equal(*asked, want) {
-		t.Errorf("asked %q, want each board once", *asked)
+	a.closeMarketMap()
+	a.openMarketMap()
+	tt.Frame()
+	tt.Frame()
+	if *asked != 1 {
+		t.Errorf("asked %d times, want the board once", *asked)
 	}
-	fetch := a.mkt.fetch
-	a.mkt.fetch = func(context.Context, string) ([]market.Stock, error) { return nil, market.ErrEastmoneyResting }
+	fetch := a.allFetch
+	a.allFetch = func(context.Context) ([]market.Ticker, error) { return nil, market.ErrThrottled }
 	click(t, tt, "刷新")
-	if len(a.mkt.Rows) != len(mktCN) || !tt.HasText("没刷新上，显示的是") {
-		t.Errorf("unanswered: %d stocks, %v", len(a.mkt.Rows), tt.Texts())
+	if len(a.mkt.Rows) != 3 || !tt.HasText("没刷新上，显示的是") {
+		t.Errorf("unanswered: %d coins, %v", len(a.mkt.Rows), tt.Texts())
 	}
-	a.mkt.fetch = fetch
+	a.allFetch = fetch
 	click(t, tt, "刷新")
-	if tt.HasText("没刷新上") || !tt.HasText("6 只") {
+	if tt.HasText("没刷新上") || !tt.HasText("3 个") {
 		t.Errorf("answered again: %v", tt.Texts())
 	}
 }
@@ -239,19 +185,5 @@ func TestMarketMapColors(t *testing.T) {
 	k.up, k.down = k.down, k.up
 	if got := mktColor(3, k); got != mygostyle.Hex("#f23645") {
 		t.Errorf("up 3%% where up is red: %+v", got)
-	}
-}
-
-// A board comes from Eastmoney.
-func TestMarketMapFallsBackToEastmoney(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"data":{"total":1,"diff":[{"f3":1,"f12":"600519","f13":1,"f14":"贵州茅台","f20":3e12,"f100":"食品饮料"}]}}`)
-	}))
-	defer srv.Close()
-	a := testApp()
-	a.east = market.Eastmoney{HTTP: srv.Client(), Push: srv.URL}
-	got, err := a.fetchBoard(context.Background(), "cn")
-	if err != nil || len(got) != 1 || got[0].ID != "SSE:600519" {
-		t.Fatalf("%+v %v, want Eastmoney's 600519", got, err)
 	}
 }

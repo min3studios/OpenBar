@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -169,107 +168,8 @@ func TestStreamGrouped(t *testing.T) {
 	}
 }
 
-// Eastmoney's: 30 minutes and months as it has them (a month opening on
-// its 1st), 3 minutes of its minutes and 2 and 12 hours of its 5 minutes
-// from each part of the day's open.
-func TestEastmoneyNewSizes(t *testing.T) {
-	f, e := newFakeEast(t)
-	f.klines["1.600795/1"] = []string{
-		"2026-10-29 09:31,5.30,5.31,5.32,5.29,1,0", "2026-10-29 09:32,5.31,5.32,5.33,5.30,2,0", "2026-10-29 09:33,5.32,5.33,5.34,5.31,3,0",
-		"2026-10-29 09:34,5.33,5.34,5.35,5.32,4,0",
-	}
-	f.klines["1.600795/30"] = []string{"2026-10-29 10:00,5.30,5.31,5.32,5.29,10,0", "2026-10-29 10:30,5.31,5.33,5.34,5.30,20,0"}
-	f.klines["1.600795/103"] = []string{"2026-09-30,5.00,5.20,5.30,4.90,1000,0", "2026-10-29,5.20,5.38,5.40,5.15,600,0"}
-	ctx := context.Background()
-	for _, c := range []struct {
-		sym, iv, asks string
-		loc           *time.Location
-		want          []string
-	}{
-		{"SSE:600795", "3m", "klt=1&lmt=400", shanghai, []string{"10-29 09:30", "10-29 09:33"}},
-		{"SSE:600795", "30m", "klt=30&lmt=500", shanghai, []string{"10-29 09:30", "10-29 10:00"}},
-		{"SSE:600795", "2h", "klt=5&lmt=2500", shanghai, []string{"10-29 09:30", "10-29 13:00"}},
-		{"SSE:600795", "12h", "klt=5&lmt=2500", shanghai, []string{"10-29 09:30"}},
-		{"HKEX:00700", "2h", "klt=5&lmt=2500", hongKong, []string{"10-29 09:30", "10-29 11:30", "10-29 14:00"}},
-		{"SSE:600795", "1M", "klt=103", shanghai, []string{"09-01 09:30", "10-01 09:30"}},
-	} {
-		bars, err := e.Klines(ctx, c.sym, c.iv, 0, 100)
-		if err != nil {
-			t.Errorf("%s %s: %v", c.sym, c.iv, err)
-			continue
-		}
-		if got := times(bars, c.loc); !slices.Equal(got, c.want) || !strings.Contains(f.last(), c.asks) {
-			t.Errorf("%s %s: %v, want %v; asked %s", c.sym, c.iv, got, c.want, f.last())
-		}
-	}
-	three, _ := e.Klines(ctx, "SSE:600795", "3m", 0, 10)
-	if b := three[0]; b.O != 5.30 || b.C != 5.33 || b.H != 5.34 || b.L != 5.29 || b.V != 600 {
-		t.Errorf("the first 3 minutes: %+v", b)
-	}
-	two, _ := e.Klines(ctx, "SSE:600795", "2h", 0, 10)
-	if b := two[0]; b.V != float64(24*25/2)*100 || b.O != 10 { // the morning's 24 bars of 5 minutes
-		t.Errorf("the morning's 2 hours: %+v", b)
-	}
-}
-
-// Tencent's, where Eastmoney does not answer: an A share's 30 minutes and
-// months as it has them, 3 minutes of its minutes, 2 and 12 hours of its
-// hours; Hong Kong's of its minutes.
-func TestTencentNewSizes(t *testing.T) {
-	f := &fakeTencent{
-		mkline: map[string][][]string{
-			"sh600795/m1": {{"202612020930", "5.46", "5.46", "5.46", "5.46", "100"}, {"202612020931", "5.45", "5.41", "5.45", "5.41", "100"},
-				{"202612020932", "5.41", "5.42", "5.43", "5.40", "100"}, {"202612020933", "5.42", "5.44", "5.44", "5.42", "100"}, {"202612020934", "5.44", "5.43", "5.45", "5.43", "100"}},
-			"sh600795/m30": {{"202612021400", "5.41", "5.43", "5.43", "5.39", "100"}, {"202612021430", "5.42", "5.42", "5.43", "5.41", "100"}},
-			"sh600795/m60": {
-				{"202612011030", "5.33", "5.40", "5.41", "5.30", "100"}, {"202612011130", "5.40", "5.42", "5.44", "5.39", "100"},
-				{"202612011400", "5.42", "5.45", "5.50", "5.41", "100"}, {"202612011500", "5.45", "5.46", "5.48", "5.44", "100"},
-				{"202612021030", "5.46", "5.44", "5.47", "5.40", "100"}},
-		},
-		minutes: map[string]string{"hk00700": `[
-			{"date":"20261202","data":["0930 347.200 732401 1","0931 349.600 1041811 1","0932 349.000 1245403 1","0935 350.000 1300000 1"]},
-			{"date":"20261201","data":["1559 350.200 20000000 1","1600 350.000 20595458 1"]}]`},
-	}
-	tc := httptest.NewServer(f)
-	defer tc.Close()
-	e := Eastmoney{HTTP: tc.Client(), His: hangUp(t).URL, Push: hangUp(t).URL, Tencent: tc.URL}
-	ctx := context.Background()
-	for _, c := range []struct {
-		sym, iv, asks string
-		loc           *time.Location
-		want          []string
-	}{
-		{"SSE:600795", "3m", "sh600795,m1,", shanghai, []string{"12-02 09:30", "12-02 09:33"}},
-		{"SSE:600795", "30m", "sh600795,m30,", shanghai, []string{"12-02 13:30", "12-02 14:00"}},
-		{"SSE:600795", "2h", "sh600795,m60,", shanghai, []string{"12-01 09:30", "12-01 13:00", "12-02 09:30"}},
-		{"SSE:600795", "12h", "sh600795,m60,", shanghai, []string{"12-01 09:30", "12-02 09:30"}},
-		{"SSE:600795", "1M", "sh600795,month,", shanghai, []string{"10-01 09:30", "11-01 09:30", "12-01 09:30"}},
-		{"HKEX:00700", "3m", "day/query", hongKong, []string{"12-02 09:30", "12-02 09:33"}},
-		{"HKEX:00700", "30m", "day/query", hongKong, []string{"12-02 09:30"}},
-	} {
-		bars, err := e.Klines(ctx, c.sym, c.iv, 0, 3)
-		if err != nil {
-			t.Errorf("%s %s: %v", c.sym, c.iv, err)
-			continue
-		}
-		if got := times(bars, c.loc); !slices.Equal(got, c.want) || !strings.Contains(f.asked[len(f.asked)-1], c.asks) {
-			t.Errorf("%s %s: %v, want %v; asked %s", c.sym, c.iv, got, c.want, f.asked[len(f.asked)-1])
-		}
-	}
-	three, _ := e.Klines(ctx, "SSE:600795", "3m", 0, 3)
-	// The auction's minute and the three after it: 9:30, 9:31, 9:32.
-	if b := three[0]; b.O != 5.46 || b.C != 5.44 || b.H != 5.46 || b.L != 5.40 || b.V != 40000 {
-		t.Errorf("the first 3 minutes: %+v", b)
-	}
-	month, _ := e.Klines(ctx, "SSE:600795", "1M", 0, 1)
-	if b := month[0]; b.O != 5 || b.C != 5.1 || b.V != 100000 {
-		t.Errorf("this month: %+v", b)
-	}
-}
-
 // Days, weeks and months more than one are made of each feed's own: the
-// exchanges' from 1 January 1970 in UTC, two days to one from an even day;
-// an A share's 5 days of a week's sessions, opening on its Monday.
+// exchanges' from 1 January 1970 in UTC, two days to one from an even day.
 func TestLongBarsOfYourOwn(t *testing.T) {
 	ctx := context.Background()
 	kline := `[[1795672800000,"1","2","0.5","1.5","10",1795676400000,"15"]]`
@@ -294,30 +194,5 @@ func TestLongBarsOfYourOwn(t *testing.T) {
 	bars, err := Binance{HTTP: answers(&asked, "/klines", "["+strings.Join(rows, ",")+"]")}.Klines(ctx, "BTCUSDT", "2d", 0, 10)
 	if want := []Bar{{T: d0, O: 1, H: 9, L: 0.5, C: 2, V: 2}, {T: d0 + 2*86_400_000, O: 3, H: 9, L: 0.5, C: 4, V: 2}}; err != nil || !slices.Equal(bars, want) {
 		t.Fatalf("2d of 1d: %+v, %v", bars, err)
-	}
-
-	tc := httptest.NewServer(&fakeTencent{})
-	defer tc.Close()
-	e := Eastmoney{HTTP: tc.Client(), His: hangUp(t).URL, Push: hangUp(t).URL, Tencent: tc.URL}
-	days, err := e.Klines(ctx, "SSE:600795", "1d", 0, 100)
-	if err != nil {
-		t.Fatal(err)
-	}
-	week := map[string]float64{}
-	monday := func(ms int64) string {
-		d := time.UnixMilli(ms).In(shanghai)
-		return d.AddDate(0, 0, -(int(d.Weekday())+6)%7).Format("01-02")
-	}
-	for _, d := range days {
-		week[monday(d.T)] += d.V
-	}
-	five, err := e.Klines(ctx, "SSE:600795", "5d", 0, 10)
-	if err != nil || len(five) != 10 {
-		t.Fatalf("5d: %d bars, %v", len(five), err)
-	}
-	for _, b := range five {
-		if d := time.UnixMilli(b.T).In(shanghai); d.Weekday() != time.Monday || b.V != week[monday(b.T)] {
-			t.Errorf("5d bar on %s: volume %v, the week's %v", d.Format("Mon 01-02"), b.V, week[monday(b.T)])
-		}
 	}
 }

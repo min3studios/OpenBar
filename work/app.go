@@ -44,13 +44,12 @@ const (
 type application struct {
 	chartContext *ui.Context
 	bin          market.Binance
-	east         market.Eastmoney // the search by Chinese names
-	oanda        market.Oanda     // OANDA's account: forex, metals and CFDs
-	bq           market.Biquote   // biquote.io: forex, metals and CFDs, and coins
-	tq           *market.TqSdk    // China's futures, with a 快期 account
-	postModel    func(func())     // dispatch on the main thread without requesting a window frame
-	post         func(func())     // runs fn on the main thread
-	spawn        func(func())     // starts background work; the tests drop it
+	oanda        market.Oanda   // OANDA's account: forex, metals and CFDs
+	bq           market.Biquote // biquote.io: forex, metals and CFDs, and coins
+	tq           *market.TqSdk  // China's futures, with a 快期 account
+	postModel    func(func())   // dispatch on the main thread without requesting a window frame
+	post         func(func())   // runs fn on the main thread
+	spawn        func(func())   // starts background work; the tests drop it
 	file         string
 	set          settings
 	// saveErr is why the settings last failed to save, "" once they do;
@@ -106,10 +105,7 @@ type application struct {
 	query     string          // what is typed in the search box
 	qb        searchBox       // the box's caret, selection and composition
 	stopWatch context.CancelFunc
-	icons     icons                          // the coins' icons
-	zhFound   map[string][]market.Instrument // what Eastmoney's search found for queries in Chinese, by query
-	zhNames   map[string]string              // the stocks' Chinese names, from those answers
-	zhAsking  string                         // the query being asked
+	icons     icons // the coins' icons
 	// oandaList are the markets the OANDA account has, read with its token;
 	// oandaKinds is the section of the search each is filed under.
 	oandaList    []market.Instrument
@@ -331,12 +327,11 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 	tq := &market.TqSdk{HTTP: bin.HTTP}
 	tq.SetLogin(set.TqUser, set.TqPass)
 	a := &application{
-		bin: bin, east: market.Eastmoney{HTTP: bin.HTTP},
+		bin:   bin,
 		oanda: market.Oanda{HTTP: bin.HTTP, Token: set.Oanda.Token, Account: set.Oanda.Account, Live: set.Oanda.Live},
 		bq:    market.Biquote{HTTP: bin.HTTP},
 		tq:    tq, post: post, file: file, set: set,
-		dayOpens: map[string]dayOpen{},
-		zhFound:  map[string][]market.Instrument{}, zhNames: map[string]string{},
+		dayOpens:       map[string]dayOpen{},
 		bqFetch:        func(ctx context.Context) ([]byte, error) { return market.BiquoteList(ctx, bin.HTTP) },
 		spawn:          func(f func()) { go f() },
 		infos:          map[string]market.Symbol{},
@@ -1011,7 +1006,6 @@ func (a *application) watchQuotes() {
 // Timers for quote batching and search debouncing (overridable in tests).
 var (
 	followFlushDelay = 500 * time.Millisecond
-	searchZhDelay    = 150 * time.Millisecond
 )
 
 func (a *application) follow(ctx context.Context, feed market.Feed, list []string) {
@@ -1057,8 +1051,8 @@ func (a *application) follow(ctx context.Context, feed market.Feed, list []strin
 	}
 }
 
-// findings are what the search shows for query: Binance's pairs, the
-// futures and the US stocks. Asked every frame, it searches once a query.
+// findings are what the search shows for query: the exchanges' pairs and the
+// futures. Asked every frame, it searches once a query.
 func (a *application) findings(query string, limit int) []market.Ticker {
 	hits := a.foundFor(query).hits
 	return hits[:min(len(hits), limit)]
@@ -1084,7 +1078,7 @@ func (a *application) foundFor(query string) *foundCache {
 		if in, ok := market.CnContract(q); ok { // a month of China's futures: au2606
 			local = slices.Concat(local, []market.Instrument{in})
 		}
-		hits := searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList), a.zhFound[q], math.MaxInt)
+		hits := searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList), math.MaxInt)
 		*f = foundCache{done: true, q: q, gen: a.searchGen, hits: hits, groups: groupHits(hits, a.oandaKinds, a.bqKinds)}
 	}
 	return f
@@ -1252,63 +1246,6 @@ func (a *application) loadBiquote() {
 	})
 }
 
-// searchZh asks Eastmoney's search for the stocks a query in Chinese names
-// (闪迪, 海力士, 国电电力, 丰田) or digits (600795, 00700, 7203) finds, US
-// stocks, A shares, Hong Kong's, Korea's and Japan's, a moment after the
-// typing stops. Answers
-// are kept by query; one that did not come is asked again when the query
-// comes back.
-func (a *application) searchZh(query string) {
-	q := strings.TrimSpace(query)
-	if !market.HasHan(q) && !codeQuery(q) || a.zhFound[q] != nil || a.zhAsking == q {
-		return
-	}
-	a.zhAsking = q
-	a.spawn(func() {
-		time.Sleep(searchZhDelay)
-		a.post(func() {
-			defer a.publishUI()
-			if a.searchQuery() != q { // typed on: that query asks
-				if a.zhAsking == q {
-					a.zhAsking = ""
-				}
-				return
-			}
-			a.spawn(func() {
-				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-				defer cancel()
-				got, err := a.east.Suggest(ctx, q, 30)
-				a.post(func() {
-					defer a.publishUI()
-					if a.zhAsking == q {
-						a.zhAsking = ""
-					}
-					if err != nil {
-						return
-					}
-					if len(a.zhFound) > 200 {
-						clear(a.zhFound)
-					}
-					found := append([]market.Instrument{}, market.Found(got)...)
-					a.zhFound[q] = found
-					for _, in := range found {
-						if in.Alias != "" {
-							a.zhNames[in.ID] = in.Alias
-						}
-					}
-					a.searchGen++
-				})
-			})
-		})
-	})
-}
-
-// codeQuery is whether q is a stock's code in digits, three or more: an A
-// share's 600795, Hong Kong's 00700.
-func codeQuery(q string) bool {
-	return len(q) >= 3 && !strings.ContainsFunc(q, func(r rune) bool { return r < '0' || r > '9' })
-}
-
 // foundCache is the search's last results, for the query, the generation of
 // what it looked through and how many it wanted.
 type foundCache struct {
@@ -1355,17 +1292,13 @@ func groupHits(hits []market.Ticker, kinds ...map[string]string) []hitGroup {
 }
 
 // localMarkets are the markets the search finds without asking anyone,
-// beside the pairs: China's futures and the indices, by code and by Chinese
-// name.
-var localMarkets = slices.Concat(market.CnFutures, market.Indices)
+// beside the pairs: China's futures, by code and by Chinese name.
+var localMarkets = market.CnFutures
 
-// feedOf is where sym's bars come from: Eastmoney for A shares and Hong
-// Kong's, Shinnytech's (TqSdk) for China's futures, OANDA's and biquote's for
-// theirs, its exchange for a coin's.
+// feedOf is where sym's bars come from: Shinnytech's (TqSdk) for China's
+// futures, OANDA's and biquote's for theirs, its exchange for a coin's.
 func (a *application) feedOf(sym string) market.Feed {
 	switch {
-	case market.IsEastmoney(sym):
-		return a.east
 	case market.IsCnFuture(sym):
 		return a.tq
 	case market.IsOanda(sym):
@@ -1393,28 +1326,14 @@ func secondsKey(key string) bool {
 // barFeed is where sym's bars come from, asking for minutes in place of
 // 分时: its own bar size, and the feed as it is, for every other.
 func (a *application) barFeed(sym string) market.Feed {
-	return intradayFeedOf(a.barFeedOf(sym), a.interval)
-}
-
-// barFeedOf is where sym's bars come from, as the chart shows them: an A
-// share's adjusted or not as the settings say. It reads the settings, so it
-// is called on the main thread and the feed handed on.
-func (a *application) barFeedOf(sym string) market.Feed {
-	if market.IsEastmoney(sym) {
-		e := a.east
-		e.Raw = a.set.Unadjusted
-		return e
-	}
-	return a.feedOf(sym)
+	return intradayFeedOf(a.feedOf(sym), a.interval)
 }
 
 // byFeed splits names by where they come from, keeping their order: each
-// exchange's pairs and perpetuals, then Eastmoney's.
+// exchange's pairs and perpetuals, then the others'.
 func byFeed(names []string) (groups [][]string) {
 	source := func(n string) string {
 		switch {
-		case market.IsEastmoney(n):
-			return "east"
 		case market.IsCnFuture(n):
 			return "cnfuture"
 		case market.IsOanda(n):
@@ -1436,7 +1355,7 @@ func byFeed(names []string) (groups [][]string) {
 	for _, ex := range market.Exchanges {
 		order = append(order, ex.Name, ex.Name+".P")
 	}
-	for _, s := range append(order, "east", "cnfuture", "oanda", "biquote") {
+	for _, s := range append(order, "cnfuture", "oanda", "biquote") {
 		if g := by[s]; len(g) > 0 {
 			groups = append(groups, g)
 		}
@@ -1711,8 +1630,8 @@ func (a *application) choose(sym string) {
 }
 
 // names splits a market's name into what it trades and what it is priced in,
-// guessing from common quote assets until Binance says. A future or a stock
-// is its code, priced in dollars: "NQ", "AAPL".
+// guessing from common quote assets until Binance says. A future is its code:
+// "rb2601".
 func (a *application) names(sym string) (base, quote string) {
 	if s, ok := a.infos[sym]; ok && s.Base != "" {
 		return s.Base, s.Quote
@@ -1770,8 +1689,8 @@ func (a *application) tick(sym string) float64 {
 }
 
 // after is what reads, muted, after a market's name: "/USDT" for a pair,
-// what it is for a future or a stock: " 沪金", " 国电电力". In English a
-// stock goes by its own name, not the Chinese one.
+// what it is for a future: " 沪金". In English a future goes by its own name,
+// not the Chinese one.
 func (a *application) after(sym string) string {
 	_, quote := a.names(sym)
 	if market.IsPerp(sym) {
@@ -1793,9 +1712,6 @@ func (a *application) after(sym string) string {
 	if zh, _, _ := strings.Cut(in.Alias, " "); zh != "" && !lang.English() { // as the futures read in Chinese
 		return " " + zh
 	}
-	if zh := a.zhNames[sym]; zh != "" && !lang.English() { // as Eastmoney calls it
-		return " " + zh
-	}
 	if s, ok := a.infos[sym]; ok && s.Desc != "" {
 		return " " + lang.T(s.Desc)
 	}
@@ -1806,14 +1722,14 @@ func (a *application) after(sym string) string {
 }
 
 // countsDown is whether the newest bar's close is a bar's length after it
-// opened, for the countdown: not for a stock's or a future's day, which
-// closes with its session.
+// opened, for the countdown: not for a future's day, which closes with its
+// session.
 func (a *application) countsDown(ivMs int64) bool {
 	return !market.IsListed(a.symbol) || ivMs < 86_400_000
 }
 
-// dayOf is when the day holding a time began, for the day lines: a stock's
-// or a future's session, a metal's quoted by OANDA or biquote (18:00 in New
+// dayOf is when the day holding a time began, for the day lines: a
+// future's session, a metal's quoted by OANDA or biquote (18:00 in New
 // York), a pair's midnight as the settings say.
 func (a *application) dayOf() func(int64) int64 {
 	if a.interval == intradayKey {
@@ -1844,7 +1760,7 @@ func (a *application) perpKind(sym string) string {
 	return lang.T("永续")
 }
 
-// venue is where sym trades, for the legend: 上交所, 港交所.
+// venue is where sym trades, for the legend: 上期所, Oanda.
 func venue(sym string) string {
 	if market.IsOanda(sym) {
 		return "Oanda"
@@ -1884,18 +1800,12 @@ func exchangeTag(sym string) string {
 	return ""
 }
 
-// volumeUnit is what a bar's volume counts: coins, contracts or shares.
+// volumeUnit is what a bar's volume counts: coins or contracts.
 func (a *application) volumeUnit(sym string) string {
-	base, _ := a.names(sym)
-	if in, ok := market.InstrumentOf(sym); ok {
-		switch {
-		case in.Future:
-			return lang.T("手")
-		case in.Index:
-			return ""
-		}
-		return lang.T("股")
+	if market.IsCnFuture(sym) {
+		return lang.T("手")
 	}
+	base, _ := a.names(sym)
 	return base
 }
 
@@ -1904,11 +1814,10 @@ func (a *application) intervalMs() int64 {
 	return iv.ms
 }
 
-// errText is what a feed's error says, for people: Eastmoney's resting and
-// an exchange's throttle in the language shown, the rest as the source put
-// it.
+// errText is what a feed's error says, for people: an exchange's throttle
+// in the language shown, the rest as the source put it.
 func errText(err error) string {
-	for _, known := range []error{market.ErrEastmoneyResting, market.ErrThrottled, market.ErrTqLogin, market.ErrTqRefused} {
+	for _, known := range []error{market.ErrThrottled, market.ErrTqLogin, market.ErrTqRefused} {
 		if errors.Is(err, known) {
 			return lang.T(known.Error())
 		}

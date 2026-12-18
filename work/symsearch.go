@@ -100,9 +100,6 @@ var searchVenues = []struct {
 	{option{"CFFEX", "中金所"}, "futures"},
 	{option{"GFEX", "广期所"}, "futures"},
 	{option{"INE", "上期能源"}, "futures"},
-	{option{"SSE", "上交所"}, "cn"},
-	{option{"SZSE", "深交所"}, "cn"},
-	{option{"HKEX", "港交所"}, "hk"},
 	{option{"Oanda", "Oanda"}, "oanda"},
 	{option{"Biquote", "Biquote"}, "bq"},
 }
@@ -367,18 +364,13 @@ func (a *application) pickRow(t *ui.Theme, k palette, sym string) {
 }
 
 // kindTag is what sym is, for its row in the symbol search: 现货, 永续,
-// 期货, 指数, 外汇 or 股票.
+// 期货 or 外汇.
 func (a *application) kindTag(sym string) string {
-	in, _ := market.InstrumentOf(sym)
 	switch {
 	case market.IsPerp(sym):
 		return a.perpKind(sym)
-	case in.Index:
-		return lang.T("指数")
-	case in.Future:
+	case market.IsCnFuture(sym):
 		return lang.T("期货")
-	case market.IsListed(sym):
-		return lang.T("股票")
 	}
 	return lang.T("现货")
 }
@@ -498,19 +490,16 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 				})
 			}
 			query := ui.NewMemo(a.searchQuery)
-			ui.Watch(query.Get, func(q, _ string) {
-				a.searchZh(q)
-			})
 			type sources struct {
 				gen, all, perps int
-				zh, watch       string
+				watch           string
 			}
 			catalogs := modelValue(a, func() sources {
 				var watch string
 				if a.query == "" {
 					watch = strings.Join(a.watchedSymbols(), "\x00")
 				}
-				return sources{a.searchGen, a.allState, a.perpState, a.zhAsking, watch}
+				return sources{a.searchGen, a.allState, a.perpState, watch}
 			})
 			type resultKey struct {
 				filter  searchFilter

@@ -147,7 +147,7 @@ func groupingOf(key string, natives []string, loc *time.Location) (grouping, boo
 	return g, g.n > 1, nil
 }
 
-// calendarGrouping is how a stock's or a future's feed makes days, weeks or
+// calendarGrouping is how a future's feed makes days, weeks or
 // months more than one: of its days, weeks or months, by the day each is
 // on in its market, its days by weekdays: 2 days are two sessions, not a
 // Friday alone for the weekend after it. Their opens are at midnight, at

@@ -24,8 +24,6 @@ Pine Script is a trademark of TradingView, Inc. OpenBar is an independent projec
 - Crypto Spot: Binance (1,300+ pairs), Bybit, MEXC (real-time WebSocket)
 - Crypto USDT Perpetuals: Binance, Bybit, MEXC (mark price, funding rate, settlement countdown)
 - China Futures: SHFE/DCE/CZCE/CFFEX/INE/GFEX in real time from Shinnytech's market data (TqSdk's DIFF protocol), with a free Shinnytech account; main contracts (`SHFE:au`) and months (`SHFE:au2606`)
-- China A-Shares & Indices: SSE/SZSE stocks and major indices (Eastmoney primary + automatic Tencent failover)
-- Hong Kong Equities & Indices: HKEX stocks, HSI, HSTECH, HSCEI (Eastmoney primary + automatic Tencent failover)
 
 ## Core Capabilities
 - 8 chart types: Candles, Hollow candles, Heikin Ashi, Renko (auto ATR(14) or custom box size with volume conservation), Bars, Line, Area, and Baseline

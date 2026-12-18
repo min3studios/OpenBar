@@ -335,8 +335,8 @@ func TestIntradayDayIsTheDaysCandle(t *testing.T) {
 			time.UnixMilli(at).UTC(), time.UnixMilli(got).UTC(), time.UnixMilli(want).UTC())
 	}
 
-	// A share's day begins with its session: 09:30 in Shanghai.
-	a.open("SSE:600519", intradayKey)
+	// A future's day begins with its session: 09:30 in Shanghai for CFFEX's.
+	a.open("CFFEX:IF", intradayKey)
 	day = a.intradayDayOf()
 	at = time.Date(2026, 12, 10, 3, 0, 0, 0, time.UTC).UnixMilli() // 11:00 in Shanghai
 	want := time.Date(2026, 12, 10, 1, 30, 0, 0, time.UTC).UnixMilli()
@@ -394,9 +394,9 @@ func TestIntradaySlots(t *testing.T) {
 	if got := intradaySlots("BTCUSDT", 0); got != 1440 {
 		t.Fatalf("a pair's day is %d minutes", got)
 	}
-	// A share's session: 09:30 to 11:30, 13:00 to 15:00.
-	if got := intradaySlots("SSE:600519", 0); got != 240 {
-		t.Fatalf("a share's day is %d minutes", got)
+	// A CFFEX future's session: 09:30 to 11:30, 13:00 to 15:00.
+	if got := intradaySlots("CFFEX:IF", 0); got != 240 {
+		t.Fatalf("a future's day is %d minutes", got)
 	}
 }
 

@@ -815,3 +815,57 @@ func TestNewChartsHoldTheirScale(t *testing.T) {
 		t.Fatalf("held: manual %v, shown %v then %v after panning; want the first range kept", a.scale.manual, before, after)
 	}
 }
+
+// The markets Eastmoney gave, Shanghai's, Shenzhen's and Hong Kong's, are
+// gone, as the Yahoo ones were: an old file's symbols of them leave its
+// watchlists, decks, alerts, flags and comparisons, a chart of one opens
+// BTCUSDT, and a search filter on one is cleared. Nothing else is touched.
+func TestRetiredMarketsAreDroppedOnLoad(t *testing.T) {
+	old := defaultSettings()
+	old.Watch = []string{"SSE:600519", "BTCUSDT", "HKEX:00700", "SHFE:au", "SZSE:000001", "US:NVDA"}
+	old.WatchDecks = []watchDeck{{Name: "mine", Groups: []watchGroup{{Name: "A", Symbols: []string{"SSE:000001", "ETHUSDT", "HKEX:HSI"}}}}}
+	old.Alerts = []priceAlert{
+		{ID: 1, Symbol: "SSE:600519", Price: 1, Cond: "up", Active: true},
+		{ID: 2, Symbol: "BTCUSDT", Price: 1, Cond: "up", Active: true},
+	}
+	old.Flags = map[string]string{"SZSE:300750": "red", "ETHUSDT": "green"}
+	old.Charts = []chartSettings{
+		{Symbol: "HKEX:00700", Interval: "1h", Compares: []compareSpec{{Symbol: "SSE:600519"}, {Symbol: "ETHUSDT"}}},
+		{Symbol: "SHFE:au", Interval: "1h", Compares: []compareSpec{{Symbol: "HKEX:HSI"}}},
+	}
+	old.Tabs = []tabSettings{{Charts: []chartSettings{{Symbol: "SZSE:399006", Interval: "1d"}}}}
+	old.SearchKind, old.SearchExchange = "cn", "SSE"
+	data, err := json.Marshal(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := parseSettings(data)
+	if want := []string{"BTCUSDT", "SHFE:au"}; !slices.Equal(got.Watch, want) {
+		t.Errorf("watchlist %v, want %v", got.Watch, want)
+	}
+	if g := got.WatchDecks[0].Groups[0].Symbols; !slices.Equal(g, []string{"ETHUSDT"}) {
+		t.Errorf("deck %v, want ETHUSDT alone", g)
+	}
+	if len(got.Alerts) != 1 || got.Alerts[0].Symbol != "BTCUSDT" {
+		t.Errorf("alerts %+v, want BTCUSDT's alone", got.Alerts)
+	}
+	if len(got.Flags) != 1 || got.Flags["ETHUSDT"] != "green" {
+		t.Errorf("flags %v, want ETHUSDT's alone", got.Flags)
+	}
+	if c := got.Charts[0]; c.Symbol != "BTCUSDT" || len(c.Compares) != 1 || c.Compares[0].Symbol != "ETHUSDT" {
+		t.Errorf("a Hong Kong chart opens %+v, want BTCUSDT comparing ETHUSDT", c)
+	}
+	if c := got.Charts[1]; c.Symbol != "SHFE:au" || len(c.Compares) != 0 {
+		t.Errorf("a future's chart %+v, want it kept without its comparison", c)
+	}
+	for _, tab := range got.Tabs {
+		for _, c := range tab.Charts {
+			if market.IsRetired(c.Symbol) {
+				t.Errorf("a tab's chart is on %s", c.Symbol)
+			}
+		}
+	}
+	if got.SearchKind != "" || got.SearchExchange != "" {
+		t.Errorf("search filters %q %q, want them cleared", got.SearchKind, got.SearchExchange)
+	}
+}

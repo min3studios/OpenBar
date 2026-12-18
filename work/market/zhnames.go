@@ -2,7 +2,7 @@ package market
 
 // ZhNames are the Chinese names, and their pinyin a syllable a word, of
 // coins and of what Binance's TradFi perpetuals trade other than US stocks
-// (those go by Popular's names and Eastmoney's): Korean and Hong Kong
+// (those go by Popular's names): Korean and Hong Kong
 // shares, metals, oil, the companies not yet listed. The search finds the
 // pairs and perpetuals of a code by these names: 比特币 BTCUSDT, 海力士
 // SKHYNIXUSDT.P. The first name is the one shown.

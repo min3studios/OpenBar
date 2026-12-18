@@ -259,14 +259,9 @@ type sharedFeed struct {
 	cells    []*cell
 }
 
-// feedKey tells feeds apart: the market, the interval and, for an A share,
-// whether its prices are adjusted.
+// feedKey tells feeds apart: the market and the interval.
 func (a *application) feedKey(sym, iv string) string {
-	key := sym + " " + iv
-	if market.IsEastmoney(sym) && a.set.Unadjusted {
-		key += " raw"
-	}
-	return key
+	return sym + " " + iv
 }
 
 // each runs fn on each cell f feeds, as answers for it come in.

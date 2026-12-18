@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -21,7 +20,7 @@ type Bar struct {
 }
 
 // A Feed is where a market's bars and quotes come from: Binance for its spot
-// pairs and its perpetuals, Eastmoney for A shares and Hong Kong's.
+// pairs and its perpetuals, Shinnytech for China's futures.
 type Feed interface {
 	Klines(ctx context.Context, symbol, interval string, end int64, limit int) ([]Bar, error)
 	Stream(ctx context.Context, symbol, interval string, fn func(bar Bar, closed bool, at int64)) error
@@ -50,11 +49,6 @@ func get(ctx context.Context, c *http.Client, u string) ([]byte, error) {
 	}
 	// Some of the sources answer 429 to curl's and Go's default user agents.
 	req.Header.Set("User-Agent", "Mozilla/5.0")
-	if strings.Contains(u, ".eastmoney.com/") || strings.Contains(u, "/api/qt/") {
-		// As Eastmoney's own quote pages ask: it shuts out who asks otherwise
-		// and too much.
-		req.Header.Set("Referer", "https://quote.eastmoney.com/")
-	}
 	res, err := c.Do(req)
 	if err != nil {
 		return nil, err

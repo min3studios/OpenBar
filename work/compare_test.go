@@ -274,7 +274,7 @@ func TestCompareOverlayUI(t *testing.T) {
 		"SOLUSDT":  solBars,
 		"PEPEUSDT": pepeBars,
 	}}}
-	a.bin.HTTP, a.east.HTTP = client, client
+	a.bin.HTTP = client
 	posts := make(chan func(), 64)
 	a.post = func(fn func()) {
 		select {

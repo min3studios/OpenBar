@@ -343,10 +343,6 @@ func (a *application) toolbarLeft(t *ui.Theme, k palette) {
 	divider(k)
 	ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Type }).Get, func(string) { a.chartTypeButton(t, k) })
 	divider(k)
-	if in, _ := market.InstrumentOf(a.symbol); market.IsEastmoney(a.symbol) && !in.Index { // 前复权 or 不复权
-		ui.DynamicOn(modelValue(a, func() bool { return a.set.Unadjusted }).Get, func(bool) { a.adjustButtons(t, k) })
-		divider(k)
-	}
 	a.indicatorsButton(t, k)
 	a.alertsButton(t, k)
 	ui.DynamicOn(modelValue(a, func() [3]bool { return [3]bool{a.replay.active, a.replay.picking, len(a.live()) >= 2} }).Get, func([3]bool) { a.replayButton(t, k) })
@@ -445,70 +441,6 @@ func (a *application) headline(t *ui.Theme, k palette) {
 			a.openCompareSearch()
 		})
 		a.currentWatchButton(t, k)
-	})
-}
-
-// adjustButtons choose how an A share's or a Hong Kong stock's days, weeks
-// and months are priced: adjusted for dividends and splits from the newest
-// back (前复权), as Chinese apps show them, or as traded. Minutes are as
-// traded either way, and an index is never adjusted.
-func (a *application) adjustButtons(t *ui.Theme, k palette) {
-	opts := [2]pairOption{
-		{lang.T("前复权"), lang.T("前复权：按分红送转从最新一根往前调整日线、周线和月线，国内行情软件默认如此"), false},
-		{lang.T("不复权"), lang.T("不复权：日线、周线和月线是当时实际成交的价格"), true},
-	}
-	a.pairButtons(t, k, a.set.Unadjusted, opts, a.intervalMs() < 86_400_000, lang.T("分钟和小时 K 线本来就不复权，两种都一样"), func() {
-		a.set.Unadjusted = !a.set.Unadjusted
-		a.save()
-		a.reopen(market.IsEastmoney)
-	})
-}
-
-// pairOption is one of the two values pairButtons switches a setting
-// between: its label and tip, shown as they are.
-type pairOption struct {
-	label, tip string
-	on         bool
-}
-
-// pairButtons are two buttons on the top bar switching a setting, now cur,
-// between opts, as ETH and RTH do: folded, the one chosen only, a click
-// switching to the other; off, both greyed, offTip saying why. It says
-// whether a click switched it.
-func (a *application) pairButtons(t *ui.Theme, k palette, cur bool, opts [2]pairOption, off bool, offTip string, switched func()) {
-	folded := a.bar.fold >= foldMore
-	ui.Row().Style(mygostyle.NoShrink(true), mygostyle.Gap(2), mygostyle.Padding(0, 10), mygostyle.Align(mygostyle.Center)).Children(func() {
-		for _, o := range opts {
-			chosen := cur == o.on
-			if folded && !chosen {
-				continue
-			}
-			b := ui.ButtonBase().Key("session-"+o.label).Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4)).Label(o.label)
-			if off {
-				b.Disabled(true).Tooltip(offTip)
-			} else {
-				b.Style(mygostyle.Cursor(mygostyle.CursorPointer)).Tooltip(o.tip)
-			}
-			col := t.TextMuted
-			switch {
-			case chosen && !off:
-				b.Style(mygostyle.Background(k.chosen))
-				col = k.accent
-			case !off:
-				b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
-			}
-			if off {
-				col = col.Alpha(0.5)
-			}
-
-			w := ui.Current().ShapeText(o.label, mygostyle.Of(mygostyle.FontSize(12), mygostyle.FontWeight(600)), 0).Width
-			b.Children(func() {
-				ui.Text(o.label).Style(mygostyle.FontSize(12), mygostyle.FontWeight(600), mygostyle.TextColor(col), mygostyle.SingleLine(true), mygostyle.Width(max(28, float32(math.Ceil(float64(w)))+1)), mygostyle.TextAlign(mygostyle.Center))
-			})
-			if (!chosen || folded) && !off {
-				b.OnClick(switched)
-			}
-		}
 	})
 }
 
@@ -1589,7 +1521,7 @@ func (a *application) results(t *ui.Theme, k palette) {
 		switch {
 		case q == "":
 			note(lang.T("没有可浏览的品种"))
-		case a.allState < 2 || a.perpState < 2 && a.perpState != 0 || a.zhAsking == q:
+		case a.allState < 2 || a.perpState < 2 && a.perpState != 0:
 			note(lang.F("正在搜索「%s」…", q))
 		default:
 			note(lang.F("没有找到「%s」", q))
@@ -1612,9 +1544,6 @@ func (a *application) results(t *ui.Theme, k palette) {
 			}
 		}
 		a.perpNote(t)
-		if q != "" && a.zhAsking == q {
-			note(lang.T("正在问东方财富…"))
-		}
 	})
 }
 
