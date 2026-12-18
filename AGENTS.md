@@ -57,7 +57,7 @@ These apply to every AI agent working in this repo. Humans follow [CONTRIBUTING.
 
 1. **Own branch, own worktree.** One task = one `<type>/<kebab-summary>` branch cut from fresh `main`, in its own `git worktree` when other work is open. Never commit to `main`, never force-push, never rewrite pushed history.
 2. **Run `tools/setup-hooks.sh` once per clone.** Do not bypass hooks with `--no-verify`; fix what they report.
-3. **One problem per PR, under 600 changed lines.** If the diff grows past that, stop and split it.
+3. **One problem per PR, under 600 added lines.** If the diff grows past that, stop and split it.
 4. **Conventional commits only**: `type(scope): summary`. Commit after each verified step, not in one dump at the end.
 5. **Prove it before opening a PR**: `cd work && go vet ./... && go test -count=1 ./...` output goes in the PR description. No claim without a run.
 6. **No new network endpoints without `DATA_SOURCES.md`.** Any new host in non-test Go code needs an entry with its terms and risk rating, or CI fails. Undocumented or scraped endpoints (no public API docs, spoofed headers) are not allowed.

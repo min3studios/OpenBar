@@ -52,9 +52,9 @@ jobs:
           unfmt=$(gofmt -l .)
           if [ -n "$unfmt" ]; then echo "::error::gofmt needed:"; echo "$unfmt"; exit 1; fi
 
-      - name: PR size (one focused problem per PR)
+      - name: PR size (added lines; deletions are cheap to review)
         run: |
-          n=$(git diff --numstat origin/${{ github.base_ref }}...HEAD -- . ':!*.sum' ':!licenses' ':!docs/screenshots' | awk '{s+=$1+$2} END {print s+0}')
-          echo "changed lines: $n"
-          if [ "$n" -gt 1500 ]; then echo "::error::$n changed lines; split this PR (limit 1500)."; exit 1; fi
-          if [ "$n" -gt 600 ]; then echo "::warning::$n changed lines; consider splitting (soft limit 600)."; fi
+          n=$(git diff --numstat origin/${{ github.base_ref }}...HEAD -- . ':!*.sum' ':!licenses' ':!docs/screenshots' | awk '{s+=$1} END {print s+0}')
+          echo "added lines: $n"
+          if [ "$n" -gt 1500 ]; then echo "::error::$n added lines; split this PR (limit 1500)."; exit 1; fi
+          if [ "$n" -gt 600 ]; then echo "::warning::$n added lines; consider splitting (soft limit 600)."; fi
