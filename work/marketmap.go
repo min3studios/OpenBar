@@ -1,7 +1,6 @@
 package main
 
-// The market map: a board's largest stocks as TradingView's stock heatmap
-// has them, by sector, each as large as its market cap or turnover and
+// The market map: a board's largest stocks by sector, each as large as its market cap or turnover and
 // colored by today's move; or the same stocks as a table to sort. Its
 // filters narrow both.
 
@@ -11,7 +10,6 @@ import (
 	"encoding/json"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -56,15 +54,8 @@ type mktState struct {
 	tiles  []mktTile
 	groups []mktGroup
 	shown  []market.Stock
-	snaps  map[string]mktSnap // by board
-	// logos are TradingView's by logoid, nil for one that failed; the
-	// ones fetching are logoBusy, logoSlots at a time. repaint draws the
-	// map again as one comes.
-	logos     map[string]*ui.SVG
-	logoBusy  map[string]bool
-	logoSlots chan struct{}
-	repaint   func()
-	fetch     func(ctx context.Context, board string) ([]market.Stock, error) // nil for the real feeds; the tests'
+	snaps  map[string]mktSnap                                              // by board
+	fetch  func(ctx context.Context, board string) ([]market.Stock, error) // nil for the real feeds; the tests'
 }
 
 // mktSnap is a board as it last came. It is kept on disk too, so that the
@@ -246,7 +237,7 @@ func (a *application) openMarketMap() {
 
 func (a *application) closeMarketMap() {
 	defer a.publishUI()
-	a.mkt.Open, a.mkt.repaint = false, nil
+	a.mkt.Open = false
 	a.stopMarketMap()
 }
 
@@ -325,9 +316,7 @@ func (a *application) runMarketMap(force bool) {
 	})
 }
 
-// fetchBoard asks TradingView for a board, which gives the sectors and
-// logos its heatmap has, and Eastmoney, or Binance for the coins, when it
-// does not answer.
+// fetchBoard gets a board from Eastmoney, or from Binance for the coins.
 func (a *application) fetchBoard(ctx context.Context, board string) ([]market.Stock, error) {
 	i := max(0, slices.IndexFunc(mktBoards, func(b mktBoard) bool { return b.key == board }))
 	n := mktBoards[i].n
@@ -336,34 +325,17 @@ func (a *application) fetchBoard(ctx context.Context, board string) ([]market.St
 		b = market.Board(board)
 	}
 	if b == market.BoardCrypto {
-		// A coin's tile opens Binance's chart of it: TradingView's coins
-		// Binance does not trade (LEO, WhiteBIT's) are left out.
-		coins, tvErr := a.tv.Snapshot(ctx, b, 3*n)
 		all, err := a.allFetch(ctx)
-		switch {
-		case tvErr == nil && err == nil:
-			traded := map[string]bool{}
-			for _, t := range all {
-				traded[t.Symbol] = t.QuoteVolume > 0
-			}
-			coins = slices.DeleteFunc(coins, func(s market.Stock) bool { return !traded[s.ID] })
-			return coins[:min(n, len(coins))], nil
-		case tvErr == nil:
-			return coins[:min(n, len(coins))], nil
-		case err == nil:
-			return cryptoStocks(all, n), nil
+		if err != nil {
+			return nil, err
 		}
-		return nil, err
-	}
-	stocks, tvErr := a.tv.Snapshot(ctx, b, n)
-	if tvErr == nil {
-		return stocks, nil
+		return cryptoStocks(all, n), nil
 	}
 	return a.east.Snapshot(ctx, b, n)
 }
 
 // cryptoStocks are the n Binance coins most traded against USDT, the
-// stablecoins left out, for when TradingView does not answer.
+// stablecoins left out.
 func cryptoStocks(all []market.Ticker, n int) []market.Stock {
 	var out []market.Stock
 	for _, t := range all {
@@ -377,14 +349,13 @@ func cryptoStocks(all []market.Ticker, n int) []market.Stock {
 	return out[:min(n, len(out))]
 }
 
-// mktRamp are TradingView's heatmap colors, from down 3% and more to up 3%
-// and more (measured off its page, 2026-12-17).
+// mktRamp are the tile colors, from down 3% and more to up 3% and more.
 var mktRamp = [7]mygostyle.Color{
 	mygostyle.Hex("#f23645"), mygostyle.Hex("#b22833"), mygostyle.Hex("#801922"), mygostyle.Hex("#303030"),
 	mygostyle.Hex("#1a3326"), mygostyle.Hex("#056636"), mygostyle.Hex("#089950"),
 }
 
-// mktColor is a tile's color as TradingView's: the move rounded to a whole
+// mktColor is a tile's color: the move rounded to a whole
 // percent, red down and green up, the other way round where the chart's
 // up is red (红涨绿跌).
 func mktColor(change float64, k palette) mygostyle.Color {
@@ -395,70 +366,25 @@ func mktColor(change float64, k palette) mygostyle.Color {
 	return mktRamp[i]
 }
 
-// sectorName is a sector as shown: TradingView's in the language shown,
-// Eastmoney's GICS ones too, Shenwan's industries as Eastmoney names them.
+// sectorName is a sector as shown: the GICS ones in the language shown,
+// Shenwan's industries as Eastmoney names them.
 func sectorName(s string) string {
 	if s == "" {
 		return lang.T("其他")
 	}
-	if zh, ok := market.TVSectors[s]; ok && !lang.English() {
+	if zh, ok := market.SectorsZH[s]; ok && !lang.English() {
 		return zh
 	}
 	return lang.T(s)
 }
 
-// tileName is what a tile says, as on TradingView's: its ticker, an A
+// tileName is what a tile says: its ticker, an A
 // share's name, its code meaning nothing to most.
 func (p mktPrefs) tileName(s market.Stock) string {
 	if p.Board == "cn" {
 		return s.Name
 	}
 	return s.Code
-}
-
-// mktLogo is the logo of TradingView's logoid id, kept on disk once
-// fetched; nil while it comes, and for none.
-func (a *application) mktLogo(id string) *ui.SVG {
-	m := &a.mkt
-	if id == "" {
-		return nil
-	}
-	if s, ok := m.logos[id]; ok || m.logoBusy[id] {
-		return s
-	}
-	if m.logos == nil {
-		m.logos, m.logoBusy, m.logoSlots = map[string]*ui.SVG{}, map[string]bool{}, make(chan struct{}, 6)
-	}
-	m.logoBusy[id] = true
-	file := ""
-	if a.icons.dir != "" {
-		file = filepath.Join(a.icons.dir, "tv-logos", strings.ReplaceAll(id, "/", "_")+".svg")
-	}
-	tv, slots := a.tv, m.logoSlots
-	a.spawn(func() {
-		slots <- struct{}{}
-		data, err := os.ReadFile(file)
-		svg, perr := ui.ParseSVG(data)
-		if err != nil || perr != nil {
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-			data, err = tv.Logo(ctx, id)
-			cancel()
-			if err == nil {
-				if svg, err = ui.ParseSVG(data); err == nil && file != "" {
-					writeFile(file, data)
-				}
-			}
-		}
-		<-slots
-		a.post(func() {
-			delete(m.logoBusy, id)
-			m.logos[id] = svg // nil when it failed: the tile keeps its words alone this run
-			if svg != nil && m.repaint != nil {
-				m.repaint()
-			}
-		})
-	})
-	return nil
 }
 
 // mktLegend is the strip under the map that keys its colors.
@@ -471,7 +397,7 @@ func (a *application) drawMarketMap(p *ui.Painter, r ui.Rect, k palette) {
 	prefs := a.set.Market
 	m.shown = a.mktShown()
 	m.groups, m.tiles = layoutMarketMap(m.shown, prefs.weight, ui.Rect{W: r.W, H: r.H - mktLegend})
-	// As TradingView's: black between the tiles, or white in the light.
+	// Black between the tiles, or white in the light.
 	page, head := mygostyle.RGB(0, 0, 0), mygostyle.RGB(255, 255, 255)
 	if !mktDark(k) {
 		page, head = mygostyle.RGB(255, 255, 255), k.text
@@ -496,7 +422,7 @@ func (a *application) drawMarketMap(p *ui.Painter, r ui.Rect, k palette) {
 			hover = t.i
 			p.Border(tr, mygostyle.RGB(255, 255, 255), 1.5, 0)
 		}
-		p.Clip(tr, 0, func() { drawMarketTile(p, tr, prefs.tileName(s), signedPct(s.Change), a.mktLogo(s.Logo)) })
+		p.Clip(tr, 0, func() { drawMarketTile(p, tr, prefs.tileName(s), signedPct(s.Change)) })
 	}
 	drawMarketLegend(p, ui.Rect{X: r.X, Y: r.Y + r.H - mktLegend, W: r.W, H: mktLegend}, k)
 	if hover >= 0 {
@@ -504,12 +430,11 @@ func (a *application) drawMarketMap(p *ui.Painter, r ui.Rect, k palette) {
 	}
 }
 
-// drawMarketTile writes a tile as TradingView does: its logo over its name
-// and its move, all as large as the tile lets them be, or the logo alone
-// where the words do not fit. Sizes are whole: span keeps a style for
-// each, and a few hundred tiles of fractional ones would wear its cache
-// out every frame.
-func drawMarketTile(p *ui.Painter, tr ui.Rect, name, pct string, logo *ui.SVG) {
+// drawMarketTile writes a tile: its name over its move, as large as the
+// tile lets them be. Sizes are whole: span keeps a style for each, and a
+// few hundred tiles of fractional ones would wear its cache out every
+// frame.
+func drawMarketTile(p *ui.Painter, tr ui.Rect, name, pct string) {
 	white := mygostyle.RGB(255, 255, 255)
 	side := float64(min(tr.W, tr.H))
 	size := math.Round(min(max(side*0.13+3, 9), 18))
@@ -519,36 +444,17 @@ func drawMarketTile(p *ui.Painter, tr ui.Rect, name, pct string, logo *ui.SVG) {
 	if tr.H < nameH+pctH+4 {
 		pctW, pctH = 0, 0
 	}
-	fits := max(nameW, pctW) <= tr.W-4 && nameH+pctH <= tr.H-2
-	l := float32(math.Round(min(side*0.38, 56)))
-	if logo == nil || nameH+pctH+l+4 > tr.H-4 {
-		l = 0
-	}
-	if !fits {
-		if logo != nil && side >= 14 {
-			l = float32(math.Round(min(side*0.6, 24)))
-			disc := ui.Rect{X: tr.X + (tr.W-l)/2, Y: tr.Y + (tr.H-l)/2, W: l, H: l}
-			p.Clip(disc, l/2, func() { p.Image(logo, disc, ui.Cover) })
-		}
+	if max(nameW, pctW) > tr.W-4 || nameH+pctH > tr.H-2 {
 		return
 	}
-	gap := float32(0)
-	if l > 0 {
-		gap = 4
-	}
-	top := tr.Y + (tr.H-nameH-pctH-l-gap)/2
-	if l > 0 {
-		disc := ui.Rect{X: tr.X + (tr.W-l)/2, Y: top, W: l, H: l}
-		p.Clip(disc, l/2, func() { p.Image(logo, disc, ui.Cover) })
-		top += l + 4
-	}
+	top := tr.Y + (tr.H-nameH-pctH)/2
 	p.RichText(tr.X+(tr.W-nameW)/2, top, 0, nameSp)
 	if pctH > 0 {
 		p.RichText(tr.X+(tr.W-pctW)/2, top+nameH, 0, pctSp)
 	}
 }
 
-// drawMarketLegend is TradingView's key of the colors: seven steps of a
+// drawMarketLegend is the key of the colors: seven steps of a
 // percent, under the map on its left.
 func drawMarketLegend(p *ui.Painter, r ui.Rect, k palette) {
 	const step = 44
@@ -670,12 +576,10 @@ func (a *application) marketMapDialog(t *ui.Theme, k palette) {
 			ui.DynamicOn(st.Get, func(state) {
 				a.marketMapControls(t, k)
 				if a.set.Market.List {
-					a.mkt.repaint = nil
 					a.marketTable(t, k)
 					return
 				}
 				box := ui.Box().Key("mkt-map").Style(mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.Margin(0, 16, 16, 16), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("热力图区域"))
-				a.mkt.repaint = box.Repaint // as each logo comes
 				box.OnHover(func(in bool) { a.mkt.over = in; box.Repaint() }).
 					OnPointerMove(func(x, y float32) { a.mkt.at = ui.Point{X: x, Y: y}; box.Repaint() }).
 					OnClick(a.clickMarketMap).
