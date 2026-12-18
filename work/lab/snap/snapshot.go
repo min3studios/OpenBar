@@ -142,24 +142,24 @@ type EntryBar struct {
 
 // Row is the volume at a price: sold into the bid, bought at the ask.
 type Row struct {
-	P   float64 `json:"p"`
-	Bid float64 `json:"bid"`
-	Ask float64 `json:"ask"`
+	P   Num `json:"p"`
+	Bid Num `json:"bid"`
+	Ask Num `json:"ask"`
 }
 
 // An Event is an order flow event within PriorBars bars before the entry bar
 // up to T0: an "absorption" ("bid" held buyers' side, "ask" sellers') from
 // Start to End, or a "bigTrade" ("buy" or "sell") at T.
 type Event struct {
-	Kind  string  `json:"kind"`
-	Side  string  `json:"side"`
-	Price float64 `json:"price"`
-	Start int64   `json:"start,omitempty"`
-	End   int64   `json:"end,omitempty"`
-	Vol   float64 `json:"vol,omitempty"`
-	Ratio float64 `json:"ratio,omitempty"`
-	T     int64   `json:"t,omitempty"`
-	Qty   float64 `json:"qty,omitempty"`
+	Kind  string `json:"kind"`
+	Side  string `json:"side"`
+	Price Num    `json:"price"`
+	Start int64  `json:"start,omitempty"`
+	End   int64  `json:"end,omitempty"`
+	Vol   Num    `json:"vol,omitempty"`
+	Ratio Num    `json:"ratio,omitempty"`
+	T     int64  `json:"t,omitempty"`
+	Qty   Num    `json:"qty,omitempty"`
 }
 
 // Context is the market around the trade: its session, the prior session's
@@ -184,9 +184,9 @@ type Profiles struct {
 
 // Profile is a profile's point of control and value area edges.
 type Profile struct {
-	POC float64 `json:"poc"`
-	VAH float64 `json:"vah"`
-	VAL float64 `json:"val"`
+	POC Num `json:"poc"`
+	VAH Num `json:"vah"`
+	VAL Num `json:"val"`
 }
 
 // Levels are the session's high and low so far at T0 and the prior session's
