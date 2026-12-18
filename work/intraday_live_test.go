@@ -20,8 +20,7 @@ func TestIntradayLive(t *testing.T) {
 	tr.Proxy = market.SystemProxy
 	hc := &http.Client{Transport: tr, Timeout: 30 * time.Second}
 	feeds := map[string]market.Feed{
-		"BTCUSDT": market.Binance{HTTP: hc}, "US:AAPL": market.Yahoo{HTTP: hc},
-		"CME:ES": market.Yahoo{HTTP: hc}, "SSE:600519": market.Eastmoney{HTTP: hc},
+		"BTCUSDT": market.Binance{HTTP: hc}, "SSE:600519": market.Eastmoney{HTTP: hc},
 	}
 	ctx := context.Background()
 	for sym, feed := range feeds {

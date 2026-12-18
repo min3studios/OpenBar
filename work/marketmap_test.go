@@ -17,16 +17,16 @@ import (
 	"candle/market"
 )
 
-var mktUS = []market.Stock{
-	{ID: "US:AAPL", Code: "AAPL", Name: "Apple Inc.", Sector: "Electronic Technology", Last: 250, Change: -1.18, Cap: 3.7e12, Amount: 5e10, Turnover: 0.8, PE: 33, PB: 50, YTD: 12},
-	{ID: "US:NVDA", Code: "NVDA", Name: "NVIDIA Corporation", Sector: "Electronic Technology", Last: 180, Change: 2.4, Cap: 4.4e12, Amount: 3e10, Turnover: 1.2, PE: 45, PB: 40, YTD: 30},
-	{ID: "US:MSFT", Code: "MSFT", Name: "Microsoft Corporation", Sector: "Electronic Technology", Last: 420, Change: 0.6, Cap: 3.1e12, Amount: 2e10, Turnover: 0.5, PE: 31, PB: 11, YTD: 8},
-	{ID: "US:JPM", Code: "JPM", Name: "JPMorgan Chase & Co.", Sector: "Finance", Last: 300, Change: -0.44, Cap: 8e11, Amount: 5e9, Turnover: 0.6, PE: 13, PB: 2.2, YTD: 15},
-	{ID: "US:XOM", Code: "XOM", Name: "Exxon Mobil Corporation", Sector: "Energy Minerals", Last: 110, Change: 3.6, Cap: 4.8e11, Amount: 4e9, Turnover: 0.9, PE: 14, PB: 1.9, YTD: 5},
-	{ID: "US:LCID", Code: "LCID", Name: "Lucid", Sector: "", Last: 2.5, Change: -4.2, Cap: 7e9, Amount: 9e8, Turnover: 12, PE: -2, PB: 1.1, YTD: -40},
+var mktCN = []market.Stock{
+	{ID: "SSE:600519", Code: "600519", Name: "Kweichow Moutai", Sector: "Electronic Technology", Last: 250, Change: -1.18, Cap: 3.7e12, Amount: 5e10, Turnover: 0.8, PE: 33, PB: 50, YTD: 12},
+	{ID: "SZSE:300750", Code: "300750", Name: "CATL", Sector: "Electronic Technology", Last: 180, Change: 2.4, Cap: 4.4e12, Amount: 3e10, Turnover: 1.2, PE: 45, PB: 40, YTD: 30},
+	{ID: "SSE:601318", Code: "601318", Name: "Ping An Insurance", Sector: "Electronic Technology", Last: 420, Change: 0.6, Cap: 3.1e12, Amount: 2e10, Turnover: 0.5, PE: 31, PB: 11, YTD: 8},
+	{ID: "SSE:601398", Code: "601398", Name: "ICBC", Sector: "Finance", Last: 300, Change: -0.44, Cap: 8e11, Amount: 5e9, Turnover: 0.6, PE: 13, PB: 2.2, YTD: 15},
+	{ID: "SSE:601857", Code: "601857", Name: "PetroChina", Sector: "Energy Minerals", Last: 110, Change: 3.6, Cap: 4.8e11, Amount: 4e9, Turnover: 0.9, PE: 14, PB: 1.9, YTD: 5},
+	{ID: "SSE:688981", Code: "688981", Name: "SMIC", Sector: "", Last: 2.5, Change: -4.2, Cap: 7e9, Amount: 9e8, Turnover: 12, PE: -2, PB: 1.1, YTD: -40},
 }
 
-// marketMapApp is testApp whose boards come from mktUS and two coins, the
+// marketMapApp is testApp whose boards come from mktCN and two coins, the
 // fetches answered at once while the map is open.
 func marketMapApp(t *testing.T) (*application, *[]string) {
 	a := testApp()
@@ -44,7 +44,7 @@ func marketMapApp(t *testing.T) (*application, *[]string) {
 		if board == "crypto" {
 			return a.fetchBoard(ctx, board)
 		}
-		return slices.Clone(mktUS), nil
+		return slices.Clone(mktCN), nil
 	}
 	a.spawn = func(fn func()) {
 		if a.mkt.Open {
@@ -82,10 +82,10 @@ func TestMarketMap(t *testing.T) {
 	tt := newTester(a, true)
 	click(t, tt, "工具")
 	click(t, tt, "市场热力图")
-	if !a.mkt.Open || !a.modalOpen() || len(a.mkt.Rows) != len(mktUS) {
+	if !a.mkt.Open || !a.modalOpen() || len(a.mkt.Rows) != len(mktCN) {
 		t.Fatalf("Tools → 市场热力图: open %v, %d stocks", a.mkt.Open, len(a.mkt.Rows))
 	}
-	for _, want := range []string{"美股", "A股", "港股", "加密货币", "按市值", "按成交额", "热力图", "列表", "6 只", "涨跌：上涨", "市盈率：亏损", "换手率：10% 以上"} {
+	for _, want := range []string{"A股", "港股", "加密货币", "按市值", "按成交额", "热力图", "列表", "6 只", "涨跌：上涨", "市盈率：亏损", "换手率：10% 以上"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %v", want, tt.Texts())
 		}
@@ -113,8 +113,8 @@ func TestMarketMap(t *testing.T) {
 	}
 	click(t, tt, "涨跌：不限")
 	click(t, tt, "市盈率：亏损")
-	if got := a.mktShown(); len(got) != 1 || got[0].ID != "US:LCID" {
-		t.Errorf("亏损 shows %+v, want LCID", got)
+	if got := a.mktShown(); len(got) != 1 || got[0].ID != "SSE:688981" {
+		t.Errorf("亏损 shows %+v, want SMIC", got)
 	}
 	if loadSettings(a.file).Market.PE != "loss" {
 		t.Errorf("saved %+v, want the loss filter", loadSettings(a.file).Market)
@@ -123,35 +123,35 @@ func TestMarketMap(t *testing.T) {
 
 	// The table sorts by a column, and a row opens its stock.
 	click(t, tt, "列表")
-	if !a.set.Market.List || !tt.HasText("NVDA") || !tt.HasText("电子科技") {
+	if !a.set.Market.List || !tt.HasText("300750") || !tt.HasText("电子科技") {
 		t.Fatalf("list view %v: %v", a.set.Market.List, tt.Texts())
 	}
 	shot(t, tt, "market-map-list")
 	click(t, tt, "涨跌")
-	if got := a.mktShown(); got[0].ID != "US:XOM" || got[len(got)-1].ID != "US:LCID" {
-		t.Errorf("by 涨跌 %v … %v, want XOM first, LCID last", got[0].ID, got[len(got)-1].ID)
+	if got := a.mktShown(); got[0].ID != "SSE:601857" || got[len(got)-1].ID != "SSE:688981" {
+		t.Errorf("by 涨跌 %v … %v, want PetroChina first, SMIC last", got[0].ID, got[len(got)-1].ID)
 	}
 	click(t, tt, "涨跌 ▼")
-	if got := a.mktShown(); got[0].ID != "US:LCID" {
-		t.Errorf("涨跌 again starts at %v, want LCID", got[0].ID)
+	if got := a.mktShown(); got[0].ID != "SSE:688981" {
+		t.Errorf("涨跌 again starts at %v, want SMIC", got[0].ID)
 	}
-	if !tt.HasText("Exxon Mobil Corporation") {
-		t.Errorf("a US stock's name is not by its ticker: %v", tt.Texts())
+	if !tt.HasText("PetroChina") {
+		t.Errorf("a stock's name is not by its code: %v", tt.Texts())
 	}
-	click(t, tt, "XOM")
-	if a.mkt.Open || a.symbol != "US:XOM" {
-		t.Fatalf("a row: open %v, chart on %q, want US:XOM", a.mkt.Open, a.symbol)
+	click(t, tt, "601857")
+	if a.mkt.Open || a.symbol != "SSE:601857" {
+		t.Fatalf("a row: open %v, chart on %q, want SSE:601857", a.mkt.Open, a.symbol)
 	}
 
 	// On the map, a stock's tile opens it.
 	click(t, tt, "工具")
 	click(t, tt, "市场热力图")
 	click(t, tt, "热力图")
-	x, y = mktPoint(t, tt, a, "US:NVDA", "")
+	x, y = mktPoint(t, tt, a, "SZSE:300750", "")
 	tt.ClickAt(testPoint(x, y))
 	tt.Frame()
-	if a.mkt.Open || a.symbol != "US:NVDA" {
-		t.Fatalf("NVDA's tile: open %v, chart on %q", a.mkt.Open, a.symbol)
+	if a.mkt.Open || a.symbol != "SZSE:300750" {
+		t.Fatalf("CATL's tile: open %v, chart on %q", a.mkt.Open, a.symbol)
 	}
 
 	// Coins have no ratios: those choices go. They are Binance's by turnover, the stablecoins left off.
@@ -206,15 +206,15 @@ func TestMarketMapKeepsLastData(t *testing.T) {
 	tt := newTester(a, true)
 	click(t, tt, "工具")
 	click(t, tt, "市场热力图")
+	click(t, tt, "港股")
 	click(t, tt, "A股")
-	click(t, tt, "美股")
-	if want := []string{"", "cn"}; !slices.Equal(*asked, want) {
-		t.Errorf("asked %q, want the US board once", *asked)
+	if want := []string{"cn", "hk"}; !slices.Equal(*asked, want) {
+		t.Errorf("asked %q, want each board once", *asked)
 	}
 	fetch := a.mkt.fetch
 	a.mkt.fetch = func(context.Context, string) ([]market.Stock, error) { return nil, market.ErrEastmoneyResting }
 	click(t, tt, "刷新")
-	if len(a.mkt.Rows) != len(mktUS) || !tt.HasText("没刷新上，显示的是") {
+	if len(a.mkt.Rows) != len(mktCN) || !tt.HasText("没刷新上，显示的是") {
 		t.Errorf("unanswered: %d stocks, %v", len(a.mkt.Rows), tt.Texts())
 	}
 	a.mkt.fetch = fetch
@@ -245,13 +245,13 @@ func TestMarketMapColors(t *testing.T) {
 // A board comes from Eastmoney.
 func TestMarketMapFallsBackToEastmoney(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"data":{"total":1,"diff":[{"f3":1,"f12":"AAPL","f13":105,"f14":"苹果","f20":3e12,"f100":"信息技术"}]}}`)
+		fmt.Fprint(w, `{"data":{"total":1,"diff":[{"f3":1,"f12":"600519","f13":1,"f14":"贵州茅台","f20":3e12,"f100":"食品饮料"}]}}`)
 	}))
 	defer srv.Close()
 	a := testApp()
 	a.east = market.Eastmoney{HTTP: srv.Client(), Push: srv.URL}
-	got, err := a.fetchBoard(context.Background(), "")
-	if err != nil || len(got) != 1 || got[0].ID != "US:AAPL" {
-		t.Fatalf("%+v %v, want Eastmoney's AAPL", got, err)
+	got, err := a.fetchBoard(context.Background(), "cn")
+	if err != nil || len(got) != 1 || got[0].ID != "SSE:600519" {
+		t.Fatalf("%+v %v, want Eastmoney's 600519", got, err)
 	}
 }

@@ -22,7 +22,6 @@ type Instrument struct {
 	// a day session only.
 	Night  time.Duration
 	Tick   float64 // the smallest price step; 0 unknown
-	Rank   int     // its place among the most looked up (Popular), 1 first, 0 none
 	Future bool
 	// Spot is a market OANDA or biquote quotes as a CFD or a pair: how long
 	// its trading day lasts, from Opens on its clock — 23 hours from 18:00 in

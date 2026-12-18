@@ -570,7 +570,7 @@ func (a *application) searchField(t *ui.Theme, k palette, font ui.Font) ui.Eleme
 	b := &a.qb
 	b.sync(a.query)
 	el := ui.Box().Key("query").Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Height(mygostyle.Fill), mygostyle.Cursor(mygostyle.CursorText)).FocusRing(false).
-		Role(ui.RoleTextField).Label(lang.T("搜索交易对、期货、美股"))
+		Role(ui.RoleTextField).Label(lang.T("搜索交易对、期货、股票"))
 	client := &searchClient{application: a, el: el, clipboard: ui.Current().Clipboard(), font: font, metrics: font.Metrics()}
 	el.TextClient(client).OnKey(client.searchKey).OnPointer(client.pointer).OnFocus(func(focused bool) {
 		b.focused = focused

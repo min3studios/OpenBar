@@ -25,7 +25,6 @@ type intraday struct {
 	last      int          // the newest day shown, an index of days
 	span      int          // how many days show, 1 to maxIntraDays
 	decimals  int
-	volume    bool // whether the bars count what traded: a currency pair's do not, nor have an average
 	feed      market.Feed
 	got       map[int64]*dayMinutes // the days asked for, by their bar's time
 	ctx       context.Context
@@ -76,7 +75,7 @@ func (a *application) openIntraday(x, y float32, keep time.Time) bool {
 	ctx, stop := context.WithCancel(context.Background())
 	a.intra = &intraday{
 		revision: ui.NewSignal(0), sym: a.symbol, name: base + a.after(a.symbol), days: a.bars, last: i, span: 1,
-		decimals: a.chartDecimals(a.bars[i].C), volume: hasVolume(a.symbol), feed: a.barFeed(a.symbol),
+		decimals: a.chartDecimals(a.bars[i].C), feed: a.barFeed(a.symbol),
 		got: map[int64]*dayMinutes{}, ctx: ctx, stop: stop, keep: keep,
 	}
 	a.drag = dragNone
@@ -200,7 +199,7 @@ func (a *application) closeIntraday() {
 
 // dayBars are the bars opening in [from, to): of a minute where the feed
 // still has all of them, else of 5 minutes (Eastmoney keeps a day of
-// minutes, Yahoo a month); none where it has neither.
+// minutes); none where it has neither.
 func dayBars(ctx context.Context, feed market.Feed, sym string, from, open, to int64) ([]market.Bar, string, error) {
 	for _, iv := range []string{"1m", "5m"} {
 		bars, whole, err := barsIn(ctx, feed, sym, iv, from, open, to)
@@ -326,9 +325,9 @@ func (a *application) intradayDialog(t *ui.Theme, k palette) {
 				case failed > 0:
 					msg, detail = lang.T("分时没加载上"), err
 				case d.span == 1:
-					msg, detail = lang.T("这一天的分时拿不到"), lang.T("数据源只留最近一段时间的分钟线（东方财富约一个半月、Yahoo 两个月），更早的日子没有")
+					msg, detail = lang.T("这一天的分时拿不到"), lang.T("数据源只留最近一段时间的分钟线（东方财富约一个半月），更早的日子没有")
 				default:
-					msg, detail = lang.T("这几天的分时都拿不到"), lang.T("数据源只留最近一段时间的分钟线（东方财富约一个半月、Yahoo 两个月），更早的日子没有")
+					msg, detail = lang.T("这几天的分时都拿不到"), lang.T("数据源只留最近一段时间的分钟线（东方财富约一个半月），更早的日子没有")
 				}
 				if msg != "" {
 					box.Children(func() {
@@ -393,9 +392,7 @@ func (d *intraday) summary(k palette) []ui.Span {
 	if prev > 0 {
 		out = append(out, span(formatSigned(b.C-prev, d.decimals)+" ("+pctText((b.C/prev-1)*100, 2)+")   ", 13, col, 400))
 	}
-	if d.volume {
-		out = append(out, span(lang.T("量")+" ", 13, k.muted, 400), span(formatVolume(b.V), 13, k.text, 400))
-	}
+	out = append(out, span(lang.T("量")+" ", 13, k.muted, 400), span(formatVolume(b.V), 13, k.text, 400))
 	days, _, _, _, _ := d.shown()
 	ivs := map[string]bool{}
 	for _, sd := range days {
@@ -431,10 +428,7 @@ func (d *intraday) draw(p *ui.Painter, r ui.Rect, k palette, loc *time.Location,
 	if plot.W <= 0 || plot.H <= 0 {
 		return
 	}
-	priceH := plot.H
-	if d.volume {
-		priceH = plot.H * 0.72
-	}
+	priceH := plot.H * 0.72
 	volTop, volH := plot.Y+priceH+gap, plot.H-priceH-gap
 	segW := plot.W / float32(len(days))
 
@@ -472,9 +466,7 @@ func (d *intraday) draw(p *ui.Painter, r ui.Rect, k palette, loc *time.Location,
 			pts = append(pts, minute{x: x0 + (float32(i)+0.5)*slotW(j), b: b, avg: avg, before: before})
 			before = b.C
 			far = max(far, math.Abs(b.C-ref))
-			if d.volume {
-				far = max(far, math.Abs(avg-ref))
-			}
+			far = max(far, math.Abs(avg-ref))
 		}
 	}
 	starts[len(days)] = len(pts)
@@ -485,9 +477,7 @@ func (d *intraday) draw(p *ui.Painter, r ui.Rect, k palette, loc *time.Location,
 	y := func(v float64) float32 { return plot.Y + float32((ref+far-v)/(2*far))*priceH }
 
 	outline(p, ui.Rect{X: plot.X, Y: plot.Y, W: plot.W, H: priceH}, px, k.line)
-	if d.volume {
-		outline(p, ui.Rect{X: plot.X, Y: volTop, W: plot.W, H: volH}, px, k.line)
-	}
+	outline(p, ui.Rect{X: plot.X, Y: volTop, W: plot.W, H: volH}, px, k.line)
 	for _, f := range []float64{1, 0.5, 0, -0.5, -1} {
 		v := ref + f*far
 		yy := mid(y(v))
@@ -507,9 +497,7 @@ func (d *intraday) draw(p *ui.Painter, r ui.Rect, k palette, loc *time.Location,
 	for j := 1; j < len(days); j++ { // where each day begins
 		xx := mid(plot.X + float32(j)*segW)
 		p.Line(xx, plot.Y, xx, plot.Y+priceH, px, k.muted.Alpha(0.6))
-		if d.volume {
-			p.Line(xx, volTop, xx, volTop+volH, px, k.muted.Alpha(0.6))
-		}
+		p.Line(xx, volTop, xx, volTop+volH, px, k.muted.Alpha(0.6))
 	}
 
 	for j := range days {
@@ -527,9 +515,7 @@ func (d *intraday) draw(p *ui.Painter, r ui.Rect, k palette, loc *time.Location,
 	mean, line := liner{p: p, w: 1.2, c: k.amber}, liner{p: p, w: 1.5, c: k.accent}
 	for j := range days {
 		for _, m := range pts[starts[j]:starts[j+1]] {
-			if d.volume {
-				mean.lineTo(m.x, y(m.avg))
-			}
+			mean.lineTo(m.x, y(m.avg))
 		}
 		mean.lift()
 	}
@@ -629,11 +615,9 @@ func (d *intraday) draw(p *ui.Painter, r ui.Rect, k palette, loc *time.Location,
 		{span(lang.T("涨跌"), 11, k.muted, 400), span(formatSigned(m.b.C-ref, d.decimals), 11, col, 400)},
 		{span(lang.T("涨幅"), 11, k.muted, 400), span(pctText((m.b.C/ref-1)*100, 2), 11, col, 400)},
 	}
-	if d.volume {
-		rows = append(rows,
-			[2]ui.Span{span(lang.T("均价"), 11, k.muted, 400), span(formatPrice(m.avg, d.decimals), 11, k.amber, 400)},
-			[2]ui.Span{span(lang.T("成交量"), 11, k.muted, 400), span(formatVolume(m.b.V), 11, k.text, 400)})
-	}
+	rows = append(rows,
+		[2]ui.Span{span(lang.T("均价"), 11, k.muted, 400), span(formatPrice(m.avg, d.decimals), 11, k.amber, 400)},
+		[2]ui.Span{span(lang.T("成交量"), 11, k.muted, 400), span(formatVolume(m.b.V), 11, k.text, 400)})
 	var lw, vw float32
 	for _, row := range rows {
 		w0, _ := paintTextSize(p, 0, row[0])

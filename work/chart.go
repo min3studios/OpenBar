@@ -631,23 +631,21 @@ func appendDayBreaks(out []dayBreak, bars []market.Bar, from, to int, ivMs int64
 }
 
 // searchAll finds markets of every source by name: the exchanges' pairs and
-// perpetuals (BTCUSDT.P, BYBIT:BTCUSDT, among pairs), the CME futures and the US stocks. The code itself (BTC for BTCUSDT) comes
+// perpetuals (BTCUSDT.P, BYBIT:BTCUSDT, among pairs), the China futures, the
+// indices and the CFDs. The code itself (BTC for BTCUSDT) comes
 // first, then codes starting with the query, then those holding it or a
 // Chinese name holding it (纳指, 苹果) or its pinyin (nz, pingguo), then
-// names starting with it (apple:
-// Apple Inc.), then names with another word starting with it. On a par, pairs before
-// futures before stocks; USDT pairs before others, busiest first, a pair on
-// several exchanges together, Binance's first; the stocks
-// looked up most first, then the shortest codes.
+// names starting with it, then names with another word starting with it. On
+// a par, pairs before futures before stocks; USDT pairs before others,
+// busiest first, a pair on several exchanges together, Binance's first.
 //
-// found is what Eastmoney's search found for the query, best first: US
-// stocks by the Chinese names it knows them by (闪迪 SNDK), which add to
-// Nasdaq's list and are found as its own are; those it found by what their
-// names do not show (比特币 for Bitwise Bitcoin ETF) come last, in its
-// order. Pairs and perpetuals go by the Chinese names of their coins and
-// of what TradFi perpetuals trade (market.ZhNames: 比特币, 海力士), or of the
-// US stock they follow (英伟达 NVDAUSDT.P).
-func searchAll(query string, pairs []market.Ticker, futures, stocks, found []market.Instrument, limit int) []market.Ticker {
+// found is what Eastmoney's search found for the query, best first: A
+// shares and Hong Kong's by the Chinese names it knows them by (国电电力);
+// those it found by what their names do not show come last, in its order.
+// Pairs and perpetuals go by the Chinese names of their coins and of what
+// TradFi perpetuals trade (market.ZhNames: 比特币, 海力士), or of the stock
+// they follow (英伟达 NVDAUSDT.P).
+func searchAll(query string, pairs []market.Ticker, futures, found []market.Instrument, limit int) []market.Ticker {
 	norm := strings.NewReplacer("/", "", "-", "", " ", "")
 	q := strings.ToUpper(norm.Replace(query))
 	if q == "" {
@@ -723,7 +721,7 @@ func searchAll(query string, pairs []market.Ticker, futures, stocks, found []mar
 		p, _ := pairOf(t.Symbol)
 		busiest[p] = max(busiest[p], usd(t))
 	}
-	// The Chinese names of the US stocks Eastmoney found, for the perpetuals
+	// The Chinese names of the stocks Eastmoney found, for the perpetuals
 	// following them; by code as Binance writes it (BRKB).
 	foundZh := map[string]string{}
 	for _, in := range found {
@@ -789,50 +787,17 @@ func searchAll(query string, pairs []market.Ticker, futures, stocks, found []mar
 			hits = append(hits, hit{t: market.Ticker{Symbol: in.ID}, rank: r, from: 2, at: i})
 		}
 	}
-	// Eastmoney's finds by ID, their places in its order, until met in stocks.
-	place := make(map[string]int, len(found))
+	seen := make(map[string]bool, len(found))
 	for i, in := range found {
-		if _, ok := place[in.ID]; !ok {
-			place[in.ID] = i
+		if seen[in.ID] {
+			continue
 		}
-	}
-	stock := func(in market.Instrument, zh string, at int) {
-		r := marketRank(in, zh)
-		if r < 0 && at >= 0 {
+		seen[in.ID] = true
+		r := marketRank(in, in.Alias)
+		if r < 0 {
 			r = 5 // Eastmoney knows why
 		}
-		if r < 0 {
-			return
-		}
-		pop := in.Rank
-		switch {
-		case pop > 0:
-		case at >= 0:
-			pop = len(market.Popular) + 1 + at
-		default:
-			pop = math.MaxInt
-		}
-		from := 3
-		// NVDA itself before Binance's NVDA perpetual; 闪迪's SNDK too.
-		if r == 0 && (in.Rank > 0 || cjk) {
-			from = -1
-		}
-		hits = append(hits, hit{t: market.Ticker{Symbol: in.ID}, rank: r, from: from, pop: pop, at: len(in.Code)})
-	}
-	for _, in := range stocks {
-		zh, at := in.Alias, -1
-		if len(place) > 0 {
-			if i, ok := place[in.ID]; ok {
-				zh, at = strings.TrimSpace(zh+" "+found[i].Alias), i
-				delete(place, in.ID)
-			}
-		}
-		stock(in, zh, at)
-	}
-	for i, in := range found { // those the list lacks: new, or the list not in yet
-		if at, ok := place[in.ID]; ok && at == i {
-			stock(in, in.Alias, i)
-		}
+		hits = append(hits, hit{t: market.Ticker{Symbol: in.ID}, rank: r, from: 3, pop: i, at: len(in.Code)})
 	}
 	slices.SortStableFunc(hits, func(a, b hit) int {
 		return cmp.Or(cmp.Compare(a.rank, b.rank), cmp.Compare(a.from, b.from), cmp.Compare(b.usd, a.usd),

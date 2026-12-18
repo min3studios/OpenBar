@@ -94,22 +94,15 @@ var searchVenues = []struct {
 	{option{"Bitget", "Bitget"}, "crypto perp"},
 	{option{"Hyperliquid", "Hyperliquid"}, "perp"},
 	{option{"Bitstamp", "Bitstamp"}, "crypto perp"},
-	{option{"CME", "CME"}, "futures"},
 	{option{"SHFE", "上期所"}, "futures"},
 	{option{"DCE", "大商所"}, "futures"},
 	{option{"CZCE", "郑商所"}, "futures"},
 	{option{"CFFEX", "中金所"}, "futures"},
 	{option{"GFEX", "广期所"}, "futures"},
 	{option{"INE", "上期能源"}, "futures"},
-	{option{"US", "美股"}, "us"},
-	{option{"CBOE", "Cboe"}, "us"},
 	{option{"SSE", "上交所"}, "cn"},
 	{option{"SZSE", "深交所"}, "cn"},
 	{option{"HKEX", "港交所"}, "hk"},
-	{option{"KRX", "韩国交易所"}, "kr"},
-	{option{"TSE", "东京证券交易所"}, "jp"},
-	{option{"NSE", "印度国家证券交易所"}, "in"},
-	{option{"BMFBOVESPA", "B3"}, "br"},
 	{option{"Oanda", "Oanda"}, "oanda"},
 	{option{"Biquote", "Biquote"}, "bq"},
 }
@@ -153,9 +146,6 @@ func browseHits(pairs []market.Ticker, watch []string, extra ...[]market.Instrum
 		for _, in := range list {
 			add(market.Ticker{Symbol: in.ID})
 		}
-	}
-	for _, in := range market.PopularOnly() {
-		add(market.Ticker{Symbol: in.ID})
 	}
 	usd := dollars(pairs)
 	slices.SortStableFunc(pairs, func(a, b market.Ticker) int { return cmp.Compare(usd(b), usd(a)) })
@@ -328,7 +318,6 @@ func (a *application) pickRow(t *ui.Theme, k palette, sym string) {
 		label += "  " + tag
 	}
 	listed := market.IsListed(sym)
-	in, _ := market.InstrumentOf(sym)
 	row := ui.Row().Key("row-"+sym).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(pickRowH), mygostyle.NoShrink(true), mygostyle.Padding(0, 22, 0, 28), mygostyle.Gap(16), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label)
 	selected := ui.NewMemo(func() bool { return a.qb.selected.Get() == sym })
 	row.AccessSelected(selected).Style(mygostyle.Dynamic(func() mygostyle.Attr {
@@ -355,9 +344,6 @@ func (a *application) pickRow(t *ui.Theme, k palette, sym string) {
 					name = append(name, ui.Span{Text: suffix(quote), Style: mygostyle.Of(mygostyle.FontSize(15), mygostyle.TextColor(t.TextMuted))})
 				}
 				ui.Spans(name).Style(mygostyle.Shrink(1), mygostyle.MinWidth(0), mygostyle.SingleLine(true))
-				if in.Delay > 0 { // TradingView's D, high beside the name
-					ui.Text("D").Style(mygostyle.FontSize(10), mygostyle.FontWeight(700), mygostyle.TextColor(k.amber), mygostyle.NoShrink(true), mygostyle.SingleLine(true))
-				}
 			})
 			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
 				if listed {
@@ -391,8 +377,6 @@ func (a *application) kindTag(sym string) string {
 		return lang.T("指数")
 	case in.Future:
 		return lang.T("期货")
-	case in.FX:
-		return lang.T("外汇")
 	case market.IsListed(sym):
 		return lang.T("股票")
 	}
@@ -515,20 +499,18 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 			}
 			query := ui.NewMemo(a.searchQuery)
 			ui.Watch(query.Get, func(q, _ string) {
-				a.loadStocks()
-				a.searchUS(q)
 				a.searchZh(q)
 			})
 			type sources struct {
 				gen, all, perps int
-				us, zh, watch   string
+				zh, watch       string
 			}
 			catalogs := modelValue(a, func() sources {
 				var watch string
 				if a.query == "" {
 					watch = strings.Join(a.watchedSymbols(), "\x00")
 				}
-				return sources{a.searchGen, a.allState, a.perpState, a.usAsking, a.zhAsking, watch}
+				return sources{a.searchGen, a.allState, a.perpState, a.zhAsking, watch}
 			})
 			type resultKey struct {
 				filter  searchFilter

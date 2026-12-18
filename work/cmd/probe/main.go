@@ -2,8 +2,6 @@
 // goes, how fast pages come back, and whether live bars arrive and agree with REST.
 //
 //	go run ./cmd/probe binance [-proxy] [-symbol BTCUSDT] [-interval 1m] [-pages 5] [-live 70s]
-//	go run ./cmd/probe yahoo [-direct] [-symbol AAPL] [-interval 1d] [-days 0]
-//	go run ./cmd/probe backup [-proxy] [-symbol AAPL] [-interval 1d] [-limit 10]
 package main
 
 import (
@@ -22,19 +20,13 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: probe binance|yahoo|backup [flags]")
+		fmt.Fprintln(os.Stderr, "usage: probe binance [flags]")
 		os.Exit(2)
 	}
 	var err error
 	switch os.Args[1] {
 	case "binance":
 		err = probeBinance(os.Args[2:])
-	case "yahoo":
-		err = probeYahoo(os.Args[2:])
-	case "backup":
-		err = probeBackup(os.Args[2:])
-	case "fallback":
-		err = probeFallback(os.Args[2:])
 	default:
 		err = fmt.Errorf("unknown source %q", os.Args[1])
 	}
@@ -153,112 +145,6 @@ func probeBinance(args []string) error {
 	return nil
 }
 
-func probeYahoo(args []string) error {
-	fs := flag.NewFlagSet("yahoo", flag.ExitOnError)
-	direct := fs.Bool("direct", false, "connect directly instead of through the system proxy")
-	symbol := fs.String("symbol", "AAPL", "Yahoo symbol")
-	interval := fs.String("interval", "1d", "1m 5m 15m 30m 1h 1d 1wk 1mo")
-	days := fs.Int("days", 0, "how far back, 0 for as far as Yahoo serves at that interval")
-	fs.Parse(args)
-
-	to := time.Now()
-	from := time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC) // Yahoo takes negative period1; ^GSPC starts in 1927
-	if *days == 0 {
-		*days = map[string]int{"1m": 7, "2m": 59, "5m": 59, "15m": 59, "30m": 59, "90m": 59, "60m": 729, "1h": 729}[*interval]
-	}
-	if *days > 0 {
-		from = to.AddDate(0, 0, -*days)
-	}
-
-	c, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	t0 := time.Now()
-	chart, err := market.Yahoo{HTTP: client(!*direct)}.Chart(c, *symbol, *interval, from.Unix(), to.Unix())
-	if err != nil {
-		return err
-	}
-	fmt.Printf("%s %s: %d bars in %v, %d empty rows skipped, %d splits, zone %s\n",
-		*symbol, *interval, len(chart.Bars), since(t0), chart.Skipped, chart.Splits, chart.Timezone)
-	if len(chart.Bars) == 0 {
-		return nil
-	}
-	loc, err := time.LoadLocation(chart.Timezone)
-	if err != nil {
-		return err
-	}
-	for _, b := range []market.Bar{chart.Bars[0], chart.Bars[len(chart.Bars)-1]} {
-		fmt.Printf("  %s  O %g H %g L %g C %g V %g\n", time.UnixMilli(b.T).In(loc).Format("2006-01-02 15:04 MST"), b.O, b.H, b.L, b.C, b.V)
-	}
-	fmt.Printf("newest bar opened %v ago\n", time.Since(time.UnixMilli(chart.Bars[len(chart.Bars)-1].T)).Round(time.Minute))
-	return nil
-}
-
-// probeFallback checks the whole path: Yahoo first, then the backup.
-func probeFallback(args []string) error {
-	fs := flag.NewFlagSet("fallback", flag.ExitOnError)
-	proxy := fs.Bool("proxy", false, "connect through the system proxy")
-	symbol := fs.String("symbol", "US:AAPL", "OpenBar symbol")
-	interval := fs.String("interval", "1d", "bar size")
-	limit := fs.Int("limit", 2, "how many bars to print")
-	fs.Parse(args)
-
-	y := market.NewYahoo(client(*proxy))
-	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
-	defer cancel()
-	t0 := time.Now()
-	bars, err := y.Klines(ctx, *symbol, *interval, 0, *limit)
-	if err != nil {
-		return err
-	}
-	fmt.Printf("%s %s through Yahoo+backup: %d bars in %v\n", *symbol, *interval, len(bars), since(t0))
-	for _, bar := range bars {
-		fmt.Printf("  %s O %g H %g L %g C %g V %g\n", stamp(bar.T), bar.O, bar.H, bar.L, bar.C, bar.V)
-	}
-	quotes, err := y.Quotes(ctx, []string{*symbol})
-	if err != nil {
-		return err
-	}
-	for _, q := range quotes {
-		fmt.Printf("quote %s: last %g, open %g\n", q.Symbol, q.Last, q.Open)
-	}
-	return nil
-}
-
-// probeBackup checks the free sources OpenBar uses when Yahoo is down.
-func probeBackup(args []string) error {
-	fs := flag.NewFlagSet("backup", flag.ExitOnError)
-	proxy := fs.Bool("proxy", false, "connect through the system proxy")
-	symbol := fs.String("symbol", "AAPL", "OpenBar symbol: US:AAPL, CME:NQ, FX:EURUSD, KRX:000660, CBOE:VIX…")
-	interval := fs.String("interval", "1d", "bar size, e.g. 1m 15m 1h 1d 1w 1M")
-	limit := fs.Int("limit", 10, "how many bars to print")
-	fs.Parse(args)
-
-	b := market.NewBackup(client(*proxy))
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	t0 := time.Now()
-	quotes, err := b.Quotes(ctx, []string{*symbol})
-	if err != nil {
-		return err
-	}
-	for _, q := range quotes {
-		fmt.Printf("quote %s: last %g, open %g, change %+.2f%%\n", q.Symbol, q.Last, q.Open, q.Change()*100)
-	}
-	if len(quotes) == 0 {
-		fmt.Printf("%s: no quote from the backup sources\n", *symbol)
-	}
-	bars, err := b.Klines(ctx, *symbol, *interval, 0, *limit)
-	if err != nil {
-		return err
-	}
-	fmt.Printf("%s %s: %d bars in %v\n", *symbol, *interval, len(bars), since(t0))
-	for _, bar := range bars {
-		fmt.Printf("  %s O %g H %g L %g C %g V %g\n", stamp(bar.T), bar.O, bar.H, bar.L, bar.C, bar.V)
-	}
-	return nil
-}
-
-// stepMs is a Binance interval's length in ms, 0 for 1M whose months differ.
 func stepMs(interval string) int64 {
 	if len(interval) < 2 {
 		return 0

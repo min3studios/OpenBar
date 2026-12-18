@@ -15,7 +15,7 @@ import (
 	"candle/market"
 )
 
-// The watchlist goes by market: coins, futures and US stocks each under a
+// The watchlist goes by market: coins, futures and stocks each under a
 // heading of their own, in the order the headings were dragged to. A click
 // on a heading folds its section away or opens it; rows drag up and down
 // within their section.
@@ -23,12 +23,7 @@ import (
 type watchSection struct{ key, label string }
 
 // sections are the markets the watchlist parts, in their first order.
-var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约"}, {"futures", "期货"}, {"fx", "外汇"}, {"us", "美股"},
-	{"cn", "A股"}, {"hk", "港股"}, {"kr", "韩股"}, {"jp", "日股"}, {"in", "印股"}, {"br", "巴西股"}, {"uk", "英股"}}
-
-// indexSections are the sections of the indices named on TradingView's TVC:
-// their markets'.
-var indexSections = map[string]string{"TVC:NI225": "jp", "TVC:SPX": "us", "TVC:IXIC": "us", "TVC:DJI": "us", "TVC:DXY": "fx", "TVC:UKX": "uk"}
+var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约"}, {"futures", "期货"}, {"cn", "A股"}, {"hk", "港股"}}
 
 // venueSections are the data sources that are no asset class of their own: a
 // market of theirs goes into a section of the source, which shows while one of
@@ -37,28 +32,13 @@ var venueSections = []watchSection{{"oanda", "Oanda"}, {"bq", "Biquote"}}
 
 // sectionOf is the section a market goes in.
 func sectionOf(sym string) string {
-	if sec, ok := indexSections[sym]; ok {
-		return sec
-	}
 	switch {
-	case strings.HasPrefix(sym, "CME:"), market.IsCnFuture(sym):
+	case market.IsCnFuture(sym):
 		return "futures"
-	case strings.HasPrefix(sym, "FX:"):
-		return "fx"
-	case strings.HasPrefix(sym, "US:"), strings.HasPrefix(sym, "CBOE:"):
-		return "us"
 	case strings.HasPrefix(sym, "SSE:"), strings.HasPrefix(sym, "SZSE:"):
 		return "cn"
 	case strings.HasPrefix(sym, "HKEX:"):
 		return "hk"
-	case strings.HasPrefix(sym, "KRX:"):
-		return "kr"
-	case strings.HasPrefix(sym, "TSE:"):
-		return "jp"
-	case strings.HasPrefix(sym, "NSE:"), strings.HasPrefix(sym, "BSE:"):
-		return "in"
-	case strings.HasPrefix(sym, "BMFBOVESPA:"):
-		return "br"
 	case market.IsOanda(sym):
 		return "oanda"
 	case market.IsBiquote(sym):
@@ -676,7 +656,7 @@ func (a *application) watchlistRows(t *ui.Theme, k palette, cols int, nums []sho
 			if a.set.FlagFilter != "" {
 				return lang.T("没有带这种旗标的品种：右键一行，或点它左边，给它加上旗标")
 			}
-			return lang.T("在上面搜索币、期货或美股，点一下就会加进来")
+			return lang.T("在上面搜索币、期货或股票，点一下就会加进来")
 		}).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.Padding(12))
 	})
 }
@@ -1000,8 +980,6 @@ func (a *application) watchDetail(t *ui.Theme, k palette) {
 					last, from   float64
 					ok, moved    bool
 					stats        [4][2]string
-					ext          market.ExtQuote
-					extended     bool
 				}
 				read := func() detail {
 					var d detail
@@ -1009,7 +987,6 @@ func (a *application) watchDetail(t *ui.Theme, k palette) {
 					d.status, d.ink = a.streamState(t, k)
 					d.last, d.from, _, d.ok, d.moved = a.lastPrice()
 					copy(d.stats[:], a.detailStats(d.from, d.moved))
-					d.ext, d.extended = a.extQuote(a.symbol)
 					return d
 				}
 				data := modelValue(a, read)
@@ -1040,13 +1017,6 @@ func (a *application) watchDetail(t *ui.Theme, k palette) {
 							ui.Text("—").Style(mygostyle.FontSize(26), mygostyle.FontWeight(700), mygostyle.TextColor(t.TextMuted))
 						})
 					})
-					ui.DynamicOn(func() market.ExtQuote {
-						d := data.Get()
-						if d.extended {
-							return d.ext
-						}
-						return market.ExtQuote{}
-					}, func(market.ExtQuote) { a.extDetail(t, k) })
 					ink := func() mygostyle.Color { return data.Get().ink }
 					ui.Row().Style(mygostyle.Padding(4, 14, 0, 14), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center)).Children(func() {
 						ui.Box().Style(mygostyle.Width(7), mygostyle.Height(7), mygostyle.Radius(3.5), mygostyle.Background(ink))
@@ -1085,7 +1055,7 @@ func (a *application) watchDetail(t *ui.Theme, k palette) {
 }
 
 // describe is what a market is and where it trades, under its name in the
-// detail: ETH/USDT · 币安永续, 纳指 E-mini · CME · 晚 10 分钟.
+// detail: ETH/USDT · 币安永续, 沪金 · 上期所.
 func (a *application) describe(sym string) string {
 	what := strings.TrimSpace(a.after(sym))
 	if !market.IsListed(sym) {
@@ -1116,7 +1086,7 @@ func (a *application) detailStats(from float64, moved bool) (out [][2]string) {
 		_, quote := a.names(sym)
 		out = append(out, [2]string{lang.T("24 小时成交额"), strings.TrimSpace(formatVolume(q.QuoteVolume) + " " + quote)})
 	}
-	if bars := a.live(); len(bars) > 0 && hasVolume(sym) && bars[len(bars)-1].V > 0 { // the market's now, in a replay too
+	if bars := a.live(); len(bars) > 0 && bars[len(bars)-1].V > 0 { // the market's now, in a replay too
 		iv, _ := intervalOf(a.interval)
 		out = append(out, [2]string{lang.F("%s成交量", iv.name()), strings.TrimSpace(formatVolume(bars[len(bars)-1].V) + " " + a.volumeUnit(sym))})
 	}

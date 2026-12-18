@@ -381,9 +381,9 @@ func clipToDisc(img *image.RGBA, out color.RGBA) {
 	}
 }
 
-// symIcon is sym's icon, size across: a coin's picture, a stock's logo, the
-// same for a perpetual on either, or for a future, and until a picture is
-// in, the first letter of its code.
+// symIcon is sym's icon, size across: a coin's picture, the logo of the stock
+// a perpetual follows, a badge for a future, and until a picture is in, the
+// first letter of its code.
 func (a *application) symIcon(sym string, size float32) ui.Element {
 	base, _ := a.names(sym)
 	if logo := a.logoOf(sym); logo != "" {
@@ -399,12 +399,9 @@ func (a *application) symIcon(sym string, size float32) ui.Element {
 	return a.marketIcon(coin, coin, size, false)
 }
 
-// logoOf is the stock whose logo sym wears, "US:NVDA": its own, or a
-// perpetual's on it; "" for none.
+// logoOf is the stock whose logo sym wears, "US:NVDA": a perpetual's on it;
+// "" for none.
 func (a *application) logoOf(sym string) string {
-	if strings.HasPrefix(sym, "US:") {
-		return sym
-	}
 	if !market.IsPerp(sym) || a.infos[sym].Desc != "股票永续" {
 		return ""
 	}
@@ -416,12 +413,11 @@ func (a *application) logoOf(sym string) string {
 }
 
 // perpStocks are the stock perpetuals whose code is not the US stock's:
-// SK hynix's Korean shares by its US one, Berkshire's B shares with Yahoo's
-// dash. One on no US stock (TENCENT) finds no logo and keeps its letter.
+// SK hynix's Korean shares by its US one, Berkshire's B shares with a dash.
+// One on no US stock (TENCENT) finds no logo and keeps its letter.
 var perpStocks = map[string]string{"SKHYNIX": "US:SKHY", "BRKB": "US:BRK-B"}
 
-// badgeOf is sym's badge: a future's or an index's, or the metal a
-// perpetual trades, as the future on it.
+// badgeOf is sym's badge: an index's, or the metal a perpetual trades.
 func (a *application) badgeOf(sym string) (badge, bool) {
 	if b, ok := badges[sym]; ok {
 		return b, true
@@ -436,26 +432,18 @@ func (a *application) badgeOf(sym string) (badge, bool) {
 
 type badge struct{ text, color string }
 
-// badges are the marks of the futures and indices, as TradingView has them:
-// the index a contract follows, or its metal, on a color of its own, where
-// a letter would make NQ and MNQ, or ES and the S&P, look alike.
+// badges are the marks of the indices, as TradingView has them: on a color
+// of their own, where a letter would make two of them look alike.
 var badges = map[string]badge{
-	"CME:ES": {"500", "#e03131"}, "CME:MES": {"500", "#e03131"},
-	"CME:NQ": {"100", "#2962ff"}, "CME:MNQ": {"100", "#2962ff"},
-	"CME:YM": {"30", "#1e3a8a"}, "CME:MYM": {"30", "#1e3a8a"},
-	"CME:RTY": {"2K", "#7c3aed"}, "CME:M2K": {"2K", "#7c3aed"},
-	"CME:GC": {"Au", "#c99a06"}, "CME:MGC": {"Au", "#c99a06"},
-	"CME:SI": {"Ag", "#64748b"},
-	"CME:CL": {"OIL", "#374151"}, "CME:MCL": {"OIL", "#374151"},
-	"SSE:000001": {"上证", "#1d4ed8"}, "HKEX:HSI": {"恒指", "#d92d20"}, "CBOE:VIX": {"VIX", "#d97706"},
+	"SSE:000001": {"上证", "#1d4ed8"}, "HKEX:HSI": {"恒指", "#d92d20"},
 }
 
-// perpBadges are Binance's commodity perpetuals' by what they trade: the
-// metals and the oils as their futures. COPPER has its letter.
+// perpBadges are the exchanges' commodity perpetuals' by what they trade: the
+// metals and the oils. COPPER has its letter.
 var perpBadges = map[string]badge{
-	"XAU": badges["CME:GC"], "XAG": badges["CME:SI"],
+	"XAU": {"Au", "#c99a06"}, "XAG": {"Ag", "#64748b"},
 	"XPT": {"Pt", "#475569"}, "XPD": {"Pd", "#78716c"},
-	"CL": badges["CME:CL"], "BZ": badges["CME:CL"], "NATGAS": {"GAS", "#0e7490"},
+	"CL": {"OIL", "#374151"}, "BZ": {"OIL", "#374151"}, "NATGAS": {"GAS", "#0e7490"},
 }
 
 // badgeDisc is text on a disc of bg, smaller the longer it is.

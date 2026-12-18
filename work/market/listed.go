@@ -94,6 +94,19 @@ func IsEastmoney(id string) bool {
 	return strings.HasPrefix(id, "SSE:") || strings.HasPrefix(id, "SZSE:") || strings.HasPrefix(id, "HKEX:")
 }
 
+// IsRetired is whether id names a market OpenBar once had and no longer
+// does: the CME's futures, US, Korean, Japanese, Indian and Brazilian
+// stocks, the VIX and the other indices, and the currency pairs, which came
+// from Yahoo. A saved symbol of theirs is dropped on loading.
+func IsRetired(id string) bool {
+	for _, p := range []string{"CME:", "US:", "FX:", "KRX:", "TSE:", "NSE:", "BSE:", "CBOE:", "TVC:", "BMFBOVESPA:"} {
+		if strings.HasPrefix(id, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // IsListed is whether a market is one of an exchange's, a future, a stock
 // or an index, rather than Binance's.
 func IsListed(id string) bool { return IsEastmoney(id) || IsCnFuture(id) }

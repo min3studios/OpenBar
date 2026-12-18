@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 	"time"
 
@@ -65,13 +64,7 @@ func BenchmarkChartFrameMath(b *testing.B) {
 	}
 }
 
-func BenchmarkSymbolTables(b *testing.B) {
-	var rows strings.Builder
-	rows.WriteString("Nasdaq Traded|Symbol|Security Name|a|b|c|d|Test Issue\n")
-	for i := range 11000 {
-		fmt.Fprintf(&rows, "Y|A%c%c%c|Company %d - Common Stock|Q|X|N|100|N\n", 'A'+i/676, 'A'+i/26%26, 'A'+i%26, i)
-	}
-	data := []byte(rows.String())
+func BenchmarkSymbolTable(b *testing.B) {
 	path := filepath.Join(b.TempDir(), "symbols.json")
 	a := new(application)
 	makeCache := func() {
@@ -97,10 +90,9 @@ func BenchmarkSymbolTables(b *testing.B) {
 		var m, n runtime.MemStats
 		runtime.ReadMemStats(&m)
 		b.StartTimer()
-		us, err := market.ParseUSList(data)
 		crypto, ok, _ := a.readSymbolCache(path)
-		if err != nil || len(us) < 11000 || !ok || len(crypto) != 12000 {
-			b.Fatalf("tables %d %d %v", len(us), len(crypto), err)
+		if !ok || len(crypto) != 12000 {
+			b.Fatalf("table %d", len(crypto))
 		}
 		b.StopTimer()
 		runtime.GC()
@@ -108,9 +100,7 @@ func BenchmarkSymbolTables(b *testing.B) {
 		runtime.ReadMemStats(&n)
 		totalBytes += int64(n.HeapAlloc) - int64(m.HeapAlloc)
 		totalObjects += int64(n.HeapObjects) - int64(m.HeapObjects)
-		runtime.KeepAlive(us)
 		runtime.KeepAlive(crypto)
-		runtime.KeepAlive(data)
 		b.StartTimer()
 	}
 	b.ReportMetric(float64(totalBytes)/float64(b.N), "retained-B")

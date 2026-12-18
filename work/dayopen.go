@@ -25,7 +25,7 @@ func (a *application) dayStart(now time.Time) int64 {
 
 // change is sym's move as a fraction: a Binance market's since the day
 // began, false until that price is in; another's since the last close, as
-// Yahoo and Eastmoney tell it.
+// Eastmoney tells it.
 func (a *application) change(sym string, q market.Ticker) (float64, bool) {
 	if market.IsBiquote(sym) { // biquote tells the day's move itself
 		return q.Change(), q.Open > 0

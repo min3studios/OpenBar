@@ -26,7 +26,7 @@ import (
 // mktPrefs are the map's choices as last made, kept in the settings. ""
 // is each one's first choice.
 type mktPrefs struct {
-	Board   string `json:",omitempty"` // a mktBoards key
+	Board   string `json:",omitempty"` // a mktBoards key; "" or one no longer there, A shares'
 	Size    string `json:",omitempty"` // "" market cap, "amount" turnover
 	List    bool   `json:",omitempty"` // the table rather than the map
 	Move    string `json:",omitempty"` // mktFilters' keys, by group
@@ -75,7 +75,16 @@ type mktBoard struct {
 	n          int // the largest asked for
 }
 
-var mktBoards = []mktBoard{{"", "美股", 500}, {"cn", "A股", 500}, {"hk", "港股", 300}, {"crypto", "加密货币", 150}}
+var mktBoards = []mktBoard{{"cn", "A股", 500}, {"hk", "港股", 300}, {"crypto", "加密货币", 150}}
+
+// board is the board shown: the one picked, the first when none is (a map
+// last picked on the US board, which OpenBar no longer has, shows it too).
+func (p mktPrefs) board() string {
+	if slices.ContainsFunc(mktBoards, func(b mktBoard) bool { return b.key == p.Board }) {
+		return p.Board
+	}
+	return mktBoards[0].key
+}
 
 type mktChoice struct {
 	key, label string
@@ -170,7 +179,7 @@ func formatMoney(v float64) string {
 	return strconv.FormatFloat(v, 'f', 0, 64)
 }
 
-func (p mktPrefs) crypto() bool { return p.Board == "crypto" }
+func (p mktPrefs) crypto() bool { return p.board() == "crypto" }
 
 // weight is how large a stock is drawn: by its turnover where it has no
 // market cap, as Binance's coins.
@@ -258,8 +267,8 @@ func (a *application) stopMarketMap() {
 // while the map is open.
 func (a *application) runMarketMap(force bool) {
 	a.stopMarketMap()
-	gen, board := a.mkt.gen, a.set.Market.Board
-	file := a.marketCacheFile("market-map-" + cmp.Or(board, "us") + ".json")
+	gen, board := a.mkt.gen, a.set.Market.board()
+	file := a.marketCacheFile("market-map-" + board + ".json")
 	if a.mkt.snaps == nil {
 		a.mkt.snaps = map[string]mktSnap{}
 	}
@@ -320,10 +329,7 @@ func (a *application) runMarketMap(force bool) {
 func (a *application) fetchBoard(ctx context.Context, board string) ([]market.Stock, error) {
 	i := max(0, slices.IndexFunc(mktBoards, func(b mktBoard) bool { return b.key == board }))
 	n := mktBoards[i].n
-	b := market.BoardUS
-	if board != "" {
-		b = market.Board(board)
-	}
+	b := market.Board(board)
 	if b == market.BoardCrypto {
 		all, err := a.allFetch(ctx)
 		if err != nil {
@@ -381,7 +387,7 @@ func sectorName(s string) string {
 // tileName is what a tile says: its ticker, an A
 // share's name, its code meaning nothing to most.
 func (p mktPrefs) tileName(s market.Stock) string {
-	if p.Board == "cn" {
+	if p.board() == "cn" {
 		return s.Name
 	}
 	return s.Code
@@ -542,10 +548,10 @@ func (a *application) clickMarketMap() {
 
 func (a *application) setMarketPrefs(change func(*mktPrefs)) {
 	defer a.publishUI()
-	was := a.set.Market.Board
+	was := a.set.Market.board()
 	change(&a.set.Market)
 	a.save()
-	if a.set.Market.Board != was {
+	if a.set.Market.board() != was {
 		a.runMarketMap(false)
 	}
 }
@@ -639,7 +645,7 @@ func (a *application) marketMapControls(t *ui.Theme, k palette) {
 	}
 	row("mkt-controls", func() {
 		for _, b := range mktBoards {
-			mktPill(t, k, "mkt-board-"+b.key, lang.T(b.label), lang.T(b.label), p.Board == b.key, func() {
+			mktPill(t, k, "mkt-board-"+b.key, lang.T(b.label), lang.T(b.label), p.board() == b.key, func() {
 				a.setMarketPrefs(func(p *mktPrefs) { p.Board = b.key })
 			})
 		}

@@ -18,7 +18,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-const searchLabel = "搜索交易对、期货、美股"
+const searchLabel = "搜索交易对、期货、股票"
 
 func TestSearchGlyphCacheTracksFontAndText(t *testing.T) {
 	var b searchBox
@@ -45,7 +45,7 @@ func TestSymbolSearchVenueFilters(t *testing.T) {
 	t.Run("browse futures", func(t *testing.T) {
 		click(t, tt, "期货")
 		pickExchange(t, tt, "上期所")
-		if !visible("SHFE:au") || visible("CME:NQ") {
+		if !visible("SHFE:au") || visible("DCE:i") {
 			t.Fatal("empty query did not show Shanghai futures alone")
 		}
 	})
@@ -179,7 +179,7 @@ func TestSymbolSearchEnglishFilters(t *testing.T) {
 	tt := newTester(testApp(), true)
 	click(t, tt, "Change symbol")
 	click(t, tt, "Choose exchange")
-	for _, label := range []string{"All exchanges", "Exchange: CME", "Exchange: SHFE", "Exchange: SSE", "Exchange: HKEX"} {
+	for _, label := range []string{"All exchanges", "Exchange: SHFE", "Exchange: SSE", "Exchange: HKEX"} {
 		if r := findBounds(t, tt, label); r.W <= 0 || r.H <= 0 {
 			t.Errorf("exchange filter %q is clipped", label)
 		}
@@ -192,8 +192,8 @@ func TestSymbolSearchEnglishFilters(t *testing.T) {
 }
 
 // The search goes by the Chinese names of coins, of what TradFi perpetuals
-// trade and of US stocks, Eastmoney's among them; a stock found by its
-// Chinese name comes before the perpetual following it.
+// trade and of the US stocks they follow, and of the A shares Eastmoney
+// finds.
 func TestSearchChinese(t *testing.T) {
 	pairs := []market.Ticker{
 		{Symbol: "BTCUSDT", QuoteVolume: 9e9}, {Symbol: "BTCTRY", QuoteVolume: 1e9}, {Symbol: "BIOUSDT", QuoteVolume: 1e7},
@@ -203,22 +203,11 @@ func TestSearchChinese(t *testing.T) {
 		{Symbol: "CLUSDT.P", QuoteVolume: 1e7}, {Symbol: "ZTSTUSDT.P", QuoteVolume: 1e9},
 		{Symbol: "牛来USDT", QuoteVolume: 1e7}, {Symbol: "牛来USDT.P", QuoteVolume: 1e7}, {Symbol: "币安人生USDT", QuoteVolume: 1e7},
 	}
-	stocks := market.WithPopular([]market.Instrument{
-		{ID: "US:SNDK", Code: "SNDK", Name: "Sandisk Corporation"},
-		{ID: "US:NVDA", Code: "NVDA", Name: "NVIDIA Corporation"},
-	})
 	found := map[string][]market.Instrument{
-		"海力士": {
-			{ID: "US:YSKH", Code: "YSKH", Alias: "海力士期权收益策略ETF-YieldMax"},
-			{ID: "US:SKUU", Code: "SKUU", Alias: "二倍做多海力士ETF-GraniteShares"},
-			{ID: "US:SKHY", Code: "SKHY", Alias: "SK海力士"},
-		},
-		"闪迪":   {{ID: "US:SNDK", Code: "SNDK", Alias: "闪迪"}},
-		"测试科技": {{ID: "US:ZTST", Code: "ZTST", Alias: "测试科技"}},
-		"比特币":  {{ID: "US:IBIT", Code: "IBIT", Alias: "比特币ETF-iShares"}, {ID: "US:BITB", Code: "BITB", Name: "Bitwise Bitcoin ETF"}},
+		"浦发": {{ID: "SSE:600000", Code: "600000", Alias: "浦发银行"}},
 	}
 	ids := func(q string, n int) (s []string) {
-		for _, h := range searchAll(q, pairs, market.Futures, stocks, found[q], n) {
+		for _, h := range searchAll(q, pairs, market.CnFutures, found[q], n) {
 			s = append(s, h.Symbol)
 		}
 		return s
@@ -228,29 +217,19 @@ func TestSearchChinese(t *testing.T) {
 		n    int
 		want []string
 	}{
-		// SK海力士 itself, then the perpetuals by the name, then the ETFs
-		// holding it, the leveraged one's perpetual after its stock.
-		{"海力士", 10, []string{"US:SKHY", "SKHYNIXUSDT.P", "US:YSKH", "US:SKUU", "SKUUUSDT.P"}},
-		{"闪迪", 10, []string{"US:SNDK", "SNDKUSDT.P"}},
-		// One not among the popular too, and its perpetual by Eastmoney's name.
-		{"测试科技", 10, []string{"US:ZTST", "ZTSTUSDT.P"}},
-		{"英伟达", 10, []string{"US:NVDA", "NVDAUSDT.P"}},
-		{"英伟", 10, []string{"US:NVDA", "NVDAUSDT.P"}},
-		// The coin in every money, its perpetual, the ETF named after it,
-		// then what Eastmoney found by what the name does not show.
-		{"比特币", 10, []string{"BTCUSDT", "BTCTRY", "BTCUSDT.P", "US:IBIT", "US:BITB"}},
-		{"btb", 10, []string{"BTCUSDT", "BTCUSDT.P", "US:IBIT", "BTCTRY"}},
-		{"bitebi", 10, []string{"BTCUSDT", "BTCUSDT.P", "US:IBIT", "BTCTRY"}},
-		{"hailishi", 10, []string{"SKHYNIXUSDT.P", "US:SKHY"}},
-		{"黄金", 10, []string{"XAUUSDT.P", "CME:GC", "CME:MGC", "US:GLD"}},
-		// The micro gold, oil and silver of a TradingView watchlist.
-		{"mgc", 1, []string{"CME:MGC"}},
-		{"微型黄金", 1, []string{"CME:MGC"}},
-		{"wxhj", 1, []string{"CME:MGC"}},
-		{"mcl", 1, []string{"CME:MCL"}},
-		{"wxyy", 1, []string{"CME:MCL"}},
-		{"白银", 1, []string{"CME:SI"}},
-		{"腾讯", 10, []string{"HK0700USDT.P", "TENCENTUSDT.P", "US:TME"}},
+		{"海力士", 10, []string{"SKHYNIXUSDT.P"}},
+		{"闪迪", 10, []string{"SNDKUSDT.P"}},
+		{"英伟达", 10, []string{"NVDAUSDT.P"}},
+		{"英伟", 10, []string{"NVDAUSDT.P"}},
+		// The coin in every money, then its perpetual.
+		{"比特币", 10, []string{"BTCUSDT", "BTCTRY", "BTCUSDT.P"}},
+		{"btb", 10, []string{"BTCUSDT", "BTCUSDT.P", "BTCTRY"}},
+		{"bitebi", 10, []string{"BTCUSDT", "BTCUSDT.P", "BTCTRY"}},
+		{"hailishi", 10, []string{"SKHYNIXUSDT.P"}},
+		{"黄金", 10, []string{"XAUUSDT.P", "SHFE:au"}},
+		{"白银", 1, []string{"SHFE:ag"}},
+		{"腾讯", 10, []string{"HK0700USDT.P", "TENCENTUSDT.P"}},
+		{"浦发", 10, []string{"SSE:600000"}},
 		// A coin the exchange names in Chinese, by its pinyin (#74).
 		{"牛来", 10, []string{"牛来USDT", "牛来USDT.P"}},
 		{"niulai", 10, []string{"牛来USDT", "牛来USDT.P"}},
@@ -267,10 +246,10 @@ func TestSearchChinese(t *testing.T) {
 	if i, j := slices.Index(bi, "BIOUSDT"), slices.Index(bi, "BTCUSDT"); i < 0 || j < 0 || i > j {
 		t.Errorf("bi: %v", bi)
 	}
-	if te := ids("te", 50); slices.Contains(te, "BTCUSDT") || !slices.Contains(te, "US:TSLA") {
+	if te := ids("te", 50); slices.Contains(te, "BTCUSDT") {
 		t.Errorf("te: %v", te)
 	}
-	if cl := ids("cl", 50); len(cl) < 2 || cl[0] != "CLUSDT.P" || cl[1] != "CME:CL" {
+	if cl := ids("cl", 50); len(cl) < 1 || cl[0] != "CLUSDT.P" {
 		t.Errorf("cl: %v", cl)
 	}
 }
@@ -294,29 +273,29 @@ func TestSearchComposes(t *testing.T) {
 		tt.Frame()
 		tt.Frame()
 	}
-	compose("sndk")
-	if a.query != "" || a.searchQuery() != "sndk" || !tt.HasText(" 闪迪") {
-		t.Fatalf("composing sndk: query %q, searching %q, SNDK shown %v", a.query, a.searchQuery(), tt.HasText(" 闪迪"))
+	compose("huangjin")
+	if a.query != "" || a.searchQuery() != "huangjin" || !tt.HasText(" 黄金") {
+		t.Fatalf("composing huangjin: query %q, searching %q, gold shown %v", a.query, a.searchQuery(), tt.HasText(" 黄金"))
 	}
 	press(tt, 0, ui.KeyEnter)
-	if a.symbol != "BTCUSDT" || a.qb.compose != "sndk" {
+	if a.symbol != "BTCUSDT" || a.qb.compose != "huangjin" {
 		t.Fatalf("Enter while composing opened %s", a.symbol)
 	}
-	compose("shan'di")
-	if a.searchQuery() != "shandi" || !tt.HasText(" 闪迪") {
-		t.Fatalf("shan'di: %q", a.searchQuery())
+	compose("huang'jin")
+	if a.searchQuery() != "huangjin" || !tt.HasText(" 黄金") {
+		t.Fatalf("huang'jin: %q", a.searchQuery())
 	}
 	tt.Compose("", 0)
-	tt.Type("闪迪")
+	tt.Type("黄金")
 	tt.Frame()
 	tt.Frame()
-	if a.query != "闪迪" || a.qb.compose != "" || a.qb.caret != 2 || !tt.HasText(" 闪迪") {
-		t.Fatalf("闪迪 chosen: query %q, composing %q, caret %d", a.query, a.qb.compose, a.qb.caret)
+	if a.query != "黄金" || a.qb.compose != "" || a.qb.caret != 2 || !tt.HasText(" 黄金") {
+		t.Fatalf("黄金 chosen: query %q, composing %q, caret %d", a.query, a.qb.compose, a.qb.caret)
 	}
 	// What is composed goes in at the caret, in place of the selection.
 	tt.Command("selectAll")
-	compose("ywd")
-	if a.query != "" || a.searchQuery() != "ywd" || !tt.HasText(" 英伟达") {
+	compose("bxg")
+	if a.query != "" || a.searchQuery() != "bxg" || !tt.HasText(" 不锈钢") {
 		t.Fatalf("composing over the selection: query %q, searching %q", a.query, a.searchQuery())
 	}
 	tt.Compose("", 0)
@@ -432,7 +411,7 @@ func TestSearchBoxEdits(t *testing.T) {
 	tt.SetClipboard("NVDA\n")
 	key(ui.Cmd, ui.KeyV, 1)
 	check("pasted", "NVDA  ", 5, 5)
-	if a.searchQuery() != "NVDA" || !tt.HasText(" 英伟达") {
+	if a.searchQuery() != "NVDA" {
 		t.Fatalf("searching %q", a.searchQuery())
 	}
 	key(ui.Cmd, ui.KeyX, 1) // nothing selected: nothing cut
@@ -551,8 +530,6 @@ func TestSearchAsksEastmoney(t *testing.T) {
 				return
 			}
 			fmt.Fprint(w, `{"QuotationCodeTable":{"Data":[{"Code":"ZTST","Name":"测试科技","PinYin":"CSKJ","MktNum":"105","SecurityTypeName":"美股"},{"Code":"600000","Name":"浦发银行","MktNum":"1"}],"Status":0}}`)
-		case strings.Contains(r.URL.Path, "/search"):
-			fmt.Fprint(w, `{"quotes":[]}`)
 		default:
 			fmt.Fprint(w, `{}`)
 		}
@@ -566,8 +543,6 @@ func TestSearchAsksEastmoney(t *testing.T) {
 	queue := make(chan func(), 100)
 	a := testApp()
 	a.east = market.Eastmoney{HTTP: srv.Client(), Base: srv.URL}
-	a.yahoo = market.Yahoo{HTTP: srv.Client(), Base: srv.URL}
-	a.us.failed = time.Now() // no Nasdaq list to look through
 	a.spawn = func(f func()) { go f() }
 	a.post = func(f func()) { queue <- f }
 	tt := newTester(a, true)
@@ -608,11 +583,11 @@ func TestSearchAsksEastmoney(t *testing.T) {
 	if got := asks(); !slices.Equal(got, []string{"测试科技"}) {
 		t.Fatalf("asked %q", got)
 	}
-	// The A share Eastmoney found too, by what its name does not show, last
-	// and under its own heading.
-	if hits := a.findings("测试科技", 5); len(hits) != 2 || hits[0].Symbol != "US:ZTST" || hits[1].Symbol != "SSE:600000" ||
-		!tt.HasText(" 测试科技") || a.after("US:ZTST") != " 测试科技" || !tt.HasText(" 浦发银行") || !tt.HasText("A股") {
-		t.Fatalf("found %v, shown %v %v %v, %q", hits, tt.HasText(" 测试科技"), tt.HasText(" 浦发银行"), tt.HasText("A股"), a.after("US:ZTST"))
+	// The A share Eastmoney found, by what its name does not show, under its
+	// own heading; the US stock it found too is not one OpenBar has.
+	if hits := a.findings("测试科技", 5); len(hits) != 1 || hits[0].Symbol != "SSE:600000" ||
+		!tt.HasText(" 浦发银行") || !tt.HasText("A股") {
+		t.Fatalf("found %v, shown %v %v", hits, tt.HasText(" 浦发银行"), tt.HasText("A股"))
 	}
 	a.setSearchQuery("ztst")
 	tt.Frame()
@@ -671,7 +646,7 @@ func TestSymbolSearchLook(t *testing.T) {
 	tt.Key(0, ui.KeyBackspace)
 	tt.Key(0, ui.KeyBackspace)
 	tt.Frame()
-	cats := []string{"全部", "永续合约", "期货", "美股"}
+	cats := []string{"全部", "永续合约", "期货", "A股"}
 	where := func() []ui.Rect {
 		var out []ui.Rect
 		for _, n := range cats {

@@ -624,22 +624,6 @@ func (a *application) on2(c *cell) (mainH float32, panes []paneBox) {
 	return mainH, panes
 }
 
-// The trading hours switched reload every future on the charts, each with
-// a feed for those hours, and nothing else.
-func TestRTHReopensFutures(t *testing.T) {
-	a := layoutApp("3h", [2]string{"CME:NQ", "1h"}, [2]string{"CME:NQ", "1h"})
-	gens := []int{a.cells[0].gen, a.cells[1].gen, a.cells[2].gen}
-	before := a.cells[1].share
-	a.set.FuturesRTH = true
-	a.reopen(hasSessions)
-	if a.cells[0].gen != gens[0] || a.cells[1].gen == gens[1] || a.cells[2].gen == gens[2] {
-		t.Fatal("not the futures reloaded")
-	}
-	if f := a.cells[1].share; f == before || f != a.cells[2].share || f.key != "CME:NQ 1h rth" {
-		t.Fatalf("the futures' feed %q", a.cells[1].share.key)
-	}
-}
-
 func TestLayoutShots(t *testing.T) {
 	if os.Getenv("CANDLE_SHOTS") == "" {
 		t.Skip("CANDLE_SHOTS names no folder")
