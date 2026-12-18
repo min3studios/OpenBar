@@ -40,7 +40,7 @@ type Event struct {
 	Args      string // tool arguments as JSON or the command line
 	Result    string // tool output
 	SessionID string // session
-	Err       string // error, and done when the run failed
+	Err       string // error; also set on a failed tool_result and on a done that ended in failure
 
 	InputTokens  int // usage
 	OutputTokens int // usage
