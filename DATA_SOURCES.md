@@ -28,9 +28,6 @@ Ratings reflect a code read, not legal advice. Re-check each provider's current 
 | `api.gateio.ws`, `www.gate.io` | Gate | A |
 | `bin.bnbstatic.com` | Coin icons from Binance's own asset list | B |
 | `biquote.io` | Forex, index and commodity CFD quotes (free API with docs) | B |
-| `push2.eastmoney.com`, `push2his.eastmoney.com`, `quote.eastmoney.com`, `searchapi.eastmoney.com` | China A shares, Hong Kong, market map | C |
-| `ifzq.gtimg.cn`, `web.ifzq.gtimg.cn`, `qt.gtimg.cn` | Tencent quotes as the Eastmoney fallback | C |
-| `financialmodelingprep.com` | Company logos for tokenized stocks and stock perps (logo CDN, not quotes) | C |
 | `api.shinnytech.com`, `auth.shinnytech.com`, `doc.shinnytech.com`, `www.shinnytech.com` | China futures through the user's own free Shinnytech account | U |
 | `api-fxtrade.oanda.com`, `api-fxpractice.oanda.com`, `stream-fxtrade.oanda.com`, `stream-fxpractice.oanda.com` | Oanda forex with the user's own token | U |
 
@@ -48,6 +45,7 @@ These must never appear in non-test code. They were removed for terms-of-service
 - `tradingview.com` (scanner and logo CDN, removed in #2)
 - `finance.yahoo.com` and `yahoo.com` feeds (removed in #5)
 - `nasdaqtrader.com`, `nseindia.com`, `cboe.com`, `sinajs.cn`, `naver.com` (served only the Yahoo markets, removed in #5)
+- `eastmoney.com` (China A shares, Hong Kong and the Chinese-name search), `gtimg.cn` (Tencent quotes, its fallback) and `financialmodelingprep.com` (stock logo CDN): unofficial endpoints, rated C, removed
 
 ## Adding a source
 

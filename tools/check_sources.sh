@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 ignore='^(github\.com|raw\.githubusercontent\.com|api\.github\.com|www\.w3\.org|schemas\.[a-z.]+|localhost|127\.[0-9.]+|10\.[0-9.]+|[a-z]\.test|x|evil\.example|.*\.invalid|.*\.example|example\.(com|org))$'
-banned='(^|\.)(tradingview\.com|yahoo\.com|nasdaqtrader\.com|nseindia\.com|cboe\.com|sinajs\.cn|naver\.com)$'
+banned='(^|\.)(tradingview\.com|yahoo\.com|nasdaqtrader\.com|nseindia\.com|cboe\.com|sinajs\.cn|naver\.com|eastmoney\.com|gtimg\.cn|financialmodelingprep\.com)$'
 
 hosts=$(grep -rhoE 'https?://[A-Za-z0-9._-]+' --include='*.go' work \
   --exclude='*_test.go' --exclude-dir=lang | sed -E 's#https?://##' | sort -u)
