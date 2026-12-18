@@ -159,7 +159,7 @@ func packedColor(v float64) (ui8 [4]uint8, ok bool) {
 	return [4]uint8{r, g, b, a}, ok
 }
 
-var chicago, newYork = loadLoc("America/Chicago"), loadLoc("America/New_York")
+var newYork = loadLoc("America/New_York")
 
 func loadLoc(name string) *time.Location {
 	if l, err := time.LoadLocation(name); err == nil {
@@ -186,11 +186,8 @@ func (a *application) indEnvFor(sym string, ms int64, closed bool) (pine.Env, st
 		DayOf: midnights(time.UTC), LastClosed: closed}
 	if in, ok := market.InstrumentOf(sym); ok {
 		env.DayOf, env.Loc = in.SessionStart, newYork
-		switch {
-		case in.Loc != nil:
+		if in.Loc != nil {
 			env.Loc = in.Loc
-		case in.Future:
-			env.Loc = chicago
 		}
 	}
 	return env, fmt.Sprint(sym, ms, env.Tick, closed, uint32(env.ChartBG), uint32(env.ChartFG))

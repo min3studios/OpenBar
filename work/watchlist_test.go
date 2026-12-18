@@ -132,9 +132,9 @@ func TestCurrentSymbolWatchToggle(t *testing.T) {
 // mixedApp is testApp watching coins, futures and stocks, mixed up.
 func mixedApp() *application {
 	a := testApp()
-	a.set.Watch = []string{"BTCUSDT", "CME:NQ", "US:NVDA", "ETHUSDT", "CME:MNQ", "US:AAPL", "SOLUSDT"}
+	a.set.Watch = []string{"BTCUSDT", "SHFE:au", "SSE:600519", "ETHUSDT", "SHFE:ag", "SSE:601398", "SOLUSDT"}
 	for i, s := range a.set.Watch {
-		if market.IsYahoo(s) {
+		if market.IsListed(s) {
 			a.quotes[s] = market.Ticker{Symbol: s, Open: 100, Last: 100 + float64(i)}
 		}
 	}
@@ -156,18 +156,18 @@ func syms(rows []watchRow) (out []string) {
 // folded one showing its heading only.
 func TestWatchRows(t *testing.T) {
 	a := mixedApp()
-	if got, want := syms(a.watchRows()), []string{"#crypto", "BTCUSDT", "ETHUSDT", "SOLUSDT", "#futures", "CME:NQ", "CME:MNQ", "#us", "US:NVDA", "US:AAPL"}; !slices.Equal(got, want) {
+	if got, want := syms(a.watchRows()), []string{"#crypto", "BTCUSDT", "ETHUSDT", "SOLUSDT", "#futures", "SHFE:au", "SHFE:ag", "#cn", "SSE:600519", "SSE:601398"}; !slices.Equal(got, want) {
 		t.Fatalf("rows %v", got)
 	}
-	a.set.Sections, a.set.Folded = []string{"us", "nonsense", "crypto"}, []string{"crypto"}
-	if got, want := syms(a.watchRows()), []string{"#us", "US:NVDA", "US:AAPL", "#crypto", "#futures", "CME:NQ", "CME:MNQ"}; !slices.Equal(got, want) {
+	a.set.Sections, a.set.Folded = []string{"cn", "nonsense", "crypto"}, []string{"crypto"}
+	if got, want := syms(a.watchRows()), []string{"#cn", "SSE:600519", "SSE:601398", "#crypto", "#futures", "SHFE:au", "SHFE:ag"}; !slices.Equal(got, want) {
 		t.Fatalf("rows %v", got)
 	}
 	if r := a.watchRows()[3]; r.n != 3 {
 		t.Fatalf("the folded coins count %d", r.n)
 	}
-	a.set.Watch = []string{"CME:NQ"}
-	if got := syms(a.watchRows()); !slices.Equal(got, []string{"#futures", "CME:NQ"}) {
+	a.set.Watch = []string{"SHFE:au"}
+	if got := syms(a.watchRows()); !slices.Equal(got, []string{"#futures", "SHFE:au"}) {
 		t.Fatalf("an empty section shows: %v", got)
 	}
 }
@@ -180,11 +180,11 @@ func TestMoveWatch(t *testing.T) {
 		to   int // row it goes before
 		want []string
 	}{
-		{"ETHUSDT", 1, []string{"ETHUSDT", "CME:NQ", "US:NVDA", "BTCUSDT", "CME:MNQ", "US:AAPL", "SOLUSDT"}},
-		{"BTCUSDT", 4, []string{"ETHUSDT", "CME:NQ", "US:NVDA", "SOLUSDT", "CME:MNQ", "US:AAPL", "BTCUSDT"}},
-		{"BTCUSDT", 10, []string{"ETHUSDT", "CME:NQ", "US:NVDA", "SOLUSDT", "CME:MNQ", "US:AAPL", "BTCUSDT"}}, // among the stocks: its bottom
-		{"CME:MNQ", 0, []string{"BTCUSDT", "CME:MNQ", "US:NVDA", "ETHUSDT", "CME:NQ", "US:AAPL", "SOLUSDT"}},  // above all: its top
-		{"US:AAPL", 8, []string{"BTCUSDT", "CME:NQ", "US:AAPL", "ETHUSDT", "CME:MNQ", "US:NVDA", "SOLUSDT"}},
+		{"ETHUSDT", 1, []string{"ETHUSDT", "SHFE:au", "SSE:600519", "BTCUSDT", "SHFE:ag", "SSE:601398", "SOLUSDT"}},
+		{"BTCUSDT", 4, []string{"ETHUSDT", "SHFE:au", "SSE:600519", "SOLUSDT", "SHFE:ag", "SSE:601398", "BTCUSDT"}},
+		{"BTCUSDT", 10, []string{"ETHUSDT", "SHFE:au", "SSE:600519", "SOLUSDT", "SHFE:ag", "SSE:601398", "BTCUSDT"}}, // among the stocks: its bottom
+		{"SHFE:ag", 0, []string{"BTCUSDT", "SHFE:ag", "SSE:600519", "ETHUSDT", "SHFE:au", "SSE:601398", "SOLUSDT"}},  // above all: its top
+		{"SSE:601398", 8, []string{"BTCUSDT", "SHFE:au", "SSE:601398", "ETHUSDT", "SHFE:ag", "SSE:600519", "SOLUSDT"}},
 	} {
 		a := mixedApp()
 		rows := a.watchRows()
@@ -198,13 +198,13 @@ func TestMoveWatch(t *testing.T) {
 
 func TestMoveSection(t *testing.T) {
 	a := mixedApp()
-	a.moveSection("us", "crypto")
-	if !slices.Equal(a.set.Sections, []string{"us", "crypto", "perp", "futures", "fx", "cn", "hk", "kr", "jp", "in", "br", "uk"}) {
-		t.Fatalf("us dropped on crypto: %v", a.set.Sections)
+	a.moveSection("cn", "crypto")
+	if !slices.Equal(a.set.Sections, []string{"cn", "crypto", "perp", "futures", "hk"}) {
+		t.Fatalf("cn dropped on crypto: %v", a.set.Sections)
 	}
-	a.moveSection("us", "futures")
-	if !slices.Equal(a.set.Sections, []string{"crypto", "perp", "futures", "us", "fx", "cn", "hk", "kr", "jp", "in", "br", "uk"}) {
-		t.Fatalf("us dropped on futures: %v", a.set.Sections)
+	a.moveSection("cn", "futures")
+	if !slices.Equal(a.set.Sections, []string{"crypto", "perp", "futures", "cn", "hk"}) {
+		t.Fatalf("cn dropped on futures: %v", a.set.Sections)
 	}
 }
 
@@ -217,12 +217,12 @@ func TestWatchlistOnScreen(t *testing.T) {
 	tt := newTester(a, true)
 	shot(t, tt, "watch-sections")
 	click(t, tt, "期货")
-	if !slices.Equal(a.set.Folded, []string{"futures"}) || tt.HasText(" 微型纳指") {
-		t.Fatalf("folded %v, MNQ shows %v", a.set.Folded, tt.HasText(" 微型纳指"))
+	if !slices.Equal(a.set.Folded, []string{"futures"}) || tt.HasText(" 白银") {
+		t.Fatalf("folded %v, silver shows %v", a.set.Folded, tt.HasText(" 白银"))
 	}
 	shot(t, tt, "watch-folded")
 	click(t, tt, "期货")
-	if len(a.set.Folded) != 0 || !tt.HasText(" 微型纳指") {
+	if len(a.set.Folded) != 0 || !tt.HasText(" 白银") {
 		t.Fatal("not opened again")
 	}
 	drag := func(from, to string, below bool) {
@@ -251,18 +251,18 @@ func TestWatchlistOnScreen(t *testing.T) {
 	if got := a.set.Watch; got[3] != "SOLUSDT" || got[len(got)-1] != "ETHUSDT" {
 		t.Fatalf("ETH dragged below SOL: %v", got)
 	}
-	drag("AAPL 苹果", "加密货币", false)
-	if got := a.set.Watch; got[2] != "US:AAPL" || got[5] != "US:NVDA" {
-		t.Fatalf("AAPL dragged above the coins, to the top of its own section: %v", got)
+	drag(rowLabel(a, "SSE:601398"), "加密货币", false)
+	if got := a.set.Watch; got[2] != "SSE:601398" || got[5] != "SSE:600519" {
+		t.Fatalf("a share dragged above the coins, to the top of its own section: %v", got)
 	}
-	drag("美股", "加密货币", false)
-	if got := syms(a.watchRows())[0]; got != "#us" {
+	drag("A股", "加密货币", false)
+	if got := syms(a.watchRows())[0]; got != "#cn" {
 		t.Fatalf("the stocks dragged above the coins: %v", a.set.Sections)
 	}
 	shot(t, tt, "watch-moved")
 	a.fold("futures")
-	a.watch("CME:ES")
-	if len(a.set.Folded) != 0 || a.set.Watch[0] != "CME:ES" {
+	a.watch("SHFE:cu")
+	if len(a.set.Folded) != 0 || a.set.Watch[0] != "SHFE:cu" {
 		t.Fatalf("watched ES: folded %v, watch %v", a.set.Folded, a.set.Watch)
 	}
 }
@@ -348,7 +348,7 @@ func TestWatchColumn(t *testing.T) {
 // low to high, then back as dragged; sorted, the rows do not drag.
 func TestWatchSorts(t *testing.T) {
 	a := mixedApp()
-	a.quotes["CME:NQ"] = market.Ticker{Symbol: "CME:NQ", Open: 100, Last: 200}
+	a.quotes["SHFE:au"] = market.Ticker{Symbol: "SHFE:au", Open: 100, Last: 200}
 	tt := newTester(a, false)
 	futures := func() []string {
 		var out []string
@@ -359,7 +359,7 @@ func TestWatchSorts(t *testing.T) {
 		}
 		return out
 	}
-	for _, want := range [][]string{{"CME:NQ", "CME:MNQ"}, {"CME:MNQ", "CME:NQ"}, {"CME:NQ", "CME:MNQ"}} {
+	for _, want := range [][]string{{"SHFE:au", "SHFE:ag"}, {"SHFE:ag", "SHFE:au"}, {"SHFE:au", "SHFE:ag"}} {
 		click(t, tt, "按最新价排序")
 		if got := futures(); !slices.Equal(got, want) {
 			t.Fatalf("sorted %+v: %v, want %v", a.set.WatchSort, got, want)
@@ -380,8 +380,7 @@ func TestWatchSorts(t *testing.T) {
 
 // Under the watchlist, the chart's market: what it is and where it trades,
 // its price, how it comes; its button folds it to a line and opens it, its
-// top edge drags it higher. Futures read late, with TradingView's D and
-// the badge of the index they follow.
+// top edge drags it higher.
 func TestWatchDetail(t *testing.T) {
 	a := mixedApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
@@ -389,12 +388,6 @@ func TestWatchDetail(t *testing.T) {
 	shot(t, tt, "watch-detail")
 	if !tt.HasText(a.describe(a.symbol)) || !tt.HasText("24 小时成交额") {
 		t.Fatalf("no %q or turnover in the detail", a.describe(a.symbol))
-	}
-	if _, ok := tt.Find("D"); !ok {
-		t.Fatal("no D on the late futures")
-	}
-	if _, ok := tt.Find("100"); !ok {
-		t.Fatal("no Nasdaq 100 badge on NQ")
 	}
 	grip, _ := tt.Find("拖动调整商品详情的高度")
 	gy := grip.Y + grip.H/2

@@ -31,7 +31,7 @@ func TestOandaMarkets(t *testing.T) {
 	if got := a.tick("Oanda:XAUUSD"); got != 0.01 {
 		t.Errorf("tick %v", got)
 	}
-	hits := searchAll("xauusd", nil, append(localMarkets, a.oandaList...), nil, nil, 10)
+	hits := searchAll("xauusd", nil, append(localMarkets, a.oandaList...), nil, 10)
 	if len(hits) != 1 || hits[0].Symbol != "Oanda:XAUUSD" {
 		t.Fatalf("%+v", hits)
 	}

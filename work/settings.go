@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"candle/market"
 )
 
 // settings are kept between runs in %APPDATA%\OpenBar\settings.json, and on
@@ -35,12 +37,6 @@ type settings struct {
 	DrawColors []hexColor           `json:",omitempty"`
 	Magnet     bool
 	AutoUpdate bool // check for a new version now and then
-	// FuturesRTH shows futures' intraday bars in the regular trading hours
-	// only (RTH), not the whole electronic session (ETH).
-	FuturesRTH bool `json:",omitempty"`
-	// StocksETH shows US stocks' intraday bars with the pre-market and the
-	// after-hours (ETH), not the regular hours only (RTH).
-	StocksETH bool `json:",omitempty"`
 	// Unadjusted shows A shares' and Hong Kong's days, weeks and months as
 	// traded (不复权), not adjusted from the newest back (前复权).
 	Unadjusted bool `json:",omitempty"`
@@ -48,7 +44,7 @@ type settings struct {
 	// kept as they are typed, as the rest of the file.
 	TqUser, TqPass string `json:",omitempty"`
 	// Sections are the watchlist's sections in the order they show, by key
-	// (crypto, futures, us); Folded those folded away.
+	// (crypto, futures, cn); Folded those folded away.
 	Sections []string `json:",omitempty"`
 	Folded   []string `json:",omitempty"`
 	// Flags are the colored flags on the watchlist's markets, by market:
@@ -394,9 +390,60 @@ func parseSettings(data []byte) settings {
 		s.AutoTrade.SignalMessage = defaultSignalMessage
 	}
 	s.Paper.Acct.fix()
+	dropRetired(&s)
 	fixKept(&s)
 	fixTabs(&s)
 	return s
+}
+
+// dropRetired takes out of s the markets OpenBar no longer has (market.IsRetired):
+// they leave the watchlists, the alerts and the comparisons, a chart of one
+// opens BTCUSDT, and a search filter on one is cleared.
+func dropRetired(s *settings) {
+	gone := func(sym string) bool { return market.IsRetired(sym) }
+	s.Watch = slices.DeleteFunc(s.Watch, gone)
+	for i := range s.WatchDecks {
+		for j := range s.WatchDecks[i].Groups {
+			g := &s.WatchDecks[i].Groups[j]
+			g.Symbols = slices.DeleteFunc(g.Symbols, gone)
+		}
+	}
+	s.Alerts = slices.DeleteFunc(s.Alerts, func(al priceAlert) bool { return gone(al.Symbol) })
+	for i := range s.Charts {
+		s.Charts[i].dropRetired()
+	}
+	for i := range s.Tabs {
+		for j := range s.Tabs[i].Charts {
+			s.Tabs[i].Charts[j].dropRetired()
+		}
+	}
+	for sym := range s.Flags {
+		if gone(sym) {
+			delete(s.Flags, sym)
+		}
+	}
+	if slices.Contains(retiredKinds, s.SearchKind) {
+		s.SearchKind = ""
+	}
+	if slices.Contains(retiredVenues, s.SearchExchange) {
+		s.SearchExchange = ""
+	}
+}
+
+// retiredKinds and retiredVenues are the symbol search's filters of the
+// markets OpenBar no longer has.
+var (
+	retiredKinds  = []string{"fx", "us", "kr", "jp", "in", "br", "uk"}
+	retiredVenues = []string{"CME", "US", "CBOE", "KRX", "TSE", "NSE", "BMFBOVESPA"}
+)
+
+// dropRetired puts BTCUSDT on a chart of a market OpenBar no longer has, and
+// takes such markets out of its comparisons.
+func (cs *chartSettings) dropRetired() {
+	if market.IsRetired(cs.Symbol) {
+		cs.Symbol = "BTCUSDT"
+	}
+	cs.Compares = slices.DeleteFunc(cs.Compares, func(c compareSpec) bool { return market.IsRetired(c.Symbol) })
 }
 
 // favIntervals is keys as the top bar shows them: bar sizes of intervals

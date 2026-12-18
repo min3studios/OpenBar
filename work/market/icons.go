@@ -68,7 +68,8 @@ func iconURL(u string) bool {
 // ErrNoIcon is Icon's answer for an address with no picture.
 var ErrNoIcon = errors.New("no such icon")
 
-// StockLogo is where a US stock's or ETF's logo is: Financial Modeling
+// StockLogo is where a US stock's or ETF's logo is, worn by the perpetuals the
+// crypto exchanges list on it: Financial Modeling
 // Prep's, free and without a key, reached from mainland China without a
 // proxy. Its logos are PNGs of 100 or 250 pixels, drawn on nothing.
 func StockLogo(code string) string {

@@ -13,7 +13,6 @@ import (
 type Board string
 
 const (
-	BoardUS Board = "us" // NASDAQ, NYSE and AMEX, sectors GICS's
 	BoardCN Board = "cn" // Shanghai and Shenzhen A shares, industries Shenwan's
 	BoardHK Board = "hk" // Hong Kong's main board and GEM
 	// BoardCrypto is Binance's USDT coins by turnover; its IDs are those
@@ -23,7 +22,6 @@ const (
 
 // boardFilters are clist's fs for each board.
 var boardFilters = map[Board]string{
-	BoardUS: "m:105,m:106,m:107",
 	BoardCN: "m:1+t:2,m:1+t:23,m:0+t:6,m:0+t:80",
 	BoardHK: "m:116+t:3,m:116+t:4",
 }
@@ -31,7 +29,7 @@ var boardFilters = map[Board]string{
 // Stock is one company of a board as the day stands. The ratios Eastmoney
 // has none for are 0; Change, Turnover and YTD are percents.
 type Stock struct {
-	ID, Code, Name string // ID as the chart opens it: "US:BRK-B", "SSE:600519", "HKEX:00700"
+	ID, Code, Name string // ID as the chart opens it: "SSE:600519", "HKEX:00700"
 	Sector         string // "" when Eastmoney gives none
 	Last, Change   float64
 	Cap, Amount    float64 // in the board's currency: the market cap, today's turnover
@@ -83,8 +81,6 @@ func (e Eastmoney) Snapshot(ctx context.Context, b Board, n int) ([]Stock, error
 			s := Stock{Code: d.Code, Name: d.Name, Sector: d.Sector, Last: number(d.Last), Change: number(d.Change), Cap: number(d.Cap),
 				Amount: number(d.Amount), Turnover: number(d.Turnover), PE: number(d.PE), PB: number(d.PB), YTD: number(d.YTD)}
 			switch {
-			case b == BoardUS: // BRK_B is Yahoo's BRK-B, written BRK.B
-				s.ID, s.Code = "US:"+strings.ReplaceAll(d.Code, "_", "-"), strings.ReplaceAll(d.Code, "_", ".")
 			case b == BoardHK:
 				s.ID = "HKEX:" + d.Code
 			case d.Market == 1:
@@ -96,11 +92,8 @@ func (e Eastmoney) Snapshot(ctx context.Context, b Board, n int) ([]Stock, error
 				s.Sector = ""
 			}
 			// Unlisted, suspended for good, or Hong Kong's yuan counter of a
-			// stock already listed in dollars (腾讯控股-R). In America the
-			// ones of no sector are no company: ETNs, corporate units and
-			// preferreds, their cap what was issued (36 of the largest 500,
-			// 2026-12-17).
-			if s.Cap <= 0 || strings.HasSuffix(s.Name, "-R") || b == BoardUS && s.Sector == "" {
+			// stock already listed in dollars (腾讯控股-R).
+			if s.Cap <= 0 || strings.HasSuffix(s.Name, "-R") {
 				continue
 			}
 			out = append(out, s)

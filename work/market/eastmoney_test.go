@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// Eastmoney's search answers with its markets, the US stocks among them by
-// their Chinese names; OpenBar takes the US stocks, as Yahoo names them.
+// Eastmoney's search answers with its markets, those OpenBar shows (A shares,
+// Hong Kong's) among them by their Chinese names.
 func TestEastmoneySuggest(t *testing.T) {
 	var asked string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -20,9 +20,8 @@ func TestEastmoneySuggest(t *testing.T) {
 		w.Write([]byte(`{"QuotationCodeTable":{"Data":[
 			{"Code":"000660","Name":"SK海力士","PinYin":"SKHLS","MktNum":"177","SecurityTypeName":"韩股"},
 			{"Code":"SKHY","Name":"SK海力士","PinYin":"SKHLS","MktNum":"105","SecurityTypeName":"美股"},
-			{"Code":"BRK_B","Name":"伯克希尔哈撒韦-B","PinYin":"BKXEHSWB","MktNum":"106","SecurityTypeName":"美股"},
-			{"Code":"BITB","Name":"Bitwise Bitcoin ETF","PinYin":"BITWISEBITCOINETF","MktNum":"107","SecurityTypeName":"美股"},
 			{"Code":"600519","Name":"贵州茅台","PinYin":"GZMT","MktNum":"1","SecurityTypeName":"沪A"},
+			{"Code":"00700","Name":"腾讯控股","PinYin":"TXKG","MktNum":"116","SecurityTypeName":"港股"},
 			{"Code":"BKNVDA","Name":"英伟达概念","PinYin":"YWDGN","MktNum":"90","SecurityTypeName":"板块"},
 			{"Code":"BAD$","Name":"坏代码","MktNum":"105"},
 			{"Code":"X","Name":"没有市场","MktNum":""}
@@ -37,22 +36,18 @@ func TestEastmoneySuggest(t *testing.T) {
 	if asked != "海力士 14 "+eastmoneyToken+" 30" {
 		t.Fatalf("asked %q", asked)
 	}
-	if len(got) != 7 || got[0] != (Suggestion{Code: "000660", Name: "SK海力士", Initials: "SKHLS", Market: 177, Kind: "韩股"}) {
+	if len(got) != 6 || got[0] != (Suggestion{Code: "000660", Name: "SK海力士", Initials: "SKHLS", Market: 177, Kind: "韩股"}) {
 		t.Fatalf("suggestions: %+v", got)
 	}
-	us := USStocks(got)
 	var ids, names []string
-	for _, in := range us {
+	for _, in := range Found(got) {
 		ids = append(ids, in.ID)
-		names = append(names, in.Alias+"|"+in.Name)
-		if in.Code != in.Ticker || in.Tick != 0.01 || in.ID != "US:"+in.Code {
-			t.Errorf("%+v", in)
-		}
+		names = append(names, in.Alias)
 	}
-	if want := []string{"US:SKHY", "US:BRK-B", "US:BITB"}; !slices.Equal(ids, want) {
-		t.Fatalf("US stocks: %v, want %v", ids, want)
+	if want := []string{"SSE:600519", "HKEX:00700"}; !slices.Equal(ids, want) {
+		t.Fatalf("found: %v, want %v", ids, want)
 	}
-	if want := []string{"SK海力士|", "伯克希尔哈撒韦-B|", "|Bitwise Bitcoin ETF"}; !slices.Equal(names, want) {
+	if want := []string{"贵州茅台", "腾讯控股"}; !slices.Equal(names, want) {
 		t.Fatalf("names: %q", names)
 	}
 }
@@ -76,7 +71,7 @@ func TestHasHan(t *testing.T) {
 	}
 }
 
-// Eastmoney itself, with CANDLE_LIVE=1: 闪迪 is SNDK, 海力士 finds SKHY.
+// Eastmoney itself, with CANDLE_LIVE=1: 茅台 is SSE:600519.
 func TestEastmoneyLive(t *testing.T) {
 	if os.Getenv("CANDLE_LIVE") == "" {
 		t.Skip("CANDLE_LIVE=1 asks Eastmoney")
@@ -84,17 +79,17 @@ func TestEastmoneyLive(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	e := Eastmoney{}
-	for q, want := range map[string]string{"闪迪": "US:SNDK", "海力士": "US:SKHY", "英伟达": "US:NVDA", "伯克希尔": "US:BRK-B"} {
+	for q, want := range map[string]string{"茅台": "SSE:600519", "腾讯": "HKEX:00700"} {
 		got, err := e.Suggest(ctx, q, 30)
 		if err != nil {
 			t.Fatal(err)
 		}
-		us := USStocks(got)
-		i := slices.IndexFunc(us, func(in Instrument) bool { return in.ID == want })
+		found := Found(got)
+		i := slices.IndexFunc(found, func(in Instrument) bool { return in.ID == want })
 		if i < 0 {
-			t.Errorf("%s: %+v, no %s", q, us, want)
+			t.Errorf("%s: %+v, no %s", q, found, want)
 			continue
 		}
-		t.Logf("%s: %s %s (%d of %d)", q, us[i].ID, us[i].Alias, i+1, len(us))
+		t.Logf("%s: %s %s (%d of %d)", q, found[i].ID, found[i].Alias, i+1, len(found))
 	}
 }

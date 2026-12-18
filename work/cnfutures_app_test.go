@@ -17,7 +17,7 @@ func TestCnFutureRouting(t *testing.T) {
 	if _, ok := a.feedOf("SHFE:au2606").(*market.TqSdk); !ok {
 		t.Fatalf("feed %T", a.feedOf("SHFE:au2606"))
 	}
-	if got := byFeed([]string{"SHFE:au", "CME:NQ", "DCE:i", "BTCUSDT"}); len(got) != 3 {
+	if got := byFeed([]string{"SHFE:au", "DCE:i", "BTCUSDT"}); len(got) != 2 {
 		t.Fatalf("groups %v", got)
 	}
 	if v := venue("SHFE:au"); v != "上期所" {

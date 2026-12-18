@@ -26,52 +26,40 @@ func localAt(loc *time.Location, s string) int64 {
 func TestListedInstruments(t *testing.T) {
 	for _, c := range []struct {
 		id, ticker, venue string
-		index, yahoo      bool
+		index             bool
 		tick              float64
-		delay             time.Duration
 	}{
-		{"SSE:600795", "1.600795", "上交所", false, false, 0.01, 0},
-		{"SSE:000001", "1.000001", "上交所", true, false, 0.01, 0},   // 上证指数
-		{"SZSE:000001", "0.000001", "深交所", false, false, 0.01, 0}, // 平安银行
-		{"SZSE:399006", "0.399006", "深交所", true, false, 0.01, 0},
-		{"HKEX:00700", "116.00700", "港交所", false, false, 0.001, 0},
-		{"HKEX:HSI", "100.HSI", "港交所", true, false, 0.01, 0},
-		{"HKEX:HSTECH", "124.HSTECH", "港交所", true, false, 0.01, 0},
-		{"KRX:000660", "000660.KS", "韩国交易所", false, true, 1, 20 * time.Minute},
-		{"TSE:7203", "7203.T", "东京证券交易所", false, true, 0.1, 20 * time.Minute},
-		{"TSE:130A", "130A.T", "东京证券交易所", false, true, 0.1, 20 * time.Minute}, // a code of 2024's, with a letter
-		{"TVC:NI225", "^N225", "日经", true, true, 0.01, 30 * time.Minute},
-		{"CBOE:VIX", "^VIX", "Cboe", true, true, 0.01, 15 * time.Minute},
-		{"NSE:RELIANCE", "RELIANCE.NS", "印度国家证券交易所", false, true, 0.01, 0},
-		{"NSE:M&M", "M&M.NS", "印度国家证券交易所", false, true, 0.01, 0},
-		{"NSE:BAJAJ-AUTO", "BAJAJ-AUTO.NS", "印度国家证券交易所", false, true, 0.01, 0},
-		{"NSE:NIFTY", "^NSEI", "印度国家证券交易所", true, true, 0.01, 0},
-		{"BSE:SENSEX", "^BSESN", "孟买证券交易所", true, true, 0.01, 15 * time.Minute},
+		{"SSE:600795", "1.600795", "上交所", false, 0.01},
+		{"SSE:000001", "1.000001", "上交所", true, 0.01},   // 上证指数
+		{"SZSE:000001", "0.000001", "深交所", false, 0.01}, // 平安银行
+		{"SZSE:399006", "0.399006", "深交所", true, 0.01},
+		{"HKEX:00700", "116.00700", "港交所", false, 0.001},
+		{"HKEX:HSI", "100.HSI", "港交所", true, 0.01},
+		{"HKEX:HSTECH", "124.HSTECH", "港交所", true, 0.01},
 	} {
 		in, ok := InstrumentOf(c.id)
-		if !ok || in.ID != c.id || in.Ticker != c.ticker || in.Venue != c.venue || in.Index != c.index || in.Tick != c.tick || in.Delay != c.delay {
+		if !ok || in.ID != c.id || in.Ticker != c.ticker || in.Venue != c.venue || in.Index != c.index || in.Tick != c.tick {
 			t.Errorf("%s: %+v %v", c.id, in, ok)
 		}
-		if IsYahoo(c.id) != c.yahoo || IsEastmoney(c.id) == c.yahoo || !IsListed(c.id) {
-			t.Errorf("%s: yahoo %v, eastmoney %v", c.id, IsYahoo(c.id), IsEastmoney(c.id))
+		if !IsEastmoney(c.id) || !IsListed(c.id) {
+			t.Errorf("%s: eastmoney %v", c.id, IsEastmoney(c.id))
 		}
 	}
-	for _, id := range []string{"SZSE:830799", "SSE:60079", "HKEX:700", "HKEX:XYZ", "KRX:A00660", "TSE:720", "TSE:0720", "TSE:130a", "TSE:72030", "CBOE:SPX", "BTCUSDT", "SSE:", "NSE:", "NSE:reliance", "NSE:-AB", "BSE:500325"} {
+	for _, id := range []string{"SZSE:830799", "SSE:60079", "HKEX:700", "HKEX:XYZ", "KRX:000660", "TSE:7203", "NSE:RELIANCE", "CBOE:VIX", "US:AAPL", "CME:NQ", "BTCUSDT", "SSE:"} {
 		if in, ok := InstrumentOf(id); ok {
 			t.Errorf("%s: %+v", id, in)
 		}
 	}
-	if IsListed("BTCUSDT") || IsListed("BTCUSDT.P") || !IsListed("US:AAPL") || !IsListed("CME:NQ") {
+	if IsListed("BTCUSDT") || IsListed("BTCUSDT.P") || IsListed("US:AAPL") || IsListed("CME:NQ") {
 		t.Error("IsListed")
 	}
-	if in, _ := InstrumentOf("TSE:7203"); in.Minutes() != 330 { // 9:00–11:30, 12:30–15:30
-		t.Errorf("Tokyo trades %d minutes", in.Minutes())
+	if in, _ := InstrumentOf("HKEX:00700"); in.Minutes() != 330 { // 9:30–12:00, 13:00–16:00
+		t.Errorf("Hong Kong trades %d minutes", in.Minutes())
 	}
 }
 
-// A market's day begins at its opening on its own clock: Shanghai's at 9:30,
-// Seoul's and Tokyo's at 9:00, the VIX's at 3:00 in New York (the day the clocks go
-// forward too); New York's stocks and the CME's futures as before.
+// A market's day begins at its opening on its own clock: Shanghai's and Hong
+// Kong's at 9:30.
 func TestListedSessions(t *testing.T) {
 	for _, c := range []struct {
 		id         string
@@ -80,13 +68,6 @@ func TestListedSessions(t *testing.T) {
 	}{
 		{"SSE:600795", shanghai, "2026-10-29 14:30", "2026-10-29 09:30"},
 		{"HKEX:00700", hongKong, "2026-10-29 09:30", "2026-10-29 09:30"},
-		{"KRX:000660", seoul, "2026-10-29 15:00", "2026-10-29 09:00"},
-		{"TSE:7203", tokyo, "2026-10-29 15:20", "2026-10-29 09:00"},
-		{"NSE:RELIANCE", kolkata, "2026-10-29 15:20", "2026-10-29 09:15"},
-		{"CBOE:VIX", newYork, "2026-10-29 10:00", "2026-10-29 03:00"},
-		{"CBOE:VIX", newYork, "2026-03-08 12:00", "2026-03-08 03:00"},
-		{"US:AAPL", newYork, "2026-10-29 15:00", "2026-10-29 09:30"},
-		{"CME:NQ", newYork, "2026-10-29 10:00", "2026-10-28 18:00"},
 	} {
 		in, _ := InstrumentOf(c.id)
 		if got := in.SessionStart(localAt(c.loc, c.t)); got != localAt(c.loc, c.session) {
@@ -344,8 +325,8 @@ func TestEastmoneyStream(t *testing.T) {
 }
 
 // Of what Eastmoney's search finds, the markets OpenBar has, as it names
-// them, with their Chinese names: A shares, indices, Hong Kong's, Korea's
-// and Japan's shares, US stocks; not Beijing's, nor an index OpenBar has no clock for.
+// them, with their Chinese names: A shares, indices, Hong Kong's; not
+// Beijing's, Korea's, Japan's or America's, nor an index OpenBar has no clock for.
 func TestFound(t *testing.T) {
 	got := Found([]Suggestion{
 		{Code: "600795", Name: "国电电力", Market: 1}, {Code: "000001", Name: "上证指数", Market: 1},
@@ -359,40 +340,14 @@ func TestFound(t *testing.T) {
 	for _, in := range got {
 		ids, zh = append(ids, in.ID), append(zh, in.Alias)
 	}
-	if want := []string{"SSE:600795", "SSE:000001", "SZSE:000001", "HKEX:00700", "HKEX:HSI", "KRX:000660", "TSE:7203", "US:SKHY", "HKEX:07709"}; !slices.Equal(ids, want) {
+	if want := []string{"SSE:600795", "SSE:000001", "SZSE:000001", "HKEX:00700", "HKEX:HSI", "HKEX:07709"}; !slices.Equal(ids, want) {
 		t.Fatalf("found %v, want %v", ids, want)
 	}
-	if want := []string{"国电电力", "上证指数", "平安银行", "腾讯控股", "恒生指数", "SK海力士", "丰田汽车", "SK海力士", "南方东英SK海力士"}; !slices.Equal(zh, want) {
+	if want := []string{"国电电力", "上证指数", "平安银行", "腾讯控股", "恒生指数", "南方东英SK海力士"}; !slices.Equal(zh, want) {
 		t.Fatalf("names %v", zh)
 	}
 	if !got[1].Index || got[2].Index || got[4].Ticker != "100.HSI" {
 		t.Fatalf("%+v", got)
-	}
-}
-
-// Yahoo looks up Korea's shares and the VIX as its stocks: a Korean price
-// steps by won, the VIX keeps its Chinese name. It takes none of Eastmoney's.
-func TestYahooListed(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		name := map[string]string{"/v8/finance/chart/000660.KS": "SK hynix Inc.", "/v8/finance/chart/^VIX": "CBOE Volatility Index", "/v8/finance/chart/7203.T": "Toyota Motor Corporation"}[r.URL.Path]
-		fmt.Fprintf(w, `{"chart":{"result":[{"meta":{"longName":%q,"priceHint":2}}]}}`, name)
-	}))
-	defer srv.Close()
-	y := Yahoo{HTTP: srv.Client(), Base: srv.URL}
-	ctx := context.Background()
-	s, err := y.Symbols(ctx, "KRX:000660", "CBOE:VIX", "TSE:7203")
-	if err != nil || len(s) != 3 || s[0].Tick != 1 || s[0].Desc != "SK hynix Inc." || s[1].Tick != 0.01 || s[1].Desc != "恐慌指数" ||
-		s[2].Tick != 0.1 || s[2].Desc != "Toyota Motor Corporation" {
-		t.Fatalf("%+v %v", s, err)
-	}
-	if _, err := y.Symbols(ctx, "SSE:600795"); err == nil {
-		t.Fatal("Yahoo looked up an A share")
-	}
-	if _, err := y.Klines(ctx, "HKEX:00700", "1h", 0, 10); err == nil {
-		t.Fatal("Yahoo's bars of a Hong Kong share")
-	}
-	if q, err := y.Quotes(ctx, []string{"SSE:600795"}); err != nil || len(q) != 0 {
-		t.Fatalf("Yahoo's quote of an A share: %v %v", q, err)
 	}
 }
 

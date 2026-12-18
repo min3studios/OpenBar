@@ -547,7 +547,6 @@ type chartBaseKey struct {
 	english, hidden, replay bool
 	selection               int64
 	active                  int
-	ext                     extState
 	gex                     time.Time
 }
 
@@ -678,7 +677,7 @@ func (a *application) drawChart(p *ui.Painter, r ui.Rect, k palette, hx, hy floa
 				view: a.view, scale: a.scale, bars: a.barStamp(a.bars), gen: a.gen,
 				sym: a.symbol, interval: a.interval, english: lang.English(),
 				hidden: a.set.HideDrawings, replay: a.replay.active, selection: a.sel, active: a.active,
-				ext: a.ext[a.symbol], gex: a.gex.report.at,
+				gex: a.gex.report.at,
 			}
 			if key.style.HighLowMarks {
 				key.legend = a.legendBox
@@ -950,7 +949,6 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 	bg := st.Background.or(k.bg)
 	volUp, volDown := readable(k.up, mygostyle.Hex(barUp), bg, mygostyle.Hex(barUp)), readable(k.down, mygostyle.Hex(barDown), bg, mygostyle.Hex(barDown))
 	p.Clip(plot, 0, func() {
-		a.shadeSessions(p, plot, bars, from, to, func(i int) float32 { return mid(xAt(i)) }, v.spacing)
 		for i := from; i <= to && volCap > 0; {
 			xc := mid(plot.X + v.x(i, plot.W, n))
 			vol, j := bars[i].V, i
@@ -1024,7 +1022,6 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 	for _, v := range alerts {
 		alertTag(p, plot.X+plot.W, mid(y(v)), span(priceText(v), size+0.5, alertInk, 0), k)
 	}
-	a.drawExtended(p, plot, axisX, y, mid, px, size, priceText)
 	if showValue {
 		p.Fill(ui.Rect{X: plot.X + plot.W, Y: ly - 10, W: axisW, H: lh}, lastCol, 2)
 		label(p, axisX, ly, span(priceText(last.C), size+0.5, onColor(lastCol), 600), alignStart)
@@ -1338,7 +1335,7 @@ func (a *application) legendSpans(k palette, i int) (title, spans []ui.Span) {
 		title = []ui.Span{
 			{Text: base, Style: mygostyle.Of(mygostyle.FontSize(14), mygostyle.FontWeight(600), mygostyle.TextColor(k.text))},
 			{Text: a.after(a.symbol), Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))},
-			{Text: "  ·  " + iv.name() + "  ·  " + venue(a.symbol) + map[bool]string{true: " · RTH"}[a.rth()], Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))}}
+			{Text: "  ·  " + iv.name() + "  ·  " + venue(a.symbol), Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))}}
 		if !market.IsListed(a.symbol) { // a pair reads as one name: BTC/USDT
 			title[1].Style = title[0].Style
 		}
@@ -1381,7 +1378,7 @@ func (a *application) legendSpans(k palette, i int) (title, spans []ui.Span) {
 		}
 		spans = append(spans, span(formatSigned(move, d)+fmt.Sprintf(" (%+.2f%%)    ", pct), 12, k.move(move), 0))
 	}
-	if st.VolumeValue && hasVolume(a.symbol) {
+	if st.VolumeValue {
 		spans = append(spans, ui.Span{Text: lang.T("量") + " ", Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))}, span(formatVolume(b.V)+" "+a.volumeUnit(a.symbol), 12, k.text, 0))
 	}
 	return title, spans

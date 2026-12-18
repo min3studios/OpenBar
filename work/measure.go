@@ -109,15 +109,13 @@ func (a *application) measureLines(m mapper, from, to point) []string {
 		fmt.Sprintf("%s (%+.2f%%)", commas(formatSigned(move, dec)), pct),
 		lang.F("%d 根K线 · %s", bars, spanText(to.T-from.T)),
 	}
-	if hasVolume(a.symbol) {
-		lo := max(int(math.Round(min(i0, i1))), 0)
-		hi := min(int(math.Round(max(i0, i1))), len(m.bars)-1)
-		vol := 0.0
-		for i := lo; i <= hi; i++ {
-			vol += m.bars[i].V
-		}
-		lines = append(lines, lang.F("成交量 %s", formatVolume(vol)))
+	lo := max(int(math.Round(min(i0, i1))), 0)
+	hi := min(int(math.Round(max(i0, i1))), len(m.bars)-1)
+	vol := 0.0
+	for i := lo; i <= hi; i++ {
+		vol += m.bars[i].V
 	}
+	lines = append(lines, lang.F("成交量 %s", formatVolume(vol)))
 	return lines
 }
 

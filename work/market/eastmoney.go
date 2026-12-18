@@ -14,11 +14,9 @@ import (
 )
 
 // Eastmoney's search is what the box of its site suggests as one types: the
-// stocks of every market it quotes, by code, by Chinese name (闪迪 is SNDK,
-// SK海力士 SKHY), or by the initials of a name's pinyin (ywd). Its US stocks
-// carry the Chinese names people in China know them by, which Nasdaq's list
-// lacks; its A shares and Hong Kong's are there for when OpenBar shows them.
-// The token is the site's own, the same for everyone. It answers from China
+// stocks of every market it quotes, by code, by Chinese name, or by the
+// initials of a name's pinyin (ywd). OpenBar shows its A shares and Hong
+// Kong's. The token is the site's own, the same for everyone. It answers from China
 // without a proxy, in a tenth of a second.
 type Eastmoney struct {
 	HTTP  *http.Client
@@ -42,11 +40,11 @@ const (
 
 // A Suggestion is a market Eastmoney's search found.
 type Suggestion struct {
-	Code     string // as Eastmoney writes it: "SNDK", "BRK_B", "600519", "00700"
-	Name     string // "闪迪"; some foreign funds go by their English names
-	Initials string // of the name's pinyin: "SD"
-	Market   int    // Eastmoney's: 105 Nasdaq, 106 NYSE, 107 NYSE American and Arca, 1 Shanghai, 0 Shenzhen, 116 Hong Kong, 177 Korea, 176 Tokyo
-	Kind     string // "美股", "沪A", "港股"…
+	Code     string // as Eastmoney writes it: "600519", "00700"
+	Name     string // "贵州茅台"
+	Initials string // of the name's pinyin: "GZMT"
+	Market   int    // Eastmoney's: 1 Shanghai, 0 Shenzhen, 116 Hong Kong
+	Kind     string // "沪A", "港股"…
 }
 
 // Suggest asks Eastmoney's search for q, the best first.
@@ -86,55 +84,22 @@ func (e *Eastmoney) Suggest(ctx context.Context, q string, count int) ([]Suggest
 	return out, nil
 }
 
-// USStocks are the US stocks among s as OpenBar names them ("US:BRK-B": Yahoo
-// writes the class after a dash, Eastmoney after an underscore), in s's
-// order, their Chinese names as Alias.
-func USStocks(s []Suggestion) []Instrument {
-	var out []Instrument
-	for _, x := range s {
-		if x.Market != 105 && x.Market != 106 && x.Market != 107 {
-			continue
-		}
-		code := strings.NewReplacer("_", "-", ".", "-").Replace(x.Code)
-		if !usCode(strings.ReplaceAll(code, "-", ".")) {
-			continue
-		}
-		in := Instrument{ID: "US:" + code, Code: code, Ticker: code, Tick: 0.01}
-		if HasHan(x.Name) {
-			in.Alias = x.Name
-		} else {
-			in.Name = x.Name
-		}
-		out = append(out, in)
-	}
-	return out
-}
-
 // Found are the markets among s OpenBar has, as it names them, in s's
-// order, with the Chinese names Eastmoney gives them as Alias: US stocks,
-// Shanghai's and Shenzhen's A shares and indices, Hong Kong's, Korea's and
-// Japan's shares, and the indices of Indices (恒生指数).
+// order, with the Chinese names Eastmoney gives them as Alias: Shanghai's
+// and Shenzhen's A shares and indices, Hong Kong's, and the indices of
+// Indices (恒生指数).
 func Found(s []Suggestion) []Instrument {
 	var out []Instrument
 	for _, x := range s {
 		var in Instrument
 		ok := false
 		switch x.Market {
-		case 105, 106, 107:
-			if us := USStocks([]Suggestion{x}); len(us) == 1 {
-				out = append(out, us[0])
-			}
-			continue
 		case 1:
 			in, ok = listedOf("SSE:" + x.Code)
 		case 0:
 			in, ok = listedOf("SZSE:" + x.Code)
 		case 116:
 			in, ok = listedOf("HKEX:" + x.Code)
-		case 177:
-			in, ok = listedOf("KRX:" + x.Code)
-		case 176:
-			in, ok = listedOf("TSE:" + x.Code)
 		default:
 			secid := strconv.Itoa(x.Market) + "." + x.Code
 			if i := slices.IndexFunc(Indices, func(in Instrument) bool { return in.Ticker == secid }); i >= 0 {

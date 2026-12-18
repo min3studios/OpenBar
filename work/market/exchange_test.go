@@ -33,7 +33,7 @@ func TestExchangeOf(t *testing.T) {
 			t.Errorf("%s: %s %s %s, want %+v", id, ex.Name, name, Code(id), want)
 		}
 	}
-	for _, id := range []string{"US:AAPL", "CME:NQ", "SSE:600000", "HKEX:00700"} {
+	for _, id := range []string{"SSE:600000", "HKEX:00700"} {
 		if _, ok := ExchangeOf(id); ok {
 			t.Errorf("%s on a crypto exchange", id)
 		}

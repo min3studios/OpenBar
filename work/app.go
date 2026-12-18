@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -45,7 +44,6 @@ const (
 type application struct {
 	chartContext *ui.Context
 	bin          market.Binance
-	yahoo        market.Yahoo     // CME futures and US stocks
 	east         market.Eastmoney // the search by Chinese names
 	oanda        market.Oanda     // OANDA's account: forex, metals and CFDs
 	bq           market.Biquote   // biquote.io: forex, metals and CFDs, and coins
@@ -109,14 +107,9 @@ type application struct {
 	qb        searchBox       // the box's caret, selection and composition
 	stopWatch context.CancelFunc
 	icons     icons                          // the coins' icons
-	usFound   map[string][]market.Instrument // Yahoo's answers for US stocks, by query, until usList is in
-	usNames   map[string]string              // the stocks' names, from those answers
-	usAsking  string                         // the query being asked
 	zhFound   map[string][]market.Instrument // what Eastmoney's search found for queries in Chinese, by query
-	zhNames   map[string]string              // the US stocks' Chinese names, from those answers
+	zhNames   map[string]string              // the stocks' Chinese names, from those answers
 	zhAsking  string                         // the query being asked
-	us        stockDir                       // the US stocks and ETFs, from Nasdaq's list
-	nse       stockDir                       // India's NSE shares, from the NSE's list
 	// oandaList are the markets the OANDA account has, read with its token;
 	// oandaKinds is the section of the search each is filed under.
 	oandaList    []market.Instrument
@@ -142,9 +135,8 @@ type application struct {
 	foldSignal                       *ui.Signal[int]
 	legendLayout                     *ui.Signal[int]
 	found                            foundCache
-	dayOpens                         map[string]dayOpen  // Binance's markets' prices as the day began, by symbol
-	ext                              map[string]extState // US stocks' pre-market and after-hours prices, by symbol
-	paper                            paperForm           // the live paper trading bar's order being made
+	dayOpens                         map[string]dayOpen // Binance's markets' prices as the day began, by symbol
+	paper                            paperForm          // the live paper trading bar's order being made
 	trading                          tradingState
 	realTrade                        realTradingState
 	autoAccounts                     map[string]*autoAccountState // strategy accounts, keyed by profile ID
@@ -339,16 +331,12 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 	tq := &market.TqSdk{HTTP: bin.HTTP}
 	tq.SetLogin(set.TqUser, set.TqPass)
 	a := &application{
-		bin: bin, yahoo: market.NewYahoo(bin.HTTP), east: market.Eastmoney{HTTP: bin.HTTP},
+		bin: bin, east: market.Eastmoney{HTTP: bin.HTTP},
 		oanda: market.Oanda{HTTP: bin.HTTP, Token: set.Oanda.Token, Account: set.Oanda.Account, Live: set.Oanda.Live},
 		bq:    market.Biquote{HTTP: bin.HTTP},
 		tq:    tq, post: post, file: file, set: set,
-		usFound: map[string][]market.Instrument{}, usNames: map[string]string{}, dayOpens: map[string]dayOpen{}, ext: map[string]extState{},
-		zhFound: map[string][]market.Instrument{}, zhNames: map[string]string{},
-		us: stockDir{file: "us-symbols.txt", parse: market.ParseUSList,
-			fetch: func(ctx context.Context) ([]byte, error) { return market.USList(ctx, bin.HTTP) }},
-		nse: stockDir{file: "nse-symbols.csv", parse: market.ParseNSEList,
-			fetch: func(ctx context.Context) ([]byte, error) { return market.NSEList(ctx, bin.HTTP) }},
+		dayOpens: map[string]dayOpen{},
+		zhFound:  map[string][]market.Instrument{}, zhNames: map[string]string{},
 		bqFetch:        func(ctx context.Context) ([]byte, error) { return market.BiquoteList(ctx, bin.HTTP) },
 		spawn:          func(f func()) { go f() },
 		infos:          map[string]market.Symbol{},
@@ -454,7 +442,6 @@ func (a *application) start() {
 	a.loadAll()
 	a.loadPerps()
 	a.loadExchanges()
-	a.loadStocks()
 	a.loadOanda()
 	a.loadBiquote()
 	a.loadIcons(false)
@@ -541,25 +528,12 @@ func (a *application) shutdown() {
 	a.shutdownRealTrading()
 }
 
-// refreshQuoteContext follows the markets whose session opens or extended prices are shown.
+// refreshQuoteContext follows the markets whose session opens.
 func (a *application) refreshQuoteContext() {
-	sym := a.activeCell().symbol
-	syms := append(append(a.watchedSymbols(), sym), a.tabSymbols()...)
+	syms := append(append(a.watchedSymbols(), a.activeCell().symbol), a.tabSymbols()...)
 	day := a.dayStart(time.Now())
 	maps.DeleteFunc(a.dayOpens, func(_ string, o dayOpen) bool { return o.day != day })
 	a.askDayOpens(syms)
-	a.askExtended(sym)
-	const extLimit = 128
-	if len(a.ext) > extLimit {
-		keep := make(map[string]bool, len(syms))
-		for _, s := range syms {
-			keep[s] = true
-		}
-		for _, c := range a.allCells() {
-			keep[c.symbol] = true
-		}
-		maps.DeleteFunc(a.ext, func(s string, _ extState) bool { return !keep[s] })
-	}
 }
 
 // save writes the settings, the charts' as they are. While the settings
@@ -796,7 +770,7 @@ func (a *application) feed(ctx context.Context, f *sharedFeed, feed market.Feed,
 					}
 					liveBars = a.live()
 					// The watchlist's quote keeps up with the chart's newest bar.
-					if q, ok := a.quotes[sym]; ok && bar.T == liveBars[len(liveBars)-1].T && a.fresherThanQuote(bar) {
+					if q, ok := a.quotes[sym]; ok && bar.T == liveBars[len(liveBars)-1].T {
 						q.Last = bar.C
 						a.quotes[sym] = q
 						a.refreshWatch()
@@ -1004,8 +978,8 @@ func (a *application) olderCame(got []market.Bar, err error) {
 }
 
 // watchQuotes follows the watchlist's prices and those alerts watch,
-// restarting when they change: Binance's pairs on its stream, futures and
-// stocks from Yahoo.
+// restarting when they change: Binance's pairs on its stream, the other
+// markets from their own feeds.
 func (a *application) watchQuotes() {
 	if a.stopWatch != nil {
 		a.stopWatch()
@@ -1037,7 +1011,6 @@ func (a *application) watchQuotes() {
 // Timers for quote batching and search debouncing (overridable in tests).
 var (
 	followFlushDelay = 500 * time.Millisecond
-	searchUSDelay    = 200 * time.Millisecond
 	searchZhDelay    = 150 * time.Millisecond
 )
 
@@ -1111,22 +1084,10 @@ func (a *application) foundFor(query string) *foundCache {
 		if in, ok := market.CnContract(q); ok { // a month of China's futures: au2606
 			local = slices.Concat(local, []market.Instrument{in})
 		}
-		if in, ok := market.B3Share(q); ok { // a B3 ticker: petr4
-			local = slices.Concat(local, []market.Instrument{in})
-		}
-		hits := searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList, a.nse.list), a.stocksFor(q), a.zhFound[q], math.MaxInt)
+		hits := searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList), a.zhFound[q], math.MaxInt)
 		*f = foundCache{done: true, q: q, gen: a.searchGen, hits: hits, groups: groupHits(hits, a.oandaKinds, a.bqKinds)}
 	}
 	return f
-}
-
-// stocksFor is the US stocks the search looks through: Nasdaq's list, or
-// until it is in, the popular ones and what Yahoo found for q.
-func (a *application) stocksFor(q string) []market.Instrument {
-	if a.us.list != nil {
-		return a.us.list
-	}
-	return market.WithPopular(slices.Clone(a.usFound[q]))
 }
 
 // loadSymbolInfoCache puts yesterday's price steps in place before the first
@@ -1150,74 +1111,6 @@ func (a *application) loadSymbolInfoCache() []string {
 		}
 	}
 	return refresh
-}
-
-// A stockDir is an exchange's list of stocks the search looks through on
-// the computer, kept in the cache folder.
-type stockDir struct {
-	file    string // its copy's name in the cache folder
-	fetch   func(context.Context) ([]byte, error)
-	parse   func([]byte) ([]market.Instrument, error)
-	list    []market.Instrument
-	byID    map[string]int // where in list each ID is
-	loading bool
-	failed  time.Time // when the list last did not come
-}
-
-// loadStocks reads the lists of stocks, Nasdaq's and the NSE's.
-func (a *application) loadStocks() {
-	a.loadDir(&a.us)
-	a.loadDir(&a.nse)
-}
-
-// loadDir reads d's list from the cache folder or, a week old or missing,
-// from the exchange, keeping the old one if the exchange does not answer.
-func (a *application) loadDir(d *stockDir) {
-	if d.list != nil || d.loading || time.Since(d.failed) < iconRetry {
-		return
-	}
-	d.loading = true
-	file, fetch, parse := "", d.fetch, d.parse
-	if a.icons.dir != "" {
-		file = filepath.Join(a.icons.dir, d.file)
-	}
-	a.spawn(func() {
-		var list []market.Instrument
-		fresh := false
-		if fi, err := os.Stat(file); file != "" && err == nil {
-			if data, err := os.ReadFile(file); err == nil {
-				list, _ = parse(data)
-				fresh = list != nil && time.Since(fi.ModTime()) < iconListAge
-			}
-		}
-		if !fresh {
-			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-			data, err := fetch(ctx)
-			cancel()
-			if err == nil {
-				if got, err := parse(data); err == nil {
-					list = got
-					if file != "" {
-						writeFile(file, data)
-					}
-				}
-			}
-		}
-		byID := make(map[string]int, len(list))
-		for i, in := range list {
-			byID[in.ID] = i
-		}
-		a.post(func() {
-			defer a.publishUI()
-			d.loading = false
-			if list == nil {
-				d.failed = time.Now()
-				return
-			}
-			d.list, d.byID = list, byID
-			a.searchGen++
-		})
-	})
 }
 
 // applyOanda takes the settings' token, account and hosts. A list read with
@@ -1359,50 +1252,6 @@ func (a *application) loadBiquote() {
 	})
 }
 
-// searchUS asks Yahoo for the US stocks query names, a moment after the
-// typing stops, while Nasdaq's list is not in. Answers are kept by query.
-func (a *application) searchUS(query string) {
-	q := strings.TrimSpace(query)
-	if q == "" || a.us.list != nil || a.usFound[q] != nil || a.usAsking == q {
-		return
-	}
-	a.usAsking = q
-	a.spawn(func() {
-		time.Sleep(searchUSDelay)
-		a.post(func() {
-			defer a.publishUI()
-			if a.searchQuery() != q { // typed on: that query asks
-				if a.usAsking == q {
-					a.usAsking = ""
-				}
-				return
-			}
-			a.spawn(func() {
-				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-				defer cancel()
-				found, err := a.yahoo.Search(ctx, q)
-				a.post(func() {
-					defer a.publishUI()
-					if a.usAsking == q {
-						a.usAsking = ""
-					}
-					if err != nil {
-						return // asked again when the query changes back
-					}
-					if len(a.usFound) > 200 {
-						clear(a.usFound)
-					}
-					a.usFound[q] = append([]market.Instrument{}, found...)
-					for _, in := range found {
-						a.usNames[in.ID] = in.Name
-					}
-					a.searchGen++
-				})
-			})
-		})
-	})
-}
-
 // searchZh asks Eastmoney's search for the stocks a query in Chinese names
 // (闪迪, 海力士, 国电电力, 丰田) or digits (600795, 00700, 7203) finds, US
 // stocks, A shares, Hong Kong's, Korea's and Japan's, a moment after the
@@ -1505,28 +1354,16 @@ func groupHits(hits []market.Ticker, kinds ...map[string]string) []hitGroup {
 	return out
 }
 
-// popularByID are the popular US markets by ID, for their names before
-// Nasdaq's list is in.
-var popularByID = func() map[string]market.Instrument {
-	m := map[string]market.Instrument{}
-	for _, in := range market.PopularOnly() {
-		m[in.ID] = in
-	}
-	return m
-}()
-
 // localMarkets are the markets the search finds without asking anyone,
-// beside the pairs and the stocks: the futures, the currency pairs and the
-// indices, by code and by Chinese name.
-var localMarkets = slices.Concat(market.Futures, market.CnFutures, market.Forex, market.Indices)
+// beside the pairs: China's futures and the indices, by code and by Chinese
+// name.
+var localMarkets = slices.Concat(market.CnFutures, market.Indices)
 
-// feedOf is where sym's bars come from: Yahoo for CME futures, US, Korean
-// and Japanese stocks, the VIX, the Nikkei 225 and currency pairs, Eastmoney for A shares and Hong
-// Kong's, Shinnytech's (TqSdk) for China's futures, its exchange for a coin's.
+// feedOf is where sym's bars come from: Eastmoney for A shares and Hong
+// Kong's, Shinnytech's (TqSdk) for China's futures, OANDA's and biquote's for
+// theirs, its exchange for a coin's.
 func (a *application) feedOf(sym string) market.Feed {
 	switch {
-	case market.IsYahoo(sym):
-		return a.yahoo
 	case market.IsEastmoney(sym):
 		return a.east
 	case market.IsCnFuture(sym):
@@ -1559,15 +1396,10 @@ func (a *application) barFeed(sym string) market.Feed {
 	return intradayFeedOf(a.barFeedOf(sym), a.interval)
 }
 
-// barFeedOf is where sym's bars come from, as the chart shows them: a
-// future's in the regular trading hours only when the settings say. It reads
-// the settings, so it is called on the main thread and the feed handed on.
+// barFeedOf is where sym's bars come from, as the chart shows them: an A
+// share's adjusted or not as the settings say. It reads the settings, so it
+// is called on the main thread and the feed handed on.
 func (a *application) barFeedOf(sym string) market.Feed {
-	if market.IsYahoo(sym) {
-		y := a.yahoo
-		y.RTH, y.ETH = a.set.FuturesRTH, a.set.StocksETH
-		return y
-	}
 	if market.IsEastmoney(sym) {
 		e := a.east
 		e.Raw = a.set.Unadjusted
@@ -1576,19 +1408,11 @@ func (a *application) barFeedOf(sym string) market.Feed {
 	return a.feedOf(sym)
 }
 
-// rth is whether the chart shows a CME future's regular trading hours only:
-// the setting is on, and the bars are shorter than a day.
-func (a *application) rth() bool {
-	return strings.HasPrefix(a.symbol, "CME:") && a.set.FuturesRTH && a.intervalMs() < 86_400_000
-}
-
 // byFeed splits names by where they come from, keeping their order: each
-// exchange's pairs and perpetuals, then Yahoo's, then Eastmoney's.
+// exchange's pairs and perpetuals, then Eastmoney's.
 func byFeed(names []string) (groups [][]string) {
 	source := func(n string) string {
 		switch {
-		case market.IsYahoo(n):
-			return "yahoo"
 		case market.IsEastmoney(n):
 			return "east"
 		case market.IsCnFuture(n):
@@ -1612,7 +1436,7 @@ func byFeed(names []string) (groups [][]string) {
 	for _, ex := range market.Exchanges {
 		order = append(order, ex.Name, ex.Name+".P")
 	}
-	for _, s := range append(order, "yahoo", "east", "cnfuture", "oanda", "biquote") {
+	for _, s := range append(order, "east", "cnfuture", "oanda", "biquote") {
 		if g := by[s]; len(g) > 0 {
 			groups = append(groups, g)
 		}
@@ -1946,8 +1770,8 @@ func (a *application) tick(sym string) float64 {
 }
 
 // after is what reads, muted, after a market's name: "/USDT" for a pair,
-// what it is for a future or a stock: " 纳指 E-mini", " Apple Inc.". In
-// English a US stock goes by its own name, not the Chinese one.
+// what it is for a future or a stock: " 沪金", " 国电电力". In English a
+// stock goes by its own name, not the Chinese one.
 func (a *application) after(sym string) string {
 	_, quote := a.names(sym)
 	if market.IsPerp(sym) {
@@ -1965,28 +1789,17 @@ func (a *application) after(sym string) string {
 	if !market.IsListed(sym) {
 		return suffix(quote)
 	}
-	in := popularByID[sym]
-	for _, d := range []*stockDir{&a.us, &a.nse} {
-		if i, ok := d.byID[sym]; ok {
-			in = d.list[i]
-		}
-	}
-	if zh, _, _ := strings.Cut(in.Alias, " "); zh != "" && !lang.English() { // 英伟达, as the futures read in Chinese
+	in, _ := market.InstrumentOf(sym)
+	if zh, _, _ := strings.Cut(in.Alias, " "); zh != "" && !lang.English() { // as the futures read in Chinese
 		return " " + zh
 	}
-	if zh := a.zhNames[sym]; zh != "" && !lang.English() { // 闪迪, as Eastmoney calls it
+	if zh := a.zhNames[sym]; zh != "" && !lang.English() { // as Eastmoney calls it
 		return " " + zh
 	}
 	if s, ok := a.infos[sym]; ok && s.Desc != "" {
 		return " " + lang.T(s.Desc)
 	}
 	if in.Name != "" {
-		return " " + lang.T(in.Name)
-	}
-	if n := a.usNames[sym]; n != "" {
-		return " " + n
-	}
-	if in, _ := market.InstrumentOf(sym); in.Name != "" {
 		return " " + lang.T(in.Name)
 	}
 	return ""
@@ -1999,16 +1812,9 @@ func (a *application) countsDown(ivMs int64) bool {
 	return !market.IsListed(a.symbol) || ivMs < 86_400_000
 }
 
-// delay is how late the market on the chart comes.
-func (a *application) delay() time.Duration {
-	in, _ := market.InstrumentOf(a.symbol)
-	return in.Delay
-}
-
 // dayOf is when the day holding a time began, for the day lines: a stock's
-// or a future's session (9:30 or 18:00 the evening before, New York time),
-// a metal's quoted by OANDA or biquote (18:00 in New York too), a pair's
-// midnight as the settings say.
+// or a future's session, a metal's quoted by OANDA or biquote (18:00 in New
+// York), a pair's midnight as the settings say.
 func (a *application) dayOf() func(int64) int64 {
 	if a.interval == intradayKey {
 		return a.intradayDayOf() // 分时's day is the one its bars are of
@@ -2038,8 +1844,7 @@ func (a *application) perpKind(sym string) string {
 	return lang.T("永续")
 }
 
-// venue is where sym trades, and how late its prices are, for the legend:
-// 上交所, 港交所, Cboe · 晚 15 分钟.
+// venue is where sym trades, for the legend: 上交所, 港交所.
 func venue(sym string) string {
 	if market.IsOanda(sym) {
 		return "Oanda"
@@ -2048,7 +1853,7 @@ func venue(sym string) string {
 		return "Biquote"
 	}
 	in, ok := market.InstrumentOf(sym)
-	where := lang.T(cmp.Or(in.Venue, "美股"))
+	where := lang.T(in.Venue)
 	ex, _ := market.ExchangeOf(sym)
 	switch {
 	case !ok && market.IsPerp(sym) && ex.Prefix != "":
@@ -2057,13 +1862,8 @@ func venue(sym string) string {
 		return lang.T("币安永续")
 	case !ok:
 		return ex.Name
-	case in.Future && strings.HasPrefix(sym, "CME:"):
-		where = "CME"
 	case in.Future && in.Venue != "":
 		where = lang.T(in.Venue)
-	}
-	if in.Delay > 0 {
-		return lang.F("%s · 晚 %d 分钟", where, int(in.Delay.Minutes()))
 	}
 	return where
 }
@@ -2082,25 +1882,6 @@ func exchangeTag(sym string) string {
 		return ex.Name
 	}
 	return ""
-}
-
-// lateWhat is what comes late, for the top bar's word on it.
-func lateWhat(sym string) string {
-	in, _ := market.InstrumentOf(sym)
-	switch {
-	case in.Future:
-		return lang.T("CME 期货")
-	case in.Index:
-		return lang.F("%s 指数", lang.T(in.Venue))
-	}
-	return lang.F("%s股票", lang.T(in.Venue))
-}
-
-// hasVolume is whether sym's bars count what traded: a currency pair's, from
-// Yahoo, are all 0.
-func hasVolume(sym string) bool {
-	in, _ := market.InstrumentOf(sym)
-	return !in.FX
 }
 
 // volumeUnit is what a bar's volume counts: coins, contracts or shares.

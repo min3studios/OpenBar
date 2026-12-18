@@ -343,15 +343,7 @@ func (a *application) toolbarLeft(t *ui.Theme, k palette) {
 	divider(k)
 	ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Type }).Get, func(string) { a.chartTypeButton(t, k) })
 	divider(k)
-	if hasSessions(a.symbol) { // ETH or RTH
-		ui.DynamicOn(modelValue(a, func() bool {
-			if market.IsUSStock(a.symbol) {
-				return !a.set.StocksETH
-			}
-			return a.set.FuturesRTH
-		}).Get, func(bool) { a.sessionButtons(t, k) })
-		divider(k)
-	} else if in, _ := market.InstrumentOf(a.symbol); market.IsEastmoney(a.symbol) && !in.Index { // 前复权 or 不复权
+	if in, _ := market.InstrumentOf(a.symbol); market.IsEastmoney(a.symbol) && !in.Index { // 前复权 or 不复权
 		ui.DynamicOn(modelValue(a, func() bool { return a.set.Unadjusted }).Get, func(bool) { a.adjustButtons(t, k) })
 		divider(k)
 	}
@@ -405,30 +397,11 @@ func (a *application) zoomShortcuts() {
 func (a *application) lastPrice() (last, from, chg float64, ok, moved bool) {
 	q, hasQ := a.quotes[a.symbol]
 	last, ok = q.Last, hasQ
-	if bars := a.live(); len(bars) > 0 && (!hasQ || a.fresherThanQuote(bars[len(bars)-1])) {
+	if bars := a.live(); len(bars) > 0 && !hasQ {
 		last, ok = bars[len(bars)-1].C, true
 	}
 	chg, moved = a.change(a.symbol, q)
 	return last, q.Last / (1 + chg), chg, ok, moved && hasQ
-}
-
-// fresherThanQuote is whether b, the chart's newest bar, is closer to the
-// moment than the market's quote: in the regular hours only, not once they
-// are over. A CME future's regular hours stop at 16:15; a US stock's last
-// hour leaves out the closing auction (AVGO's 15:30 hour closed at 316.91,
-// its day at 317.18), and its pre-market's and after-hours' bars are not
-// its regular price.
-func (a *application) fresherThanQuote(b market.Bar) bool {
-	if a.rth() {
-		return false
-	}
-	if !market.IsUSStock(a.symbol) {
-		return true
-	}
-	if _, ext := a.extQuote(a.symbol); ext {
-		return false
-	}
-	return a.intervalMs() >= 86_400_000 || market.USSession(b.T) == market.SessionRegular
 }
 
 // headline is the market's code on the top bar: a click
@@ -472,40 +445,6 @@ func (a *application) headline(t *ui.Theme, k palette) {
 			a.openCompareSearch()
 		})
 		a.currentWatchButton(t, k)
-	})
-}
-
-// sessionButtons choose a future's or a US stock's trading hours, as
-// TradingView's ETH and RTH do: a future's whole electronic session or
-// 9:30 to 16:15 New York time; a stock's 4:00 to 20:00 with the pre-market
-// and the after-hours, or 9:30 to 16:00. Days and weeks are the same either
-// way.
-func (a *application) sessionButtons(t *ui.Theme, k palette) {
-	daily := a.intervalMs() >= 86_400_000
-	open := time.Now().In(newYork)
-	open = time.Date(open.Year(), open.Month(), open.Day(), 9, 30, 0, 0, newYork)
-	local := func(d time.Duration) string {
-		return open.In(time.Local).Format("15:04") + "–" + open.Add(d).In(time.Local).Format("15:04")
-	}
-	rth := &a.set.FuturesRTH
-	ethTip := lang.T("全时段：CME 电子盘整个交易时段，纽约时间 18:00 到第二天 17:00")
-	rthTip := lang.F("常规时段：纽约时间 9:30–16:15（你这里 %s），和 TradingView 的 RTH 一样", local(6*time.Hour+45*time.Minute))
-	stock := market.IsUSStock(a.symbol)
-	stockRTH := !a.set.StocksETH
-	if stock {
-		rth = &stockRTH
-		ethTip = lang.T("延长时段：加上纽约时间 4:00–9:30 的盘前和 16:00–20:00 的盘后，盘前盘后底色不同（雅虎没有 20:00 到 4:00 的夜盘）")
-		rthTip = lang.F("常规时段：纽约时间 9:30–16:00（你这里 %s）", local(6*time.Hour+30*time.Minute))
-	}
-	opts := [2]pairOption{{"ETH", ethTip, false}, {"RTH", rthTip, true}}
-	a.pairButtons(t, k, *rth, opts, daily, lang.T("日线和周线不分时段，两种都一样"), func() {
-		if stock {
-			a.set.StocksETH = !a.set.StocksETH
-		} else {
-			a.set.FuturesRTH = !a.set.FuturesRTH
-		}
-		a.save()
-		a.reopen(hasSessions)
 	})
 }
 
@@ -592,20 +531,15 @@ func (a *application) status(t *ui.Theme, k palette) {
 			ui.Text(text).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true))
 		}
 	})
-	if d := a.delay(); d > 0 {
-		row.Tooltip(lang.F("%s的行情免费的都晚 %d 分钟：价格是交易所的真实成交，只是晚到", lateWhat(a.symbol), int(d.Minutes())))
-	}
 }
 
 // streamState is how the chart's prices come, in a word and a color: 实时,
-// 晚 10 分, 连接中.
+// 连接中.
 func (a *application) streamState(t *ui.Theme, k palette) (string, mygostyle.Color) {
 	text, col := lang.T("连接中"), k.muted
 	switch {
 	case a.err != "":
 		text, col = lang.T("加载失败"), k.down
-	case a.stream == live && a.delay() > 0:
-		text, col = lang.F("晚 %d 分", int(a.delay().Minutes())), k.amber
 	case a.stream == live:
 		text, col = lang.T("实时"), paletteFor(t.Dark).up // green whichever way the bars are colored
 	case a.stream == reconnecting:
@@ -1655,7 +1589,7 @@ func (a *application) results(t *ui.Theme, k palette) {
 		switch {
 		case q == "":
 			note(lang.T("没有可浏览的品种"))
-		case a.allState < 2 || a.perpState < 2 && a.perpState != 0 || a.usAsking == q || a.zhAsking == q:
+		case a.allState < 2 || a.perpState < 2 && a.perpState != 0 || a.zhAsking == q:
 			note(lang.F("正在搜索「%s」…", q))
 		default:
 			note(lang.F("没有找到「%s」", q))
@@ -1678,9 +1612,6 @@ func (a *application) results(t *ui.Theme, k palette) {
 			}
 		}
 		a.perpNote(t)
-		if q != "" && a.usAsking == q {
-			note(lang.T("正在问 Yahoo 美股…"))
-		}
 		if q != "" && a.zhAsking == q {
 			note(lang.T("正在问东方财富…"))
 		}
@@ -1716,7 +1647,6 @@ func (a *application) quoteRow(t *ui.Theme, k palette, sym string, nums []shownC
 	if market.IsListed(sym) {
 		head, sub = "", strings.TrimSpace(a.after(sym))
 	}
-	in, _ := market.InstrumentOf(sym)
 	row := ui.Row().Key("row-"+sym).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(quoteRowH), mygostyle.NoShrink(true), mygostyle.Padding(0, watchRemovePad, 0, 16), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).ContextMenu(func(m *ui.Menu) { a.rowMenu(m, sym) })
 	hovered := ui.NewSignal(false)
 	row.OnHover(hovered.Set).OnClick(func() {
@@ -1753,10 +1683,6 @@ func (a *application) quoteRow(t *ui.Theme, k palette, sym string, nums []shownC
 						ui.Text(head).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted))
 					}).
 						Style(mygostyle.Shrink(1), mygostyle.MinWidth(0), mygostyle.SingleLine(true))
-					if in.Delay > 0 { // TradingView's D, high beside the name
-
-						ui.Text("D").Style(mygostyle.FontSize(9), mygostyle.FontWeight(700), mygostyle.TextColor(k.amber), mygostyle.NoShrink(true), mygostyle.SingleLine(true))
-					}
 				})
 
 				if sub != "" {

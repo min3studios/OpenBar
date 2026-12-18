@@ -107,14 +107,14 @@ func TestSearchFindsPerps(t *testing.T) {
 	for q, want := range map[string][]string{
 		"btc":      {"BTCUSDT", "BTCUSDT.P"},
 		"pepe":     {"PEPEUSDT", "PEPEFDUSD", "1000PEPEUSDT.P", "PEPECOINUSDT"}, // the perpetual as pepe's own
-		"nvda":     {"US:NVDA", "NVDAUSDT.P"},                                   // the stock before Binance's perpetual on it
-		"1000pepe": {"1000PEPEUSDT.P", "1000PEPEXUSDT"},                         // the perpetual's own coin as it reads
+		"nvda":     {"NVDAUSDT.P"},
+		"1000pepe": {"1000PEPEUSDT.P", "1000PEPEXUSDT"}, // the perpetual's own coin as it reads
 	} {
 		if got := ids(a.findings(q, 10)); !slices.Equal(got[:min(len(got), len(want))], want) {
 			t.Errorf("%s: %v, want %v first", q, got, want)
 		}
 	}
-	got := byFeed([]string{"BTCUSDT.P", "BTCUSDT", "US:AAPL", "ETHUSDT.P"})
+	got := byFeed([]string{"BTCUSDT.P", "BTCUSDT", "SSE:600519", "ETHUSDT.P"})
 	if len(got) != 3 || !slices.Equal(got[1], []string{"BTCUSDT.P", "ETHUSDT.P"}) {
 		t.Fatalf("by feed: %v", got)
 	}
@@ -130,10 +130,9 @@ func TestSearchGroups(t *testing.T) {
 		many = append(many, market.Ticker{Symbol: fmt.Sprintf("BTC%cUSDT", 'A'+i), Open: 1, Last: 1, QuoteVolume: float64(1e6 - i)})
 	}
 	a.all = append(a.all, many...)
-	a.us.list = market.WithPopular([]market.Instrument{{ID: "US:BTC", Code: "BTC", Ticker: "BTC", Name: "Grayscale Bitcoin Mini Trust", Tick: 0.01}})
-	for i := range 6 {
-		code := fmt.Sprintf("BTC%c", 'A'+i)
-		a.us.list = append(a.us.list, market.Instrument{ID: "US:" + code, Code: code, Ticker: code, Tick: 0.01})
+	for i := range 7 { // what Eastmoney found for "btc", Chinese names among them
+		code := fmt.Sprintf("60000%d", i)
+		a.zhFound["btc"] = append(a.zhFound["btc"], market.Instrument{ID: "SSE:" + code, Code: code, Alias: "BTC概念"})
 	}
 	a.searchGen++
 	tt := newTester(a, true)
@@ -144,7 +143,7 @@ func TestSearchGroups(t *testing.T) {
 	for _, g := range a.foundFor("btc").groups {
 		keys = append(keys, g.sec.key)
 	}
-	if !slices.Equal(keys, []string{"crypto", "perp", "us"}) {
+	if !slices.Equal(keys, []string{"crypto", "perp", "cn"}) {
 		t.Fatalf("sections %v", keys)
 	}
 	if !symbolRowShown(t, a, tt, "BTCAUSDT") || symbolRowShown(t, a, tt, "BTCFUSDT") {
@@ -165,8 +164,8 @@ func TestSearchGroups(t *testing.T) {
 	a.publishUI()
 	tt.Frame()
 	tt.Frame()
-	if g := a.foundFor("nvda").groups; g[0].sec.key != "us" || g[1].sec.key != "perp" {
-		t.Fatalf("nvda: %v first", g[0].sec.key)
+	if g := a.foundFor("nvda").groups; len(g) != 1 || g[0].sec.key != "perp" {
+		t.Fatalf("nvda: %v", g)
 	}
 	a.perpState = 3
 	a.publishUI()
@@ -174,23 +173,21 @@ func TestSearchGroups(t *testing.T) {
 	if !tt.HasText("币安永续没连上（国内要开代理）") {
 		t.Fatal("no word that the perpetuals did not come")
 	}
-	if a.firstFinding() != "US:NVDA" {
+	if a.firstFinding() != "NVDAUSDT.P" {
 		t.Fatalf("Enter on nvda opens %s", a.firstFinding())
 	}
 }
 
 // A section added since the order was kept goes after the one it follows at
-// first: the perpetuals after the coins, forex after futures, A shares after
-// US stocks, Hong Kong's, Korea's, Japan's, India's, Brazil's and the UK's
-// after them.
+// first: the perpetuals after the coins, Hong Kong's after the A shares.
 func TestSectionOrderTakesNewSections(t *testing.T) {
 	a := testApp()
 	for _, c := range []struct{ kept, want []string }{
-		{nil, []string{"crypto", "perp", "futures", "fx", "us", "cn", "hk", "kr", "jp", "in", "br", "uk"}},
-		{[]string{"us", "crypto", "futures"}, []string{"us", "cn", "hk", "kr", "jp", "in", "br", "uk", "crypto", "perp", "futures", "fx"}},
-		{[]string{"futures", "us"}, []string{"crypto", "perp", "futures", "fx", "us", "cn", "hk", "kr", "jp", "in", "br", "uk"}},
-		{[]string{"perp", "us", "crypto", "futures"}, []string{"perp", "us", "cn", "hk", "kr", "jp", "in", "br", "uk", "crypto", "futures", "fx"}},
-		{[]string{"futures", "perp", "hk", "us", "crypto"}, []string{"futures", "fx", "perp", "hk", "kr", "jp", "in", "br", "uk", "us", "cn", "crypto"}},
+		{nil, []string{"crypto", "perp", "futures", "cn", "hk"}},
+		{[]string{"cn", "crypto", "futures"}, []string{"cn", "hk", "crypto", "perp", "futures"}},
+		{[]string{"futures", "cn"}, []string{"crypto", "perp", "futures", "cn", "hk"}},
+		{[]string{"perp", "cn", "crypto", "futures"}, []string{"perp", "cn", "hk", "crypto", "futures"}},
+		{[]string{"futures", "perp", "hk", "cn", "crypto"}, []string{"futures", "perp", "hk", "cn", "crypto"}},
 	} {
 		a.set.Sections = c.kept
 		var got []string
@@ -217,7 +214,7 @@ func TestSearchRanksPairsInDollars(t *testing.T) {
 		{Symbol: "BTCDOMUSDT.P", Last: 5584, QuoteVolume: 1e7},
 	}
 	var got []string
-	for _, h := range searchAll("btc", pairs, nil, nil, nil, 10) {
+	for _, h := range searchAll("btc", pairs, nil, nil, 10) {
 		got = append(got, h.Symbol)
 	}
 	if want := []string{"BTCUSDT", "BTCUSDC", "BTCIDR", "BTCJPY", "BTCDOMUSDT.P", "ETHBTC"}; !slices.Equal(got, want) {

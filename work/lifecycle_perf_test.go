@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"runtime"
 	"testing"
@@ -54,16 +53,9 @@ func TestQuoteContextPrunesStaleMarkets(t *testing.T) {
 	today := a.dayStart(time.Now())
 	a.dayOpens["old"] = dayOpen{day: today - 1}
 	a.dayOpens[a.symbol] = dayOpen{day: today, price: 100}
-	for i := range 130 {
-		a.ext[fmt.Sprint(i)] = extState{}
-	}
-	a.ext[a.symbol] = extState{}
 	a.refreshQuoteContext()
 	if _, ok := a.dayOpens["old"]; ok || a.dayOpens[a.symbol].price != 100 {
 		t.Fatal("wrong daily opens after refresh")
-	}
-	if _, ok := a.ext[a.symbol]; !ok || len(a.ext) != 1 {
-		t.Fatal("extended-hours pruning lost the active market or retained stale markets")
 	}
 }
 
