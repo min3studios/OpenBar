@@ -28,7 +28,7 @@ import (
 // An AI assistant on this machine reads the charts through the tools of
 // mcpTools: in Claude Code,
 //
-//	claude mcp add --transport http openbar http://127.0.0.1:19836/mcp
+//	claude mcp add --transport http flow http://127.0.0.1:19836/mcp
 
 // mcpVersions are the protocol versions OpenBar speaks, the newest first:
 // it answers a client asking for one with it, and any other with the
@@ -59,7 +59,7 @@ func mcpObject(props map[string]any, req ...string) map[string]any {
 	return s
 }
 
-var mcpSymbolArg = map[string]any{"type": "string", "description": "OpenBar's name of a Binance USDⓈ-M perpetual, as BTCUSDT.P; the active chart's market when left out"}
+var mcpSymbolArg = map[string]any{"type": "string", "description": "Flow's name of a Binance USDⓈ-M perpetual, as BTCUSDT.P; the active chart's market when left out"}
 
 var mcpTools = []mcpTool{
 	{
@@ -102,7 +102,7 @@ var mcpTools = []mcpTool{
 	},
 	{
 		Name:        "liquidations",
-		Description: "A Binance USDⓈ-M perpetual's liquidations heard since OpenBar began following them, which it does while a chart of it has the 爆仓 (LIQ) pane or a large-liquidation alert watches it. Binance sends at most one a second for a market, so this is a sample, not every one. With the longs' and shorts' totals over the last minutes and the pace (quiet, active, cascade) in 15s, 1m and 5m buckets.",
+		Description: "A Binance USDⓈ-M perpetual's liquidations heard since Flow began following them, which it does while a chart of it has the 爆仓 (LIQ) pane or a large-liquidation alert watches it. Binance sends at most one a second for a market, so this is a sample, not every one. With the longs' and shorts' totals over the last minutes and the pace (quiet, active, cascade) in 15s, 1m and 5m buckets.",
 		Schema: mcpObject(map[string]any{"symbol": mcpSymbolArg,
 			"minutes": map[string]any{"type": "integer", "minimum": 1, "maximum": 1440, "default": 60, "description": "the totals' window"},
 			"limit":   map[string]any{"type": "integer", "minimum": 0, "maximum": 500, "default": 50, "description": "how many of the newest to list"}}),
@@ -229,8 +229,8 @@ func (a *application) mcpMessage(ctx context.Context, raw json.RawMessage) *rpcR
 		rep.Result = map[string]any{
 			"protocolVersion": version,
 			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
-			"serverInfo":      map[string]any{"name": "openbar", "title": "OpenBar", "version": cmp.Or(mygo.App.Version(), "dev")},
-			"instructions": "OpenBar is a desktop charting app. Its tools read the active chart (state, bars, footprint) " +
+			"serverInfo":      map[string]any{"name": "flow", "title": "Flow", "version": cmp.Or(mygo.App.Version(), "dev")},
+			"instructions": "Flow is a desktop charting app. Its tools read the active chart (state, bars, footprint) " +
 				"and a Binance perpetual's derivatives (open interest, funding, basis, liquidations, estimated liquidation levels) and Deribit options' gamma exposure.",
 		}
 	case "ping":
@@ -491,7 +491,7 @@ func mcpLiquidations(ctx context.Context, a *application, raw json.RawMessage) (
 		}
 		f := a.liqs[sym]
 		if f == nil {
-			fail = fmt.Errorf("OpenBar is not following %s's liquidations: add 订单流 › 爆仓 (LIQ) to a chart of it, or a 大额爆仓 alert on it", sym)
+			fail = fmt.Errorf("Flow is not following %s's liquidations: add 订单流 › 爆仓 (LIQ) to a chart of it, or a 大额爆仓 alert on it", sym)
 			return
 		}
 		now := time.Now().UnixMilli()

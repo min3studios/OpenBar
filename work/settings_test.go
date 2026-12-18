@@ -365,36 +365,58 @@ func TestMonoColors(t *testing.T) {
 	}
 }
 
-// Candle's folder becomes OpenBar's, once; one OpenBar has already is kept.
-func TestAppDirMovesCandles(t *testing.T) {
-	base := t.TempDir()
-	if got := appDir(base); got != filepath.Join(base, "OpenBar") {
-		t.Fatalf("without Candle's: %s", got)
+// The folder of the newest earlier name, OpenBar's then Candle's, becomes
+// Flow's, once; one Flow has already is kept.
+func TestAppDirMovesOlderNames(t *testing.T) {
+	flow := func(base string) string { return filepath.Join(base, "Flow") }
+	if got := appDir(t.TempDir()); filepath.Base(got) != "Flow" {
+		t.Fatalf("without an older folder: %s", got)
 	}
-	base = t.TempDir()
-	os.MkdirAll(filepath.Join(base, "Candle", "indicators"), 0o755)
-	os.WriteFile(filepath.Join(base, "Candle", "settings.json"), []byte(`{"Active":0}`), 0o644)
-	os.WriteFile(filepath.Join(base, "Candle", "indicators", "my.pine"), []byte("x"), 0o644)
-	for range 2 {
-		dir := appDir(base)
-		if dir != filepath.Join(base, "OpenBar") {
-			t.Fatalf("moved to %s", dir)
-		}
-		for _, f := range []string{"settings.json", "indicators/my.pine"} {
-			if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
-				t.Fatalf("%s did not come along: %v", f, err)
+	for _, old := range []string{"OpenBar", "Candle"} {
+		base := t.TempDir()
+		os.MkdirAll(filepath.Join(base, old, "indicators"), 0o755)
+		os.MkdirAll(filepath.Join(base, old, "trading"), 0o755)
+		os.WriteFile(filepath.Join(base, old, "settings.json"), []byte(`{"Active":0}`), 0o644)
+		os.WriteFile(filepath.Join(base, old, "indicators", "my.pine"), []byte("x"), 0o644)
+		os.WriteFile(filepath.Join(base, old, "trading", "accounts.json"), []byte("{}"), 0o600)
+		for range 2 {
+			dir := appDir(base)
+			if dir != flow(base) {
+				t.Fatalf("%s moved to %s", old, dir)
+			}
+			for _, f := range []string{"settings.json", "indicators/my.pine", "trading/accounts.json"} {
+				if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+					t.Fatalf("%s: %s did not come along: %v", old, f, err)
+				}
+			}
+			if _, err := os.Stat(filepath.Join(base, old)); err == nil {
+				t.Fatalf("%s's folder is still there", old)
 			}
 		}
-		if _, err := os.Stat(filepath.Join(base, "Candle")); err == nil {
-			t.Fatal("Candle's folder is still there")
-		}
 	}
+	// With OpenBar's and Candle's, OpenBar's is the one that moves.
+	base := t.TempDir()
+	os.MkdirAll(filepath.Join(base, "OpenBar"), 0o755)
+	os.WriteFile(filepath.Join(base, "OpenBar", "settings.json"), []byte("{}"), 0o644)
 	os.MkdirAll(filepath.Join(base, "Candle"), 0o755)
-	if dir := appDir(base); dir != filepath.Join(base, "OpenBar") {
+	if dir := appDir(base); dir != flow(base) {
 		t.Fatalf("with both: %s", dir)
+	}
+	if _, err := os.Stat(filepath.Join(flow(base), "settings.json")); err != nil {
+		t.Fatalf("OpenBar's settings did not move: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(base, "Candle")); err != nil {
 		t.Fatal("with both, Candle's folder was touched")
+	}
+	// A folder Flow has is kept, and the old one is left alone.
+	base = t.TempDir()
+	os.MkdirAll(flow(base), 0o755)
+	os.MkdirAll(filepath.Join(base, "OpenBar"), 0o755)
+	if dir := appDir(base); dir != flow(base) {
+		t.Fatalf("with Flow's: %s", dir)
+	}
+	if _, err := os.Stat(filepath.Join(base, "OpenBar")); err != nil {
+		t.Fatal("with Flow's, OpenBar's folder was touched")
 	}
 }
 
@@ -530,7 +552,7 @@ func TestConfigBundleExportImport(t *testing.T) {
 	if got := loadSettings(b.file); !slices.Equal(got.Watch, a.set.Watch) {
 		t.Fatalf("the import was not saved: %v", got.Watch)
 	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(b.file), "OpenBar-backup.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(filepath.Dir(b.file), "Flow-backup.json")); err != nil {
 		t.Fatal("no backup of the setup replaced:", err)
 	}
 }

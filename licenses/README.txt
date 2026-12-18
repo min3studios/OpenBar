@@ -1,5 +1,5 @@
-Candle 里编进程序的第三方代码按各自的许可证分发，原文都在这个文件夹里。
-Candle 自己的许可证（MIT）是上一层的 LICENSE。
+Flow 里编进程序的第三方代码按各自的许可证分发，原文都在这个文件夹里。
+Flow 自己的许可证（MIT）是上一层的 LICENSE。
 这份清单和许可证由 tools/licenses.go 生成。
 
 Go 标准库                        go1.27.3   go/

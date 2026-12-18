@@ -30,6 +30,9 @@ type configBundle struct {
 	Scripts  map[string]string `json:"scripts,omitempty"` // by file name in the indicators folder
 }
 
+// bundleApp and bundleFile are the file's format, not the product's name: they
+// stay what OpenBar wrote, so that machines on either side of the rename keep
+// reading each other's files and the sync folder keeps its one file.
 const bundleApp, bundleVersion, bundleFile = "OpenBar", 1, "OpenBar-sync.json"
 
 // syncDelay is how long after a change the sync folder gets it, once for
@@ -110,10 +113,10 @@ func (a *application) bundle(saved time.Time) ([]byte, [32]byte, error) {
 func parseBundle(data []byte) (configBundle, settings, error) {
 	var b configBundle
 	if err := json.Unmarshal(data, &b); err != nil || b.App != bundleApp {
-		return b, settings{}, errors.New(lang.T("这不是 OpenBar 的配置文件"))
+		return b, settings{}, errors.New(lang.T("这不是 Flow 的配置文件"))
 	}
 	if b.Version < 1 || b.Version > bundleVersion {
-		return b, settings{}, errors.New(lang.T("这个配置文件来自更新版本的 OpenBar，请先升级"))
+		return b, settings{}, errors.New(lang.T("这个配置文件来自更新版本的 Flow，请先升级"))
 	}
 	if !bytes.HasPrefix(bytes.TrimSpace(b.Settings), []byte("{")) {
 		return b, settings{}, errors.New(lang.T("配置文件里没有设置"))
@@ -182,7 +185,7 @@ func (a *application) exportBundle() {
 	data, _, err := a.bundle(time.Now().UTC())
 	path := ""
 	if err == nil {
-		path, err = a.syncer.saveFile("OpenBar-"+time.Now().Format("20060102")+".json", data)
+		path, err = a.syncer.saveFile("Flow-"+time.Now().Format("20060102")+".json", data)
 	}
 	switch {
 	case err != nil:
@@ -240,7 +243,7 @@ func (a *application) backup() string {
 	if a.file == "" {
 		return ""
 	}
-	path := filepath.Join(filepath.Dir(a.file), "OpenBar-backup.json")
+	path := filepath.Join(filepath.Dir(a.file), "Flow-backup.json")
 	data, _, err := a.bundle(time.Now().UTC())
 	if err != nil || writeAtomic(path, data) != nil {
 		return ""

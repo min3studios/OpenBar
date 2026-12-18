@@ -1163,7 +1163,7 @@ func (c *compiler) name(t token, sc *scope) (cx, error) {
 			}
 			return c.fields(recv, path, t)
 		}
-		if skipped[head] { // a constant of what OpenBar skips
+		if skipped[head] { // a constant of what Flow skips
 			return naX, nil
 		}
 	}
@@ -1312,7 +1312,7 @@ func (c *compiler) call(x *callX, sc *scope) (cx, error) {
 			}
 			return c.pointCall(pn, raw, x.t)
 		}
-		c.warn(x.t, "OpenBar 还不画 %s，会被跳过", x.fn)
+		c.warn(x.t, "Flow 还不画 %s，会被跳过", x.fn)
 		return naX, nil
 	case "fill":
 		if !dotted {
@@ -1322,11 +1322,11 @@ func (c *compiler) call(x *callX, sc *scope) (cx, error) {
 			return c.compileFill(x, sc)
 		}
 	case "request":
-		return cx{}, errAt(x.t, "OpenBar 还不支持 %s", x.fn)
+		return cx{}, errAt(x.t, "Flow 还不支持 %s", x.fn)
 	case "array":
 		return c.arrayCall(name, nil, x, sc)
 	case "matrix", "map":
-		return cx{}, errAt(x.t, "OpenBar 不支持 %s（矩阵、map）", x.fn)
+		return cx{}, errAt(x.t, "Flow 不支持 %s（矩阵、map）", x.fn)
 	}
 	b, ok := builtinFuncs[x.fn]
 	if !ok && c.version < 5 {
@@ -1342,11 +1342,11 @@ func (c *compiler) call(x *callX, sc *scope) (cx, error) {
 	if !ok {
 		switch x.fn {
 		case "library":
-			return cx{}, errAt(x.t, "这是%s脚本，OpenBar 只跑指标和策略", lang.T("库"))
+			return cx{}, errAt(x.t, "这是%s脚本，Flow 只跑指标和策略", lang.T("库"))
 		case "max_bars_back":
 			return cx{k: kVoid}, nil
 		}
-		return cx{}, errAt(x.t, "OpenBar 不认识函数 %s", x.fn)
+		return cx{}, errAt(x.t, "Flow 不认识函数 %s", x.fn)
 	}
 	args, err := c.args(x, b.params, sc)
 	if err != nil {
@@ -1461,7 +1461,7 @@ var ignoredArgs = map[string]bool{"editable": true, "tooltip": true, "inline": t
 // A method's is called on recv, its first parameter.
 func (c *compiler) inline(f *funcS, x *callX, sc *scope, recv *cx) (cx, error) {
 	if c.depth > 24 {
-		return cx{}, errAt(x.t, "函数 %s 调用自己，OpenBar 不支持递归", f.name)
+		return cx{}, errAt(x.t, "函数 %s 调用自己，Flow 不支持递归", f.name)
 	}
 	params := make([]string, len(f.params))
 	for i, p := range f.params {

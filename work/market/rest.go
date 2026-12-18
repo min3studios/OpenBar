@@ -12,7 +12,7 @@ import (
 // ErrThrottled is what a throttled request says, and every request to the
 // same host while OpenBar rests from it: asking again before the exchange
 // lets this address back in is what turns a throttle into a ban.
-var ErrThrottled = errors.New("交易所说这台电脑请求太频繁，OpenBar 先停一会儿再问，免得 IP 被封")
+var ErrThrottled = errors.New("交易所说这台电脑请求太频繁，Flow 先停一会儿再问，免得 IP 被封")
 
 // hostRests is when each host that throttled a client may be asked again
 // through it. The app asks every exchange through one client, so its

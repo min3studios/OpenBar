@@ -13,8 +13,8 @@ import (
 	"candle/market"
 )
 
-// settings are kept between runs in %APPDATA%\OpenBar\settings.json, and on
-// macOS in ~/Library/Application Support/OpenBar/settings.json.
+// settings are kept between runs in %APPDATA%\Flow\settings.json, and on
+// macOS in ~/Library/Application Support/Flow/settings.json.
 type settings struct {
 	// Layout is which of TradingView's layouts shows the charts, "" for one
 	// chart. Charts are the layout's charts, in TradingView's order, those a
@@ -304,20 +304,25 @@ func settingsPath() string {
 	return filepath.Join(appDir(dir), "settings.json")
 }
 
-// appDir is OpenBar's folder in base. OpenBar was Candle up to 0.6.1: the
-// first time, Candle's folder becomes OpenBar's, with the settings, the
-// drawings, the indicators and the window's place; if it cannot be moved it
-// stays in use, so nothing saved is lost.
+// appDir is Flow's folder in base. Flow was OpenBar, and Candle up to 0.6.1:
+// the first time, the folder of the newest of those there is becomes Flow's,
+// with the settings, the drawings, the indicators, the trading accounts and
+// the window's place; if it cannot be moved it stays in use, so nothing saved
+// is lost. A folder Flow has already is kept as it is.
 func appDir(base string) string {
-	dir, old := filepath.Join(base, "OpenBar"), filepath.Join(base, "Candle")
+	dir := filepath.Join(base, "Flow")
 	if _, err := os.Stat(dir); err == nil {
 		return dir
 	}
-	if _, err := os.Stat(old); err != nil {
+	for _, name := range []string{"OpenBar", "Candle"} {
+		old := filepath.Join(base, name)
+		if _, err := os.Stat(old); err != nil {
+			continue
+		}
+		if os.Rename(old, dir) != nil {
+			return old
+		}
 		return dir
-	}
-	if os.Rename(old, dir) != nil {
-		return old
 	}
 	return dir
 }
