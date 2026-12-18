@@ -112,27 +112,6 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 
 ---
 
-### 7. Binance, OKX, and Bitget account trading
-
-Open **Tools > Exchange API** to configure an exchange API key and secret. OKX and Bitget also require the API passphrase. Select spot or USDT perpetual and the live or demo environment before saving credentials.
-
-Save multiple named API accounts, including multiple keys on one exchange. Select a saved account and click **Use as default trading account**. Chart trading requires an explicit default when several accounts are configured.
-
-**Tools > Real trading**, above Paper trading, opens the chart trading bar. If a default account is missing, it directs you to account configuration. The bar supports market/limit orders, amount, stop loss, take profit, buy/sell, and account statistics. Each submission presents the account, symbol, and immutable order parameters for review. The chart displays exchange-reported positions, unrealized PnL, pending orders, and protective levels, with close and protection-edit actions. Account state refreshes through REST polling with visible freshness status. Real statistics include balances, current positions, PnL, and order history. Paper statistics also show current positions.
-
-Binance perpetual entry protection is submitted separately after fills. Pending protection records are stored locally, and the UI distinguishes waiting for fills, active protection, and outcomes requiring reconciliation. OKX and Bitget use exchange-supported attached entry protection. Spot asset balances do not supply a cost basis for derivative-style unrealized PnL.
-
-- Query balances, open orders, recent order history, and perpetual positions.
-- Place market or limit orders, cancel open orders, close a selected perpetual position, and submit position take-profit and stop-loss orders.
-- Enter the exchange's native symbol: `BTCUSDT` on Binance and Bitget, `BTC-USDT` for OKX spot, or `BTC-USDT-SWAP` for OKX perpetuals. OKX perpetual quantities are contracts. Bitget spot market buys use quote-currency quantities when quote sizing is selected.
-- Enable trading for the current session, then review and confirm each trade; **Settings > Trade** can skip confirmation per action. A failed network request can have an unknown execution outcome. Refresh orders before submitting again.
-
-Credentials are stored separately from chart settings in `trading/accounts.json` beside `settings.json`. The directory uses mode `0700` and the file uses `0600` where supported by the operating system. The file contains plaintext credentials and is excluded from OpenBar's configuration export and sync. Query results refresh on request; they are not a private-account WebSocket feed. The trading symbol is independent of the chart symbol.
-
-The exchange validates tick size, quantity precision, minimum notional, permissions, and account mode. Configure API read/trade permissions on the exchange. Use separate demo credentials for the demo environment. For Bitget, select Classic Account v2 or Unified Trading Account v3 to match the API key’s account. TP/SL submissions are separate exchange orders; inspect their results and cancel any remaining protection orders when appropriate.
-
----
-
 ## Screenshots
 
 <table>
@@ -236,7 +215,7 @@ Place `.pine` files in `%APPDATA%\OpenBar\indicators` (Windows) or `~/Library/Ap
 
 ## Known Limitations
 
-- **Trading scope**: The exchange trading window supports Binance, OKX, and Bitget spot and USDT perpetual accounts. Other market feeds remain charting-only. Bar Replay paper trading and Pine backtests remain local simulations.
+- **Trading scope**: OpenBar is an analysis tool today. It places no real orders: Bar Replay paper trading and Pine backtests are local simulations. An exchange integration of our own is planned for a later release and is not documented here until it ships.
 - **Feed caps**: China futures need a free Shinnytech account. China/HK intraday history depth is bounded by Eastmoney (~1.5 months) or Tencent failover windows (320–800 bars / 5 HK trading days).
 - **Platform coverage**: Prebuilt macOS releases target Apple Silicon (arm64) only; Intel Macs are not packaged.
 
