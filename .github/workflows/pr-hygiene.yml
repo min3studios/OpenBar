@@ -28,3 +28,33 @@ jobs:
             fail=1
           fi
           exit $fail
+
+  hygiene:
+    name: Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: work/go.mod
+
+      - name: No scratch or secret files
+        run: |
+          bad=$(git diff --name-only --diff-filter=A origin/${{ github.base_ref }}...HEAD | grep -E '(^|/)zz_[^/]*_test\.go$|^outputs/|(^|/)\.env$' || true)
+          if [ -n "$bad" ]; then echo "::error::Remove these files:"; echo "$bad"; exit 1; fi
+
+      - name: gofmt
+        working-directory: work
+        run: |
+          unfmt=$(gofmt -l .)
+          if [ -n "$unfmt" ]; then echo "::error::gofmt needed:"; echo "$unfmt"; exit 1; fi
+
+      - name: PR size (one focused problem per PR)
+        run: |
+          n=$(git diff --numstat origin/${{ github.base_ref }}...HEAD -- . ':!*.sum' ':!licenses' ':!docs/screenshots' | awk '{s+=$1+$2} END {print s+0}')
+          echo "changed lines: $n"
+          if [ "$n" -gt 1500 ]; then echo "::error::$n changed lines; split this PR (limit 1500)."; exit 1; fi
+          if [ "$n" -gt 600 ]; then echo "::warning::$n changed lines; consider splitting (soft limit 600)."; fi

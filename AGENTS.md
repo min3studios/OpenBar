@@ -50,3 +50,17 @@ openbar-release cut 0.12.14 -mode tag     # tag push for GitHub Actions release
 4. **Pine Script Issues**: Always reproduce first with `go run ./cmd/pinecheck`, then add a focused regression test in `work/pine/`.
 5. **Licenses**: Any change to `work/go.mod` must run `go run tools/licenses.go` so `TestLicensesHaveEveryModule` stays green.
 6. **PR & Worktree Hygiene**: Keep one focused problem per PR. When solving multiple issues concurrently, use separate `git worktree` checkouts instead of stacking unrelated edits on `main`. Never commit scratch tests (`work/zz_*_test.go`) or `outputs/`.
+
+## Agent Pipeline Rules (strict)
+
+These apply to every AI agent working in this repo. Humans follow [CONTRIBUTING.md](CONTRIBUTING.md); agents follow both.
+
+1. **Own branch, own worktree.** One task = one `<type>/<kebab-summary>` branch cut from fresh `main`, in its own `git worktree` when other work is open. Never commit to `main`, never force-push, never rewrite pushed history.
+2. **Run `tools/setup-hooks.sh` once per clone.** Do not bypass hooks with `--no-verify`; fix what they report.
+3. **One problem per PR, under 600 changed lines.** If the diff grows past that, stop and split it.
+4. **Conventional commits only**: `type(scope): summary`. Commit after each verified step, not in one dump at the end.
+5. **Prove it before opening a PR**: `cd work && go vet ./... && go test -count=1 ./...` output goes in the PR description. No claim without a run.
+6. **No new network endpoints without `DATA_SOURCES.md`.** Any new host in non-test Go code needs an entry with its terms and risk rating, or CI fails. Undocumented or scraped endpoints (no public API docs, spoofed headers) are not allowed.
+7. **Never touch secrets or release identity** (`work/mygo.json` keys, update keys, `.env`, exchange API keys) except in a PR whose only purpose is that change.
+8. **Push and merge are the human's call.** Agents may commit locally; push, PR creation, merging and branch-protection changes need explicit approval for that action.
+9. **Trading code is high-risk.** Changes to `real_trading*.go`, the agent API, or any order-placing path need a test proving the default is paper/no-op, and a human reviewer (see CODEOWNERS).

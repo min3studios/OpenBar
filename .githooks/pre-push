@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Never push main; branch names follow CONTRIBUTING.md; vet must be clean.
+types='feat|fix|perf|refactor|chore|docs|test|release'
+while read -r local_ref _ remote_ref _; do
+  [ "$local_ref" = "(delete)" ] && continue
+  branch=${remote_ref#refs/heads/}
+  if [ "$branch" = main ]; then echo "pre-push: pushing main directly is blocked; open a PR." >&2; exit 1; fi
+  if ! [[ "$branch" =~ ^($types)/[a-z0-9][a-z0-9._-]*$ ]]; then
+    echo "pre-push: branch '$branch' must be <type>/<kebab-summary>." >&2; exit 1
+  fi
+done
+(cd work && go vet ./...) || { echo "pre-push: go vet failed." >&2; exit 1; }
