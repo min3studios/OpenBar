@@ -355,7 +355,7 @@ func TestPrimitives(t *testing.T) {
 	}
 	defaults := map[string]float64{"big_trade/ratio": BigTradeRatio, "absorption/window_ms": 10_000, "absorption/min_ratio": 1,
 		"absorption/min_share": 0.5, "absorption/slack": 1, "absorption/warmup": 6, "cvd/window": 60, "volume_zscore/window": 20,
-		"volume_zscore/threshold": 3}
+		"volume_zscore/threshold": 3, "ema/period": 12, "sma/period": 5, "swing/k": 3, "profile/value_area": 0.7}
 	n := 0
 	for _, p := range Primitives() {
 		for _, a := range p.Params {
