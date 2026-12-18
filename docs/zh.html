@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>OpenBar — 替代 TradingView 最好的开源原生桌面看图软件 | Windows / macOS</title>
-  <meta name="description" content="OpenBar 是面向 Windows/macOS 的免费开源原生桌面看图软件，Go + MyGo 编译，支持 10 大市场、8 种图表类型、VPVR、Pine Script v5/v6 与 strategy() 回测、扫描器、L2 盘口深度、41 种多图布局与 K 线回放。">
+  <meta name="description" content="OpenBar 是面向 Windows/macOS 的免费开源原生桌面看图软件，Go + MyGo 编译，支持加密货币、期货与 A 股/港股、8 种图表类型、VPVR、Pine Script v5/v6 与 strategy() 回测、扫描器、L2 盘口深度、41 种多图布局与 K 线回放。">
   <link rel="canonical" href="https://margbug01.github.io/OpenBar/zh.html">
   <link rel="alternate" hreflang="en" href="https://margbug01.github.io/OpenBar/">
   <link rel="alternate" hreflang="zh-CN" href="https://margbug01.github.io/OpenBar/zh.html">
@@ -16,14 +16,14 @@
   <meta property="og:site_name" content="OpenBar">
   <meta property="og:url" content="https://margbug01.github.io/OpenBar/zh.html">
   <meta property="og:title" content="OpenBar — 替代 TradingView 最好的开源原生桌面看图软件">
-  <meta property="og:description" content="免费原生 Go + MyGo 桌面看图软件，免登录免订阅替代 TradingView：支持 10 大市场、8 种图表类型、VPVR、Pine Script v5/v6 策略回测、技术扫描器、L2 盘口深度、41 种多图布局与 K 线回放模拟交易。">
+  <meta property="og:description" content="免费原生 Go + MyGo 桌面看图软件，免登录免订阅替代 TradingView：支持加密货币、期货与 A 股/港股、8 种图表类型、VPVR、Pine Script v5/v6 策略回测、技术扫描器、L2 盘口深度、41 种多图布局与 K 线回放模拟交易。">
   <meta property="og:image" content="https://margbug01.github.io/OpenBar/screenshots/hero.webp?v=0.10.0">
   <meta property="og:image:width" content="1800">
   <meta property="og:image:height" content="1119">
   <meta property="og:image:alt" content="OpenBar v0.10.0 浅色与深色主题界面对比，包含 BTC/USDT 主图、MACD 副图、价格警报、K 线回放与右侧自选栏">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="OpenBar — 替代 TradingView 最好的开源原生桌面看图软件">
-  <meta name="twitter:description" content="Go + MyGo 原生桌面看盘软件，支持 10 大市场、8 种图表、VPVR、Pine Script v5/v6 策略回测、扫描器、实时 L2 盘口、价格警报与 K 线回放。">
+  <meta name="twitter:description" content="Go + MyGo 原生桌面看盘软件，支持加密货币、期货与 A 股/港股、8 种图表、VPVR、Pine Script v5/v6 策略回测、扫描器、实时 L2 盘口、价格警报与 K 线回放。">
   <meta name="twitter:image" content="https://margbug01.github.io/OpenBar/screenshots/hero.webp?v=0.10.0">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
@@ -62,11 +62,11 @@
         "sameAs": [
           "https://github.com/margbug01/OpenBar"
         ],
-        "description": "OpenBar 是面向 Windows 与 macOS 的免费开源原生桌面看图软件，采用 Go 与 MyGo 直接编译，无需登录、订阅与交易所 API Key，覆盖 10 大类全球市场，提供 8 种图表类型（含平均 K 线、砖形图与基线）、36 个内置指标与策略（含 VPVR、SMC、K 线形态、RSI 背离与线性回归通道）、Pine Script v5/v6 指标与 strategy() 策略回测、17 种画线工具（含锚定 VWAP）、多品种对比叠加、41 种多图布局、桌面价格警报、带模拟下单的 K 线回放、自选技术扫描器、实时 L2 盘口深度、交易笔记、一键导出 CSV 与按需开启的 127.0.0.1 本机 HTTP JSON 接口。",
+        "description": "OpenBar 是面向 Windows 与 macOS 的免费开源原生桌面看图软件，采用 Go 与 MyGo 直接编译，无需登录、订阅与交易所 API Key，覆盖加密货币、国内期货与 A 股/港股，提供 8 种图表类型（含平均 K 线、砖形图与基线）、36 个内置指标与策略（含 VPVR、SMC、K 线形态、RSI 背离与线性回归通道）、Pine Script v5/v6 指标与 strategy() 策略回测、17 种画线工具（含锚定 VWAP）、多品种对比叠加、41 种多图布局、桌面价格警报、带模拟下单的 K 线回放、自选技术扫描器、实时 L2 盘口深度、交易笔记、一键导出 CSV 与按需开启的 127.0.0.1 本机 HTTP JSON 接口。",
         "featureList": [
           "Go + MyGo 原生桌面渲染（无 Electron / WebView 壳，安装包约 5.5–7.2 MB）",
           "替代 TradingView 桌面付费墙：41 种多图布局、多指标、策略回测、全周期回放与桌面警报全部开源免费",
-          "10 类全球市场行情：Binance、Bybit、MEXC 现货与永续，CME 期货，国内期货（上期所、大商所、郑商所、中金所、上期能源、广期所），18 组外汇，美股/ETF，A 股/港股（东方财富与腾讯自动兜底），韩股与日股",
+          "Binance、Bybit、MEXC 现货与永续，国内期货（上期所、大商所、郑商所、中金所、上期能源、广期所），A 股/港股（东方财富与腾讯自动兜底）",
           "8 种图表类型（K 线、空心 K 线、平均 K 线、砖形图、美国线、折线、面积、基线）、12 个固定周期加任意自定义周期，以及多品种归一化百分比对比叠加",
           "36 个内置指标与策略（8 个原生 Go 含 VPVR 成交量分布 POC/VAH/VAL，加 28 个内置 Pine 脚本含 SMC、K 线形态、RSI 背离、线性回归通道及 2 个内置策略）",
           "Pine Script v5/v6 指标与 strategy() 回测引擎（Alt+B）：无未来函数成交、O(1) 增量实时 tick 快照、双区权益与回撤曲线，以及本机文件夹热重载",
@@ -100,7 +100,7 @@
             "name": "OpenBar 支持哪些市场和品种？A 股和港股稳定吗？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "OpenBar 支持 Binance、Bybit、MEXC 的现货与 USDT 永续合约，CME 指数/金属/原油期货（NQ、MNQ、ES、MES、MGC、MCL、SI 等），18 个主流外汇货币对，纽交所/纳斯达克美股与 ETF，沪深 A 股与指数，港股与恒生指数，六家交易所的国内期货（需免费快期账号），韩国 KOSPI、日股与日经 225，以及 VIX。其中 A 股和港股优先直连东方财富，并对报价与 K 线分域冷却，遇到限流或断连时会自动切换到腾讯行情无缝兜底。"
+              "text": "OpenBar 支持 Binance、Bybit、MEXC 的现货与 USDT 永续合约，六家交易所的国内期货（需免费快期账号），沪深 A 股与指数，以及港股与恒生指数。其中 A 股和港股优先直连东方财富，并对报价与 K 线分域冷却，遇到限流或断连时会自动切换到腾讯行情无缝兜底。"
             }
           },
           {
@@ -204,8 +204,8 @@
             <span class="spec-label">3000 根 K 线计算 28 个内置指标约 9 ms，实时推送增量更新约 5 µs</span>
           </li>
           <li class="spec-card">
-            <span class="spec-value">10 大市场</span>
-            <span class="spec-label">币安/Bybit/MEXC 现货与永续、CME 与国内期货、外汇、美股、A 股、港股、韩股、日股</span>
+            <span class="spec-value">加密、期货与 A/港股</span>
+            <span class="spec-label">币安/Bybit/MEXC 现货与永续、国内期货、A 股、港股</span>
           </li>
           <li class="spec-card">
             <span class="spec-value">36 + Pine</span>
@@ -230,7 +230,7 @@
     <section class="section" id="markets">
       <div class="wrap">
         <h2>支持哪些市场与行情数据源</h2>
-        <p class="section-lead">OpenBar 在同一个搜索框（<kbd>⌘K</kbd> 或直接打字）和自选栏里整合了 10 类全球市场，支持代码、英文名、汉字与拼音首字母即时检索。</p>
+        <p class="section-lead">OpenBar 在同一个搜索框（<kbd>⌘K</kbd> 或直接打字）和自选栏里整合了加密货币、国内期货与 A 股/港股，支持代码、英文名、汉字与拼音首字母即时检索。</p>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="markets-caption">
           <table style="--col-2:'示例写法：';--col-3:'行情来源：';--col-4:'延迟与特性：';">
@@ -257,28 +257,10 @@
                 <td>实时推送，图例显示标记价、资金费率与下次结算倒计时</td>
               </tr>
               <tr>
-                <th scope="row">CME 指数/金属/原油期货</th>
-                <td><code>CME:NQ</code>、<code>CME:MNQ</code>、<code>CME:ES</code>、<code>CME:MES</code>、<code>CME:MGC</code>、<code>CME:MCL</code>、<code>CME:SI</code></td>
-                <td>Yahoo Finance 公开接口</td>
-                <td>交易所真实成交价（晚 10 分钟），支持 ETH 全时段与 RTH 常规时段切换</td>
-              </tr>
-              <tr>
                 <th scope="row">国内期货</th>
                 <td><code>SHFE:au</code>、<code>DCE:i</code>、<code>CZCE:SA</code>、<code>CFFEX:IF</code>；具体合约如 <code>SHFE:au2606</code></td>
                 <td>信易科技天勤行情（DIFF 协议）</td>
                 <td>实时，六家交易所 77 个品种，按品种区分夜盘；需要免费快期账号</td>
-              </tr>
-              <tr>
-                <th scope="row">外汇货币对</th>
-                <td><code>FX:EURUSD</code>、<code>FX:USDJPY</code>、<code>FX:USDCNH</code></td>
-                <td>Yahoo Finance（18 组主要/交叉/人民币货币对）</td>
-                <td>按伦敦 0 点切交易日，小时线拼日线，无成交量柱</td>
-              </tr>
-              <tr>
-                <th scope="row">美股与 ETF</th>
-                <td><code>US:NVDA</code>、<code>US:AAPL</code>、<code>US:QQQ</code></td>
-                <td>Nasdaq 本地清单 + Yahoo Finance 行情</td>
-                <td>盘中行情，内置 90+ 常用美股中文与拼音索引，带公开公司图标</td>
               </tr>
               <tr>
                 <th scope="row">沪深 A 股与指数</th>
@@ -291,18 +273,6 @@
                 <td><code>HKEX:00700</code>、<code>HKEX:HSI</code>、<code>HKEX:HSTECH</code></td>
                 <td>东方财富优先，腾讯行情自动兜底</td>
                 <td>国内直连、前复权，按港交所交易时段对齐小时线与分时图</td>
-              </tr>
-              <tr>
-                <th scope="row">韩股与波动率指数</th>
-                <td><code>KRX:000660</code>、<code>CBOE:VIX</code></td>
-                <td>Yahoo Finance</td>
-                <td>KOSPI 主板晚 20 分钟，VIX 晚 15 分钟</td>
-              </tr>
-              <tr>
-                <th scope="row">日股与日经 225</th>
-                <td><code>TSE:7203</code>、<code>TSE:130A</code>、<code>TVC:NI225</code></td>
-                <td>Yahoo Finance + 东方财富搜索</td>
-                <td>东京证券交易所晚 20 分钟，日经 225 晚 30 分钟；中文名或代码都能搜到</td>
               </tr>
             </tbody>
           </table>
@@ -318,7 +288,7 @@
         <ul class="feature-grid" role="list">
           <li class="feature-card">
             <h3>8 种图表类型、12 周期与多品种对比</h3>
-            <p><strong>8 种图表类型</strong>覆盖 K 线、空心 K 线、平均 K 线（Heikin Ashi）、砖形图（Renko，自动 ATR(14) 或自定义砖块大小，成交量守恒）、美国线、折线、面积与基线；配 12 个固定周期与任意自定义周期（<code>6</code>、<code>90</code>、<code>2D</code>、<code>3M</code>）。支持跨全部 10 类市场的多品种归一化百分比对比叠加（实时推送、翻页回补历史、清空后自动恢复坐标），以及 <kbd>⌘=</kbd>/<kbd>⌘-</kbd>/<kbd>⌘0</kbd> 全局缩放、<kbd>Alt+G</kbd> 转到日期、2 倍 PNG 截图与双击分时图。</p>
+            <p><strong>8 种图表类型</strong>覆盖 K 线、空心 K 线、平均 K 线（Heikin Ashi）、砖形图（Renko，自动 ATR(14) 或自定义砖块大小，成交量守恒）、美国线、折线、面积与基线；配 12 个固定周期与任意自定义周期（<code>6</code>、<code>90</code>、<code>2D</code>、<code>3M</code>）。支持跨全部市场的多品种归一化百分比对比叠加（实时推送、翻页回补历史、清空后自动恢复坐标），以及 <kbd>⌘=</kbd>/<kbd>⌘-</kbd>/<kbd>⌘0</kbd> 全局缩放、<kbd>Alt+G</kbd> 转到日期、2 倍 PNG 截图与双击分时图。</p>
           </li>
           <li class="feature-card">
             <h3>右侧自选栏、五色彩旗与自定义清单</h3>
@@ -437,7 +407,7 @@
               </tr>
               <tr>
                 <th scope="row">A 股 / 港股与多市场覆盖</th>
-                <td>10 类市场，含国内期货与日股，A 股/港股支持东财+腾讯双源自动兜底</td>
+                <td>多类市场，含国内期货，A 股/港股支持东财+腾讯双源自动兜底</td>
                 <td>全球交易所覆盖更广，支持购买官方实时交易所数据</td>
               </tr>
               <tr>
@@ -477,9 +447,9 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
             <h3>透明的已知限制</h3>
             <ul>
               <li><strong>非实盘交易终端</strong>：仅用于看盘与技术分析，不能实盘下单，不构成投资建议（K 线回放模拟下单与 Pine <code>strategy()</code> 回测均为本地离线模拟）。</li>
-              <li><strong>行情延迟说明</strong>：CME 期货晚 10 分钟、韩股与日股晚 20 分钟、VIX 晚 15 分钟、日经 225 晚 30 分钟；国内期货需要免费快期账号；A 股/港股分钟线历史长度受公开源上限约束（东财约 1.5 个月，腾讯兜底时约 320–800 根）。</li>
+              <li><strong>行情延迟说明</strong>：国内期货需要免费快期账号；A 股/港股分钟线历史长度受公开源上限约束（东财约 1.5 个月，腾讯兜底时约 320–800 根）。</li>
               <li><strong>Pine Script 范围</strong>：暂不支持跨品种或比图表更小周期的 <code>request.security</code>、<code>map</code>/<code>matrix</code>、字符串数组、<code>enum</code> 以及 <code>table</code>/<code>polyline</code>。</li>
-              <li><strong>平台支持</strong>：macOS 当前仅发布 Apple 芯片（arm64）版本，暂不提供 Intel x64 构建；中国大陆访问币安永续、Bybit、MEXC 与 Yahoo 需开启系统代理。</li>
+              <li><strong>平台支持</strong>：macOS 当前仅发布 Apple 芯片（arm64）版本，暂不提供 Intel x64 构建；中国大陆访问币安永续、Bybit、MEXC 需开启系统代理。</li>
             </ul>
           </div>
         </div>
@@ -507,7 +477,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
           <details>
             <summary>OpenBar 支持哪些市场和品种？A 股和港股稳定吗？</summary>
             <div class="faq-body">
-              <p>OpenBar 支持 Binance、Bybit、MEXC 的现货与 USDT 永续合约，CME 指数/金属/原油期货（NQ、MNQ、ES、MES、MGC、MCL、SI 等），18 个主流外汇货币对，纽交所/纳斯达克美股与 ETF，沪深 A 股与指数，港股与恒生指数，六家交易所的国内期货（需免费快期账号），韩国 KOSPI、日股与日经 225，以及 VIX。其中 A 股和港股优先直连东方财富，并对报价与 K 线分域冷却，遇到限流或断连时会自动切换到腾讯行情无缝兜底。</p>
+              <p>OpenBar 支持 Binance、Bybit、MEXC 的现货与 USDT 永续合约，六家交易所的国内期货（需免费快期账号），沪深 A 股与指数，以及港股与恒生指数。其中 A 股和港股优先直连东方财富，并对报价与 K 线分域冷却，遇到限流或断连时会自动切换到腾讯行情无缝兜底。</p>
             </div>
           </details>
           <details>
