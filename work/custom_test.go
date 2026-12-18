@@ -367,7 +367,7 @@ plot(close)
 		if a.ed == nil || a.indList {
 			t.Fatalf("the editor did not open from the list: editor %v, list %v", a.ed != nil, a.indList)
 		}
-		if !slices.ContainsFunc(tt.Texts(), func(s string) bool { return strings.Contains(s, "第 4 行：OpenBar 还不支持 label.set_x2") }) {
+		if !slices.ContainsFunc(tt.Texts(), func(s string) bool { return strings.Contains(s, "第 4 行：Flow 还不支持 label.set_x2") }) {
 			t.Fatalf("no warning with its line in %q", tt.Texts())
 		}
 		if slices.ContainsFunc(tt.Texts(), func(s string) bool { return strings.Contains(s, "line.") }) {

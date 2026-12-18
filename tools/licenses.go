@@ -1,7 +1,7 @@
 //go:build ignore
 
 // Licenses writes licenses/: the license texts of the code built into
-// Candle besides its own, in the Windows and the macOS build, with a list of
+// Flow besides its own, in the Windows and the macOS build, with a list of
 // it in README.txt: the Go modules', and those of the projects code was
 // ported from by hand, each a folder of tools/ported with its LICENSE and a
 // SOURCE line, "URL commit", that the ported files' "// Ported from URL"
@@ -10,7 +10,7 @@
 //
 //	go run tools/licenses.go
 //
-// mygo build ships the folder beside Candle.exe and in Candle.app's
+// mygo build ships the folder beside Flow.exe and in Flow.app's
 // Resources (the resources of work/mygo.json).
 package main
 
@@ -57,8 +57,8 @@ func main() {
 
 	check(os.RemoveAll("licenses"))
 	var list strings.Builder
-	list.WriteString("Candle 里编进程序的第三方代码按各自的许可证分发，原文都在这个文件夹里。\n")
-	list.WriteString("Candle 自己的许可证（MIT）是上一层的 LICENSE。\n")
+	list.WriteString("Flow 里编进程序的第三方代码按各自的许可证分发，原文都在这个文件夹里。\n")
+	list.WriteString("Flow 自己的许可证（MIT）是上一层的 LICENSE。\n")
 	list.WriteString("这份清单和许可证由 tools/licenses.go 生成。\n\n")
 
 	goroot := strings.TrimSpace(goCmd(nil, "env", "GOROOT"))

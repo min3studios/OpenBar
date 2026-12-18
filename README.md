@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="work/assets/icon.png" width="128" height="128" alt="OpenBar app icon">
+<img src="work/assets/icon.png" width="128" height="128" alt="Flow app icon">
 
-# OpenBar
+# Flow
 
 **Free, open-source, native desktop charting app for Windows &amp; macOS, built in Go + MyGo**
 
@@ -15,17 +15,17 @@
 [![License MIT](https://img.shields.io/badge/license-MIT-15624a?style=flat-square)](LICENSE)
 [![Listed on Awesome MyGo](https://awesomemygo.dev/badge.svg)](https://awesomemygo.dev/apps/candle)
 
-<img src="docs/screenshots/en/hero.webp" width="900" alt="OpenBar v0.10.0 light and dark desktop interface showing BTC/USDT candlesticks, MA, Volume, MACD, alerts, bar replay, and watchlist">
+<img src="docs/screenshots/en/hero.webp" width="900" alt="Flow v0.10.0 light and dark desktop interface showing BTC/USDT candlesticks, MA, Volume, MACD, alerts, bar replay, and watchlist">
 
 </div>
 
-> **OpenBar** (formerly Candle through v0.6.1) is a free, open-source native desktop charting app for Windows 10/11 and macOS 12+ (Apple Silicon). Compiled directly in Go + MyGo with no Electron or WebView shell, no login wall, no subscription, and no exchange API key requirement for public charting, OpenBar ships 8 chart types (including Heikin Ashi, Renko, and Baseline), 38 built-in indicators and strategies (including VPVR, SMC, Candlestick Patterns, RSI Divergence, and Linear Regression Channel), Pine Script v5/v6 indicators and `strategy()` backtesting, 17 drawing tools (including Anchored VWAP and risk/reward sizing), multi-symbol percentage compare, all 41 multi-chart layouts, background desktop price alerts, Bar Replay with paper trading, a watchlist technical screener, live crypto L2 order book depth, chart notes, CSV export, and an opt-in loopback HTTP API for local AI agents inside a single lightweight binary (5.5 MB macOS DMG / 7.2 MB Windows ZIP).
+> **Flow** (formerly OpenBar, and Candle through v0.6.1) is a free, open-source native desktop charting app for Windows 10/11 and macOS 12+ (Apple Silicon). Compiled directly in Go + MyGo with no Electron or WebView shell, no login wall, no subscription, and no exchange API key requirement for public charting, Flow ships 8 chart types (including Heikin Ashi, Renko, and Baseline), 38 built-in indicators and strategies (including VPVR, SMC, Candlestick Patterns, RSI Divergence, and Linear Regression Channel), Pine Script v5/v6 indicators and `strategy()` backtesting, 17 drawing tools (including Anchored VWAP and risk/reward sizing), multi-symbol percentage compare, all 41 multi-chart layouts, background desktop price alerts, Bar Replay with paper trading, a watchlist technical screener, live crypto L2 order book depth, chart notes, CSV export, and an opt-in loopback HTTP API for local AI agents inside a single lightweight binary (5.5 MB macOS DMG / 7.2 MB Windows ZIP).
 
-> Pine Script is a trademark of TradingView, Inc. OpenBar is an independent project and is not affiliated with or endorsed by TradingView.
+> Pine Script is a trademark of TradingView, Inc. Flow is an independent project and is not affiliated with or endorsed by TradingView.
 
 ## Contents
 
-- [Why OpenBar](#why-openbar)
+- [Why Flow](#why-flow)
 - [Supported Markets & Data Feeds](#supported-markets--data-feeds)
 - [Core Capabilities](#core-capabilities)
 - [Screenshots](#screenshots)
@@ -39,9 +39,9 @@
 
 ---
 
-## Why OpenBar
+## Why Flow
 
-**OpenBar** is a native desktop charting app: no Electron or WebView shell, no account or subscription, and Pine Script compatibility built in.
+**Flow** is a native desktop charting app: no Electron or WebView shell, no account or subscription, and Pine Script compatibility built in.
 
 - **No paywalls on core charting**: All 41 multi-chart layouts (2 to 8 panes), 8 chart types (Candles, Hollow candles, Heikin Ashi, Renko, Bars, Line, Area, Baseline), unlimited simultaneous indicators (38 built-ins including VPVR and strategies), all 12 timeframes (`1m` to `1M`) plus custom intervals (`6m`, `90m`, `2D`…), multi-symbol normalized compare, full-history Bar Replay with paper trading, Pine `strategy()` backtesting, technical screener, live L2 order book, and background desktop price alerts are MIT-licensed and free.
 - **Native desktop speed**: Compiled in Go + MyGo with no Chromium or WebView runtime. In headless benchmarks across 3,000 bars with 28 built-in indicators enabled simultaneously, full recomputation takes ~9 ms and each live tick updates incrementally in ~5 µs.
@@ -52,7 +52,7 @@
 
 ## Supported Markets & Data Feeds
 
-OpenBar combines **the asset classes below** in one instant symbol search (<kbd>⌘K</kbd> or start typing anywhere on the chart) and one customizable watchlist:
+Flow combines **the asset classes below** in one instant symbol search (<kbd>⌘K</kbd> or start typing anywhere on the chart) and one customizable watchlist:
 
 | Market | Example symbols | Public data source | Latency & behavior |
 |---|---|---|---|
@@ -63,12 +63,12 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 <details>
 <summary>Expand data source notes, proxy handling, and local storage paths</summary>
 
-- **System proxy support**: OpenBar automatically picks up OS system proxy settings (Windows Network Proxy / macOS System Settings › Proxy) and `HTTPS_PROXY` / `HTTP_PROXY` environment variables without restarting.
+- **System proxy support**: Flow automatically picks up OS system proxy settings (Windows Network Proxy / macOS System Settings › Proxy) and `HTTPS_PROXY` / `HTTP_PROXY` environment variables without restarting.
 - **Icons**: crypto icons cache locally from Binance public assets; stock perpetuals show their ticker's first letter.
-- **China futures**: OpenBar logs in to Shinnytech's market data with your free [Shinnytech account](https://www.shinnytech.com/register-intro/) (Settings › Data source), as their TqSdk does. `SHFE:au` follows the main contract as it rolls over (`KQ.m@SHFE.au`); `SHFE:au2606` is that month. The account is kept in `settings.json` as typed.
+- **China futures**: Flow logs in to Shinnytech's market data with your free [Shinnytech account](https://www.shinnytech.com/register-intro/) (Settings › Data source), as their TqSdk does. `SHFE:au` follows the main contract as it rolls over (`KQ.m@SHFE.au`); `SHFE:au2606` is that month. The account is kept in `settings.json` as typed.
 - **Local storage paths**:
-  - Settings, watchlists, drawings, alerts, layouts: Windows `%APPDATA%\OpenBar\settings.json`, macOS `~/Library/Application Support/OpenBar/settings.json`.
-  - Icon & symbol cache: Windows `%LOCALAPPDATA%\OpenBar`, macOS `~/Library/Caches/OpenBar`.
+  - Settings, watchlists, drawings, alerts, layouts: Windows `%APPDATA%\Flow\settings.json`, macOS `~/Library/Application Support/Flow/settings.json`.
+  - Icon & symbol cache: Windows `%LOCALAPPDATA%\Flow`, macOS `~/Library/Caches/Flow`.
 
 </details>
 
@@ -106,6 +106,7 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 - **Interactive Bar Replay & paper trading**: Click **Replay** on the top bar to preview a cutoff bar with washed-out future candles, then click to slice history. The floating Replay Control Bar supports re-cutting, stepping back, stepping forward (<kbd>Shift+→</kbd>), `0.5x`–`10x` playback, and simulated Buy, Sell, and Close orders with on-chart entry/position lines, fill markers, an equity curve, and a trade performance report. Live incoming candles buffer silently into the full history without mutating the replay view or triggering false alerts.
 - **Per-symbol chart notes** (<kbd>Alt+N</kbd> or Tools menu): Save timestamped trade notes per symbol stamped with the active price and interval.
 - **Opt-in local AI/Agent HTTP JSON API**: Disabled by default. Enable it in **Settings › Data source** to listen strictly on `127.0.0.1` loopback (default port `19836`; rejects cross-origin `Origin` headers and non-loopback `Host` headers). Local scripts and AI agents can query `GET /api/state`, `GET /api/bars`, `GET /api/export.csv`, `GET /api/snapshot.png`, or drive the chart via `POST /api/chart`, `POST /api/alert`, `POST /api/drawing`, and `GET`/`POST /api/notes`.
+  - MCP: the same port serves `/mcp`. The server now names itself `flow` (it was `openbar`); an MCP client keeps the name it was added under, so an existing `openbar` entry keeps working, and a new one is `claude mcp add --transport http flow http://127.0.0.1:19836/mcp`.
 
 ---
 
@@ -113,12 +114,12 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/en/indicators-dark.webp" alt="OpenBar dark mode: Bollinger Bands, RSI, and KDJ multi-pane indicators"></td>
-    <td width="50%"><img src="docs/screenshots/en/drawings-light.webp" alt="OpenBar light mode: trend ray, support line, and long risk/reward position sizing"></td>
+    <td width="50%"><img src="docs/screenshots/en/indicators-dark.webp" alt="Flow dark mode: Bollinger Bands, RSI, and KDJ multi-pane indicators"></td>
+    <td width="50%"><img src="docs/screenshots/en/drawings-light.webp" alt="Flow light mode: trend ray, support line, and long risk/reward position sizing"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/en/settings-light.webp" alt="OpenBar Scales and chart settings dialog"></td>
-    <td width="50%"><img src="docs/screenshots/en/indicators-list-dark.webp" alt="OpenBar Indicators search, Pine Script import, and templates"></td>
+    <td width="50%"><img src="docs/screenshots/en/settings-light.webp" alt="Flow Scales and chart settings dialog"></td>
+    <td width="50%"><img src="docs/screenshots/en/indicators-list-dark.webp" alt="Flow Indicators search, Pine Script import, and templates"></td>
   </tr>
 </table>
 
@@ -128,8 +129,8 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 
 Download `v0.20.0` from [GitHub Releases](https://github.com/margbug01/OpenBar/releases/latest):
 
-- **macOS 12+ (Apple Silicon)**: Download `OpenBar-v0.20.0-macos-arm64.dmg` and drag `OpenBar.app` into **Applications** before opening.
-- **Windows 10 / 11 (x64)**: Download `OpenBar-v0.20.0-windows-x64.zip`, extract to a user-writable folder (avoid `Program Files` so in-app updates can replace the binary), and launch `OpenBar.exe`.
+- **macOS 12+ (Apple Silicon)**: Download `Flow-v0.20.0-macos-arm64.dmg` and drag `Flow.app` into **Applications** before opening.
+- **Windows 10 / 11 (x64)**: Download `Flow-v0.20.0-windows-x64.zip`, extract to a user-writable folder (avoid `Program Files` so in-app updates can replace the binary), and launch `Flow.exe`.
 - **Language & self-updates**: Follows OS locale automatically (English or Simplified Chinese; switchable under **Settings › Canvas › Language**). Checks GitHub on startup and every 12 hours, applying Ed25519-verified binary delta patches via **Settings › About**.
 
 ### Build from Source
@@ -138,11 +139,11 @@ Requires [Go](https://go.dev/dl/) (Go downloads toolchain 1.27.3 automatically i
 
 ```sh
 git clone https://github.com/margbug01/OpenBar
-cd OpenBar/work
+cd Flow/work
 go test ./...
 
 # Windows (x64)
-go build -trimpath -ldflags="-H windowsgui -s -w" -o ../outputs/OpenBar.exe .
+go build -trimpath -ldflags="-H windowsgui -s -w" -o ../outputs/Flow.exe .
 
 # macOS (Apple Silicon)
 go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg
@@ -203,7 +204,7 @@ The remaining 30 built-ins (27 indicators and 3 strategies) are written in Pine 
 
 ### Custom Pine Script Folder & Scope
 
-Place `.pine` files in `%APPDATA%\OpenBar\indicators` (Windows) or `~/Library/Application Support/OpenBar/indicators` (macOS). OpenBar watches the directory every 1.5s, writes parse/runtime diagnostics into `_status.json`, and ships an agent-friendly `README.md` inside the folder.
+Place `.pine` files in `%APPDATA%\Flow\indicators` (Windows) or `~/Library/Application Support/Flow/indicators` (macOS). Flow watches the directory every 1.5s, writes parse/runtime diagnostics into `_status.json`, and ships an agent-friendly `README.md` inside the folder.
 
 - **Supported**: `indicator`/`study`, `strategy()` (`strategy.entry`, `strategy.close`, `strategy.close_all`, `strategy.exit`, `strategy.cancel`, `strategy.cancel_all`, sizing/commission/slippage/pyramiding with per-entry-ID lots, `strategy.*` metrics), `input.*`, `var`, `:=`, `if`/`for`/`while`/`switch`, user functions, user-defined types (`type`) and methods (`method`), `x[n]`, `ta.*`, `math.*`, `color.*`, `plot`, `hline`, `fill`, `bgcolor`, `plotshape`, `plotchar`, `plotarrow`, `array.*`, `label`, `line`, `box` (`new`, `delete`, `copy`, `get_*`, `set_*`, styles, extend, arrows, `max_*_count`), `linefill`, `chart.point`, and `request.security` on the chart's own symbol at longer intervals (lookahead, gaps and tuples included).
 - **Not yet supported**: `request.security` on other symbols or shorter intervals, `map`/`matrix`, string arrays, `enum`; `table` and `polyline` are skipped with a notice.
@@ -212,7 +213,7 @@ Place `.pine` files in `%APPDATA%\OpenBar\indicators` (Windows) or `~/Library/Ap
 
 ## Known Limitations
 
-- **Trading scope**: OpenBar is an analysis tool today. It places no real orders: Bar Replay paper trading and Pine backtests are local simulations. An exchange integration of our own is planned for a later release and is not documented here until it ships.
+- **Trading scope**: Flow is an analysis tool today. It places no real orders: Bar Replay paper trading and Pine backtests are local simulations. An exchange integration of our own is planned for a later release and is not documented here until it ships.
 - **Feed caps**: China futures need a free Shinnytech account.
 - **Platform coverage**: Prebuilt macOS releases target Apple Silicon (arm64) only; Intel Macs are not packaged.
 
@@ -223,21 +224,21 @@ Place `.pine` files in `%APPDATA%\OpenBar\indicators` (Windows) or `~/Library/Ap
 <details>
 <summary><b>Why do macOS Gatekeeper or Windows SmartScreen warn on first run?</b></summary>
 
-OpenBar is an MIT-licensed personal project without commercial code-signing certificates. On macOS, drag `OpenBar.app` into **Applications**, open **System Settings › Privacy & Security**, and click **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/OpenBar.app`). On Windows, click **More info** then **Run anyway**.
+Flow is an MIT-licensed personal project without commercial code-signing certificates. On macOS, drag `Flow.app` into **Applications**, open **System Settings › Privacy & Security**, and click **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/Flow.app`). On Windows, click **More info** then **Run anyway**.
 
 </details>
 
 <details>
 <summary><b>Why aren't candles loading behind a restricted network?</b></summary>
 
-Verify your browser can reach `https://data-api.binance.vision/api/v3/ping`. If blocked, enable your proxy's **System Proxy** and retry; OpenBar reloads OS proxy settings automatically (PAC scripts are not supported; SOCKS proxy is macOS-only).
+Verify your browser can reach `https://data-api.binance.vision/api/v3/ping`. If blocked, enable your proxy's **System Proxy** and retry; Flow reloads OS proxy settings automatically (PAC scripts are not supported; SOCKS proxy is macOS-only).
 
 </details>
 
 <details>
 <summary><b>"Too many requests" or "Too many visits" when switching symbols: will the exchange ban my IP?</b></summary>
 
-Switching a symbol sends 2–3 REST requests (symbol info, candles, and funding for a perpetual) and one WebSocket, far under the exchanges' limits (Binance 6000 weight a minute per IP, Bybit 600 requests per 5 seconds per IP). Once an exchange says too many (HTTP 429/418, Bybit's 10006, 10018 or 403 access too frequent), OpenBar stops asking that exchange for as long as it asks, a minute at least and ten after Bybit's 403, and says so on the chart, so retries never turn a throttle into a ban. Bybit's Too many visits can also come from Bybit being busy as a whole rather than from this computer; it clears by itself.
+Switching a symbol sends 2–3 REST requests (symbol info, candles, and funding for a perpetual) and one WebSocket, far under the exchanges' limits (Binance 6000 weight a minute per IP, Bybit 600 requests per 5 seconds per IP). Once an exchange says too many (HTTP 429/418, Bybit's 10006, 10018 or 403 access too frequent), Flow stops asking that exchange for as long as it asks, a minute at least and ten after Bybit's 403, and says so on the chart, so retries never turn a throttle into a ban. Bybit's Too many visits can also come from Bybit being busy as a whole rather than from this computer; it clears by itself.
 
 </details>
 
@@ -271,7 +272,7 @@ From the longest bar size the exchange has that divides them: Binance's 6 minute
   cd work && CANDLE_README=/tmp/shots-zh go test -run TestReadmeShots .
   cd .. && uv run --with pillow python tools/shots.py /tmp/shots-zh docs/screenshots
   ```
-- **Signed multi-platform release**: Full step-by-step instructions for `go-winres`, `Candle.exe` shim, `mygo build` with Ed25519 updater key, and draft GitHub Release publishing are maintained in [README.zh-CN.md](README.zh-CN.md#构建开发与发版).
+- **Signed multi-platform release**: Full step-by-step instructions for `go-winres`, `OpenBar.exe` / `Candle.exe` shims, `mygo build` with Ed25519 updater key, and draft GitHub Release publishing are maintained in [README.zh-CN.md](README.zh-CN.md#构建开发与发版).
 - **Website maintenance**: GitHub Pages publishes directly from `docs/` on `main` (zero build step). Keep [docs/index.html](docs/index.html) (English default), [docs/zh.html](docs/zh.html) (Chinese), [docs/llms.txt](docs/llms.txt), and [docs/sitemap.xml](docs/sitemap.xml) in sync.
 
 ---
@@ -280,6 +281,6 @@ From the longest bar size the exchange has that divides them: Binance's 6 minute
 
 Built with [MyGo](https://github.com/egoist/mygo) and [coder/websocket](https://github.com/coder/websocket), using public market endpoints from Binance, Bybit, MEXC and the other sources listed in [DATA_SOURCES.md](DATA_SOURCES.md). Released under the [MIT License](LICENSE); third-party license notices are bundled in [`licenses/`](licenses/).
 
-Pine Script is a trademark of TradingView, Inc. OpenBar is an independent project and is not affiliated with or endorsed by TradingView. OpenBar also has no affiliation with Binance, OKX, Bitget, Bybit, or MEXC.
+Pine Script is a trademark of TradingView, Inc. Flow is an independent project and is not affiliated with or endorsed by TradingView. Flow also has no affiliation with Binance, OKX, Bitget, Bybit, or MEXC.
 
-**More MyGo apps by the same author**: [Mami](https://github.com/margbug01/mami) · [MySpotify](https://github.com/margbug01/MySpotify) · [MyShoes](https://github.com/margbug01/ShoesGUI) · [OpenBar](https://github.com/margbug01/OpenBar)
+**More MyGo apps by the same author**: [Mami](https://github.com/margbug01/mami) · [MySpotify](https://github.com/margbug01/MySpotify) · [MyShoes](https://github.com/margbug01/ShoesGUI) · [Flow](https://github.com/margbug01/OpenBar)

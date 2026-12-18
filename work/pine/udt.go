@@ -58,7 +58,7 @@ func (c *compiler) typeRef(typ string, t token) (r ref, str bool, err error) {
 	if elem, ok := strings.CutPrefix(typ, "array<"); ok {
 		elem = strings.TrimSuffix(elem, ">")
 		if elem == "string" {
-			return ref{}, false, errAt(t, "OpenBar 还不支持文字的数组")
+			return ref{}, false, errAt(t, "Flow 还不支持文字的数组")
 		}
 		if _, _, err := c.typeRef(elem, t); err != nil {
 			return ref{}, false, err
@@ -161,7 +161,7 @@ func (c *compiler) field(recv cx, name string, t token) (cx, error) {
 	if recv.k != kFloat || recv.arr || u == nil {
 		get := pointFields[name]
 		if get == nil || recv.k != kFloat || recv.arr || recv.obj != "" && recv.obj != objPoint {
-			return naX, nil // a field of a table, or of what OpenBar skips
+			return naX, nil // a field of a table, or of what Flow skips
 		}
 		id := recv.f
 		return numX(func(m *Machine) float64 {
@@ -210,7 +210,7 @@ func (c *compiler) assignField(st *assignS, head, path string, sc *scope) (func(
 	}
 	u := c.types[recv.obj]
 	if u == nil || recv.k != kFloat || recv.arr {
-		return nil, errAt(st.t, "OpenBar 只能给自定义类型（type）的字段赋值")
+		return nil, errAt(st.t, "Flow 只能给自定义类型（type）的字段赋值")
 	}
 	f := u.field(name)
 	if f == nil {
@@ -290,7 +290,7 @@ func (c *compiler) udtCall(u *udt, name string, recv *cx, x *callX, sc *scope) (
 			return m.addInst(o)
 		}), nil
 	}
-	return cx{}, errAt(x.t, "OpenBar 不认识函数 %s", u.name+"."+name)
+	return cx{}, errAt(x.t, "Flow 不认识函数 %s", u.name+"."+name)
 }
 
 func (c *compiler) udtNew(u *udt, x *callX, sc *scope) (cx, error) {

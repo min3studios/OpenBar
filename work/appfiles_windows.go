@@ -12,7 +12,8 @@ import (
 // executable: LICENSE, licenses, Candle.exe (the shim for 0.6.1's users) and
 // .mygo-files, the list of them. An update installs every entry of the
 // Windows build into the folder of the executable, and those who keep a lone
-// OpenBar.exe on the desktop got them all there, again after each update.
+// Flow.exe on the desktop got them all there, again after each update. The
+// OpenBar.exe shim stays in view: it is what their shortcuts start.
 // Hidden, they still ship and the updater still replaces and removes them.
 func hideAppFiles() {
 	exe, err := os.Executable()

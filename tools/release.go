@@ -1,6 +1,6 @@
 //go:build ignore
 
-// Command release automates OpenBar's version bump, parallel cross-platform
+// Command release automates Flow's version bump, parallel cross-platform
 // build, packaging, and concurrent GitHub Release upload.
 //
 // Install once for instant startup:
@@ -96,7 +96,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Print(`OpenBar fast release tool
+	fmt.Print(`Flow fast release tool
 
 Commands:
   setup       Pre-install mygo, go-winres, and openbar-release into GOBIN
@@ -358,16 +358,16 @@ func regenWinRes(ver string) error {
 		defer wg.Done()
 		errs[0] = runWinRes("work", []string{
 			"simply", "--arch", "amd64", "--icon", "assets/icon.png", "--manifest", "gui",
-			"--product-name", "OpenBar", "--file-description", "OpenBar K 线图",
-			"--product-version", ver, "--file-version", ver, "--original-filename", "OpenBar.exe",
+			"--product-name", "Flow", "--file-description", "Flow K 线图",
+			"--product-version", ver, "--file-version", ver, "--original-filename", "Flow.exe",
 		})
 	}()
 	go func() {
 		defer wg.Done()
 		errs[1] = runWinRes("work/cmd/candleshim", []string{
 			"simply", "--arch", "amd64", "--icon", "../../assets/icon.png", "--manifest", "gui",
-			"--product-name", "OpenBar", "--file-description", "OpenBar（原 Candle）",
-			"--product-version", ver, "--file-version", ver, "--original-filename", "Candle.exe",
+			"--product-name", "Flow", "--file-description", "Flow（原 OpenBar、Candle）",
+			"--product-version", ver, "--file-version", ver, "--original-filename", "OpenBar.exe",
 		})
 	}()
 	wg.Wait()
@@ -437,7 +437,9 @@ func cmdBuild(args []string) error {
 		}
 	}
 
-	// Build candleshim if windows/amd64 is requested.
+	// Build candleshim if windows/amd64 is requested. It ships as the names
+	// the earlier versions start again after an update: OpenBar.exe, and
+	// Candle.exe for those from before 0.6.1.
 	if slices.Contains(targets, "windows/amd64") {
 		ts := time.Now()
 		if err := os.MkdirAll("work/resources/windows-amd64", 0o755); err != nil {
@@ -445,8 +447,11 @@ func cmdBuild(args []string) error {
 		}
 		if err := runCmd("work", []string{"GOOS=windows", "GOARCH=amd64"},
 			"go", "build", "-trimpath", "-ldflags", "-s -w -H=windowsgui",
-			"-o", "resources/windows-amd64/Candle.exe", "./cmd/candleshim"); err != nil {
+			"-o", "resources/windows-amd64/OpenBar.exe", "./cmd/candleshim"); err != nil {
 			return fmt.Errorf("build candleshim: %w", err)
+		}
+		if err := copyFile("work/resources/windows-amd64/OpenBar.exe", "work/resources/windows-amd64/Candle.exe"); err != nil {
+			return fmt.Errorf("copy candleshim: %w", err)
 		}
 		fmt.Printf("  built candleshim in %s\n", time.Since(ts).Round(time.Millisecond))
 	}
@@ -556,7 +561,7 @@ func stageDarwin(srcDir, stageDir, ver string) error {
 		src := filepath.Join(srcDir, name)
 		switch {
 		case strings.HasSuffix(name, ".dmg"):
-			dst := filepath.Join(stageDir, fmt.Sprintf("OpenBar-v%s-macos-arm64.dmg", ver))
+			dst := filepath.Join(stageDir, fmt.Sprintf("Flow-v%s-macos-arm64.dmg", ver))
 			if err := copyFile(src, dst); err != nil {
 				return err
 			}
@@ -583,7 +588,7 @@ func stageWindows(srcDir, stageDir, ver string) error {
 		name := e.Name()
 		src := filepath.Join(srcDir, name)
 		switch {
-		case name == "OpenBar.exe",
+		case name == "Flow.exe",
 			strings.HasSuffix(name, ".tar.gz"),
 			strings.HasSuffix(name, ".delta"),
 			strings.HasPrefix(name, "update-") && strings.HasSuffix(name, ".json"):
@@ -592,12 +597,12 @@ func stageWindows(srcDir, stageDir, ver string) error {
 			}
 		}
 	}
-	zipPath := filepath.Join(stageDir, fmt.Sprintf("OpenBar-v%s-windows-x64.zip", ver))
+	zipPath := filepath.Join(stageDir, fmt.Sprintf("Flow-v%s-windows-x64.zip", ver))
 	return buildWindowsZip(srcDir, zipPath)
 }
 
-// buildWindowsZip puts OpenBar.exe, LICENSE, and licenses/ under OpenBar/
-// without Candle.exe or .mygo-files.
+// buildWindowsZip puts Flow.exe, LICENSE, and licenses/ under Flow/ without
+// the OpenBar.exe and Candle.exe shims or .mygo-files.
 func buildWindowsZip(srcDir, zipPath string) error {
 	f, err := os.Create(zipPath)
 	if err != nil {
@@ -632,8 +637,8 @@ func buildWindowsZip(srcDir, zipPath string) error {
 		return err
 	}
 
-	for _, top := range []string{"OpenBar.exe", "LICENSE"} {
-		if err := addFile(filepath.Join(srcDir, top), filepath.Join("OpenBar", top)); err != nil {
+	for _, top := range []string{"Flow.exe", "LICENSE"} {
+		if err := addFile(filepath.Join(srcDir, top), filepath.Join("Flow", top)); err != nil {
 			zw.Close()
 			f.Close()
 			return err
@@ -648,7 +653,7 @@ func buildWindowsZip(srcDir, zipPath string) error {
 		if err != nil {
 			return err
 		}
-		return addFile(p, filepath.Join("OpenBar", rel))
+		return addFile(p, filepath.Join("Flow", rel))
 	}); err != nil {
 		zw.Close()
 		f.Close()

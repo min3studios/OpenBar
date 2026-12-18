@@ -101,9 +101,9 @@ jobs:
           ls -la outputs/release
           test -f outputs/release/update-darwin-arm64.json
           test -f outputs/release/update-windows-amd64.json
-          ls outputs/release/OpenBar-v*-macos-arm64.dmg
-          ls outputs/release/OpenBar-v*-windows-x64.zip
-          test -f outputs/release/OpenBar.exe
+          ls outputs/release/Flow-v*-macos-arm64.dmg
+          ls outputs/release/Flow-v*-windows-x64.zip
+          test -f outputs/release/Flow.exe
 
       - name: Upload concurrently and publish
         env:

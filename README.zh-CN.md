@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="work/assets/icon.png" width="128" height="128" alt="OpenBar 应用图标">
+<img src="work/assets/icon.png" width="128" height="128" alt="Flow 应用图标">
 
-# OpenBar
+# Flow
 
 **免费开源的原生桌面看图软件（Windows / macOS），Go + MyGo 编写**
 
@@ -15,17 +15,17 @@
 [![License MIT](https://img.shields.io/badge/license-MIT-15624a?style=flat-square)](LICENSE)
 [![Listed on Awesome MyGo](https://awesomemygo.dev/badge.svg)](https://awesomemygo.dev/apps/candle)
 
-<img src="docs/screenshots/hero.webp" width="900" alt="OpenBar v0.10.0 浅色与深色界面：BTC/USDT K 线主图、MA、成交量与 MACD 副图、价格警报、K 线回放与右侧自选栏">
+<img src="docs/screenshots/hero.webp" width="900" alt="Flow v0.10.0 浅色与深色界面：BTC/USDT K 线主图、MA、成交量与 MACD 副图、价格警报、K 线回放与右侧自选栏">
 
 </div>
 
-> **OpenBar**（0.6.1 及以前曾叫 Candle）是面向 Windows 10/11 与 macOS 12+（Apple 芯片）的开源原生桌面看图软件，采用 Go + MyGo 直接编译。无需 Electron / WebView 网页壳、免登录账号、免付费订阅，公开行情免交易所 API Key，在单个轻量安装包（macOS DMG 5.5 MB / Windows ZIP 7.2 MB）里提供 8 种图表类型（含平均 K 线、砖形图与基线图）、38 个内置指标与策略（含 VPVR、SMC、K 线形态、RSI 背离与线性回归通道）、Pine Script v5/v6 指标与 `strategy()` 策略回测、17 种画线工具（含锚定 VWAP 与盈亏比）、多品种百分比对比叠加、41 种多图布局、后台桌面价格警报、支持模拟下单的 K 线回放、自选技术扫描器、加密货币实时 L2 盘口深度、交易笔记、一键导出 CSV 与按需开启的本机 AI/Agent HTTP 接口。
+> **Flow**（曾叫 OpenBar，0.6.1 及以前叫 Candle）是面向 Windows 10/11 与 macOS 12+（Apple 芯片）的开源原生桌面看图软件，采用 Go + MyGo 直接编译。无需 Electron / WebView 网页壳、免登录账号、免付费订阅，公开行情免交易所 API Key，在单个轻量安装包（macOS DMG 5.5 MB / Windows ZIP 7.2 MB）里提供 8 种图表类型（含平均 K 线、砖形图与基线图）、38 个内置指标与策略（含 VPVR、SMC、K 线形态、RSI 背离与线性回归通道）、Pine Script v5/v6 指标与 `strategy()` 策略回测、17 种画线工具（含锚定 VWAP 与盈亏比）、多品种百分比对比叠加、41 种多图布局、后台桌面价格警报、支持模拟下单的 K 线回放、自选技术扫描器、加密货币实时 L2 盘口深度、交易笔记、一键导出 CSV 与按需开启的本机 AI/Agent HTTP 接口。
 
-> Pine Script 是 TradingView, Inc. 的商标。OpenBar 是独立项目，与 TradingView 无隶属关系，也未获其认可或背书。
+> Pine Script 是 TradingView, Inc. 的商标。Flow 是独立项目，与 TradingView 无隶属关系，也未获其认可或背书。
 
 ## 目录
 
-- [为什么选择 OpenBar](#为什么选择-openbar)
+- [为什么选择 Flow](#为什么选择-flow)
 - [支持哪些市场与数据源](#支持哪些市场与数据源)
 - [核心看盘能力](#核心看盘能力)
 - [界面截图](#界面截图)
@@ -39,9 +39,9 @@
 
 ---
 
-## 为什么选择 OpenBar
+## 为什么选择 Flow
 
-**OpenBar** 是原生桌面看图软件：无 Electron / WebView 网页壳，免账号、免订阅，并内置 Pine Script 兼容：
+**Flow** 是原生桌面看图软件：无 Electron / WebView 网页壳，免账号、免订阅，并内置 Pine Script 兼容：
 
 - **核心看图能力零付费墙**：41 种多图布局（2–8 图）、8 种图表类型（K 线、空心 K 线、平均 K 线、砖形图、美国线、折线、面积、基线）、无限同屏指标（38 个内置指标与策略，含 VPVR）、12 个完整周期（`1m` 到 `1M`）外加任意自定义周期（`6m`、`90m`、`2D`…）、多品种百分比对比叠加、带模拟下单的 K 线回放、Pine `strategy()` 回测、技术扫描器、实时 L2 盘口深度与后台桌面价格警报全部按 MIT 协议开源免费。
 - **真正原生编译的速度**：Go + MyGo 直接渲染，无浏览器内存占用。离屏基准测试中，3000 根 K 线同时开启 28 个内置指标，全量计算约 9 毫秒，实时行情推送增量重算约 5 微秒。
@@ -52,7 +52,7 @@
 
 ## 支持哪些市场与数据源
 
-OpenBar 在同一个全局搜索框（<kbd>⌘K</kbd> 或直接打字）和自选栏中整合了多类市场，支持代码、英文名、汉字与拼音首字母即时搜索：
+Flow 在同一个全局搜索框（<kbd>⌘K</kbd> 或直接打字）和自选栏中整合了多类市场，支持代码、英文名、汉字与拼音首字母即时搜索：
 
 | 市场分类 | 代码写法示例 | 公开数据源 | 延迟与特性说明 |
 |---|---|---|---|
@@ -64,12 +64,12 @@ OpenBar 在同一个全局搜索框（<kbd>⌘K</kbd> 或直接打字）和自�
 <summary>展开查看各数据源细节、代理规则与缓存目录</summary>
 
 - **Binance 现货**：`data-api.binance.vision` 与 `data-stream.binance.vision`，无需 API Key，币种图标来自 `www.binance.com` / `bin.bnbstatic.com` 并本地缓存。
-- **币安永续、Bybit、MEXC**：在中国大陆访问需开启系统代理（Windows「设置 › 网络和 Internet › 代理」、macOS「系统设置 › 网络 › 代理」或 `HTTPS_PROXY` / `HTTP_PROXY` 环境变量）。OpenBar 会自动重读系统代理，无需重启。
+- **币安永续、Bybit、MEXC**：在中国大陆访问需开启系统代理（Windows「设置 › 网络和 Internet › 代理」、macOS「系统设置 › 网络 › 代理」或 `HTTPS_PROXY` / `HTTP_PROXY` 环境变量）。Flow 会自动重读系统代理，无需重启。
 - **图标**：币种图标来自 Binance 公开资源并本地缓存；股票永续合约显示代码首字母。
-- **国内期货**：OpenBar 像天勤 TqSdk 一样，用你自己的免费[快期账号](https://www.shinnytech.com/register-intro/)登录信易科技的行情（「设置 › 数据源」）。`SHFE:au` 跟着主力合约换月（`KQ.m@SHFE.au`），`SHFE:au2606` 是具体合约；郑商所合约写 `SR605` 或 `SR2605` 都行。账号和密码原样存在 `settings.json` 里。
+- **国内期货**：Flow 像天勤 TqSdk 一样，用你自己的免费[快期账号](https://www.shinnytech.com/register-intro/)登录信易科技的行情（「设置 › 数据源」）。`SHFE:au` 跟着主力合约换月（`KQ.m@SHFE.au`），`SHFE:au2606` 是具体合约；郑商所合约写 `SR605` 或 `SR2605` 都行。账号和密码原样存在 `settings.json` 里。
 - **配置与缓存位置**：
-  - 设置、自选、画线、警报与布局：Windows `%APPDATA%\OpenBar\settings.json`，macOS `~/Library/Application Support/OpenBar/settings.json`。
-  - 图标与清单缓存：Windows `%LOCALAPPDATA%\OpenBar`，macOS `~/Library/Caches/OpenBar`。
+  - 设置、自选、画线、警报与布局：Windows `%APPDATA%\Flow\settings.json`，macOS `~/Library/Application Support/Flow/settings.json`。
+  - 图标与清单缓存：Windows `%LOCALAPPDATA%\Flow`，macOS `~/Library/Caches/Flow`。
 
 </details>
 
@@ -107,6 +107,7 @@ OpenBar 在同一个全局搜索框（<kbd>⌘K</kbd> 或直接打字）和自�
 - **交互式 K 线回放与模拟下单**：点击顶栏「回放」进入蓝线选点预览（未来 K 线半透明淡化），点击任意历史 K 线切入复盘。底部浮动控制条支持「切到此处」、退一步、播放/暂停、步进（<kbd>Shift+→</kbd>）、`0.5x`–`10x` 倍速，以及买入/卖出/平仓模拟下单，图上同步绘制持仓线与成交标记，并可查看权益曲线与成交明细报告。回放期间实时到达的新 K 线静默并入隐藏全量历史且不误触发警报。
 - **按品种保存的交易笔记**（<kbd>Alt+N</kbd> 或「工具」菜单）：记录带时间戳、当前价格与周期的交易笔记，按品种持久保存。
 - **本机 AI/Agent HTTP JSON 接口**：默认关闭，在「设置 › 数据源」按需开启，仅监听 `127.0.0.1` 本机回环（默认端口 `19836`，拒绝带跨站 `Origin` 与非回环 `Host` 头的请求）。本地脚本或 AI 助手可调用 `GET /api/state`、`GET /api/bars`、`GET /api/export.csv`、`GET /api/snapshot.png`，以及 `POST /api/chart`、`POST /api/alert`、`POST /api/drawing` 和 `GET`/`POST /api/notes`。
+  - MCP：同一端口提供 `/mcp`。服务端现在自称 `flow`（原为 `openbar`）；MCP 客户端沿用添加时起的名字，已有的 `openbar` 条目照常可用，新添加用 `claude mcp add --transport http flow http://127.0.0.1:19836/mcp`。
 
 ---
 
@@ -114,12 +115,12 @@ OpenBar 在同一个全局搜索框（<kbd>⌘K</kbd> 或直接打字）和自�
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/indicators-dark.webp" alt="OpenBar 深色模式：BOLL、RSI 与 KDJ 多窗格指标联动"></td>
-    <td width="50%"><img src="docs/screenshots/drawings-light.webp" alt="OpenBar 浅色模式：趋势射线、支撑线与多头盈亏比仓位计算"></td>
+    <td width="50%"><img src="docs/screenshots/indicators-dark.webp" alt="Flow 深色模式：BOLL、RSI 与 KDJ 多窗格指标联动"></td>
+    <td width="50%"><img src="docs/screenshots/drawings-light.webp" alt="Flow 浅色模式：趋势射线、支撑线与多头盈亏比仓位计算"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/settings-light.webp" alt="OpenBar 图表与坐标设置弹窗"></td>
-    <td width="50%"><img src="docs/screenshots/indicators-list-dark.webp" alt="OpenBar 指标搜索、Pine Script 导入与模板管理"></td>
+    <td width="50%"><img src="docs/screenshots/settings-light.webp" alt="Flow 图表与坐标设置弹窗"></td>
+    <td width="50%"><img src="docs/screenshots/indicators-list-dark.webp" alt="Flow 指标搜索、Pine Script 导入与模板管理"></td>
   </tr>
 </table>
 
@@ -129,8 +130,8 @@ OpenBar 在同一个全局搜索框（<kbd>⌘K</kbd> 或直接打字）和自�
 
 到 [GitHub Releases](https://github.com/margbug01/OpenBar/releases/latest) 下载最新版本（`v0.20.0`）：
 
-- **macOS 12 及以上（Apple 芯片）**：下载 `OpenBar-v0.20.0-macos-arm64.dmg`，将 `OpenBar.app` 拖进「应用程序」再打开。
-- **Windows 10 / 11（x64）**：下载 `OpenBar-v0.20.0-windows-x64.zip`，解压到有写入权限的文件夹（如桌面或 `D:\OpenBar`，勿放 `Program Files` 以免影响自动更新），双击 `OpenBar.exe` 即可运行。
+- **macOS 12 及以上（Apple 芯片）**：下载 `Flow-v0.20.0-macos-arm64.dmg`，将 `Flow.app` 拖进「应用程序」再打开。
+- **Windows 10 / 11（x64）**：下载 `Flow-v0.20.0-windows-x64.zip`，解压到有写入权限的文件夹（如桌面或 `D:\Flow`，勿放 `Program Files` 以免影响自动更新），双击 `Flow.exe` 即可运行。
 - **界面语言与自动更新**：默认随系统语言自动切换简体中文或 English（「设置 › 版面 › 语言」可手动改）。软件启动及每 12 小时自动检查 GitHub 新版，支持在「设置 › 关于」一键校验签名并增量更新重启。
 
 ### 从源码编译
@@ -139,11 +140,11 @@ OpenBar 在同一个全局搜索框（<kbd>⌘K</kbd> 或直接打字）和自�
 
 ```sh
 git clone https://github.com/margbug01/OpenBar
-cd OpenBar/work
+cd Flow/work
 go test ./...
 
 # Windows (x64)
-go build -trimpath -ldflags="-H windowsgui -s -w" -o ../outputs/OpenBar.exe .
+go build -trimpath -ldflags="-H windowsgui -s -w" -o ../outputs/Flow.exe .
 
 # macOS (Apple Silicon)
 go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg
@@ -211,9 +212,9 @@ VWAP、`timeframe.change("D")` 等按交易日计算的规则：加密货币按 
 
 ### 自定义 Pine Script 指标目录与能力边界
 
-指标文件夹位于设置旁（Windows `%APPDATA%\OpenBar\indicators`，macOS `~/Library/Application Support/OpenBar/indicators`），一个 `.pine` 文件即一个独立指标或策略：
+指标文件夹位于设置旁（Windows `%APPDATA%\Flow\indicators`，macOS `~/Library/Application Support/Flow/indicators`），一个 `.pine` 文件即一个独立指标或策略：
 
-- **热加载与 AI 友好**：OpenBar 每 1.5 秒监听一次指标文件夹，新增或修改 `.pine` 自动生效并带语法检查；目录内附带 `README.md` 与 `_status.json`，方便让 Coding Agent 直接生成并校验自定义指标与策略。
+- **热加载与 AI 友好**：Flow 每 1.5 秒监听一次指标文件夹，新增或修改 `.pine` 自动生效并带语法检查；目录内附带 `README.md` 与 `_status.json`，方便让 Coding Agent 直接生成并校验自定义指标与策略。
 - **已支持语法**：`indicator` / `study`、`strategy()`（`strategy.entry`、`strategy.close`、`strategy.close_all`、`strategy.exit`、`strategy.cancel`、`strategy.cancel_all`、仓位/手续费/滑点/按加仓 ID 独立平仓及 `strategy.*` 绩效变量）、`input.*`、`var`、`:=`、`if` / `for` / `while` / `switch`、自定义函数、自定义类型（`type`）与方法（`method`）、`x[n]`、`ta.*`、`math.*`、`color.*`、`plot`、`hline`、`fill`、`bgcolor`、`plotshape`、`plotchar`、`plotarrow`、数组（`array.*`）、`label`、`line`、`box`（`new`、`delete`、`copy`、`get_*`、`set_*`、延伸、箭头、对齐、`max_*_count`）、`linefill`、`chart.point`，以及本品种更大周期的 `request.security`（支持 lookahead、gaps 和多值元组）。
 - **暂不支持**：跨品种或比图表更小周期的 `request.security`、`map` / `matrix`、字符串数组、`enum`；`table`、`polyline` 会跳过并提示。
 
@@ -232,21 +233,21 @@ VWAP、`timeframe.change("D")` 等按交易日计算的规则：加密货币按 
 <details>
 <summary><b>指标数值和国内软件或别的平台略有差异？</b></summary>
 
-EMA、RSI、MACD 均为递推计算，开头几十根受起点影响，往左多加载历史后会迅速收敛。KDJ 的差异来自起点定义：同花顺/通达信的 K、D 从 50 起算，OpenBar 沿用通行约定，从 0 起算，数根之后会收拢一致。
+EMA、RSI、MACD 均为递推计算，开头几十根受起点影响，往左多加载历史后会迅速收敛。KDJ 的差异来自起点定义：同花顺/通达信的 K、D 从 50 起算，Flow 沿用通行约定，从 0 起算，数根之后会收拢一致。
 
 </details>
 
 <details>
 <summary><b>K 线一直加载不出来怎么办？</b></summary>
 
-先确认浏览器能访问 `https://data-api.binance.vision/api/v3/ping`。若访问受限，请开启代理软件的「系统代理」后重试；OpenBar 会自动重读系统代理（Windows 每次连接都读，macOS 最多隔 3 秒），无需重启。当前不支持 PAC 脚本；SOCKS 代理仅 macOS 支持。
+先确认浏览器能访问 `https://data-api.binance.vision/api/v3/ping`。若访问受限，请开启代理软件的「系统代理」后重试；Flow 会自动重读系统代理（Windows 每次连接都读，macOS 最多隔 3 秒），无需重启。当前不支持 PAC 脚本；SOCKS 代理仅 macOS 支持。
 
 </details>
 
 <details>
 <summary><b>切换品种时报「请求太频繁 / Too many visits」，IP 会被交易所封吗？</b></summary>
 
-切一次品种，OpenBar 只发 2–3 个 REST 请求（品种信息、K 线，永续多一个资金费率）加一条 WebSocket，远低于交易所的上限（币安每个 IP 每分钟 6000 权重，Bybit 每个 IP 每 5 秒 600 次）。交易所一旦回「太频繁」（HTTP 429/418，Bybit 的 10006、10018 或 403 access too frequent），OpenBar 会按它要求的时间停止向这个交易所发请求，至少 1 分钟，Bybit 的 403 是 10 分钟，期间图上直接提示，不会越问越多把 IP 问封。Bybit 的 Too many visits 也可能来自它整体繁忙，并不是这台电脑问多了，等一会儿就好。
+切一次品种，Flow 只发 2–3 个 REST 请求（品种信息、K 线，永续多一个资金费率）加一条 WebSocket，远低于交易所的上限（币安每个 IP 每分钟 6000 权重，Bybit 每个 IP 每 5 秒 600 次）。交易所一旦回「太频繁」（HTTP 429/418，Bybit 的 10006、10018 或 403 access too frequent），Flow 会按它要求的时间停止向这个交易所发请求，至少 1 分钟，Bybit 的 403 是 10 分钟，期间图上直接提示，不会越问越多把 IP 问封。Bybit 的 Too many visits 也可能来自它整体繁忙，并不是这台电脑问多了，等一会儿就好。
 
 </details>
 
@@ -260,7 +261,7 @@ EMA、RSI、MACD 均为递推计算，开头几十根受起点影响，往左多
 <details>
 <summary><b>macOS 提示「无法打开」或 Windows 弹出 SmartScreen？</b></summary>
 
-个人开源项目未购置商业代码签名证书。macOS 请先把 `OpenBar.app` 拖入「应用程序」，再到「系统设置 › 隐私与安全性」点击「仍要打开」，或执行 `xattr -dr com.apple.quarantine /Applications/OpenBar.app`；Windows 点击「更多信息」再点「仍要运行」即可。
+个人开源项目未购置商业代码签名证书。macOS 请先把 `Flow.app` 拖入「应用程序」，再到「系统设置 › 隐私与安全性」点击「仍要打开」，或执行 `xattr -dr com.apple.quarantine /Applications/Flow.app`；Windows 点击「更多信息」再点「仍要运行」即可。
 
 </details>
 
@@ -303,9 +304,9 @@ EMA、RSI、MACD 均为递推计算，开头几十根受起点影响，往左多
 图标母版位于 [docs/icon.svg](docs/icon.svg) 与 [docs/icon-macos.svg](docs/icon-macos.svg)。改版本或图标后重新生成两份 `.syso`：
 
 ```powershell
-go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon assets/icon.png --manifest gui --product-name OpenBar --file-description "OpenBar K 线图" --product-version 0.20.0 --file-version 0.20.0 --original-filename OpenBar.exe
+go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon assets/icon.png --manifest gui --product-name Flow --file-description "Flow K 线图" --product-version 0.20.0 --file-version 0.20.0 --original-filename Flow.exe
 cd cmd/candleshim
-go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon ../../assets/icon.png --manifest gui --product-name OpenBar --file-description "OpenBar（原 Candle）" --product-version 0.20.0 --file-version 0.20.0 --original-filename Candle.exe
+go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon ../../assets/icon.png --manifest gui --product-name Flow --file-description "Flow（原 OpenBar、Candle）" --product-version 0.20.0 --file-version 0.20.0 --original-filename OpenBar.exe
 ```
 
 重新生成 macOS 图标：
@@ -316,7 +317,7 @@ go run tools/macicon.go docs/icon-macos.svg work/assets/icon-macos.png
 
 ### 发版流程
 
-使用 [`tools/release.go`](tools/release.go) 自动完成版本同步、Windows `.syso` 与 `Candle.exe` 转接程序构建、双平台并行 `mygo build`、DMG/ZIP 打包和并发上传：
+使用 [`tools/release.go`](tools/release.go) 自动完成版本同步、Windows `.syso` 与 `OpenBar.exe`、`Candle.exe` 转接程序构建、双平台并行 `mygo build`、DMG/ZIP 打包和并发上传：
 
 1. **一次性预装工具**（装进 `GOBIN`，省去每次 `go run` 编译开销）：
 
@@ -357,6 +358,6 @@ GitHub Pages 官网直接从 `main` 分支的 `docs/` 发布（零构建步骤�
 - [Binance](https://developers.binance.com/docs/binance-spot-api-docs)、[Bybit](https://bybit-exchange.github.io/docs/v5/intro)、[MEXC](https://mexcdevelop.github.io/apidocs/)：公开行情接口
 - [MiSans](https://hyperos.mi.com/font/zh/download/)：可选字体（未随包分发）
 
-OpenBar 以 [MIT](LICENSE) 协议开源。内置的第三方开源许可文本位于 [`licenses/`](licenses/)。Pine Script 是 TradingView, Inc. 的商标。OpenBar 是独立项目，与 TradingView 无隶属关系，也未获其认可或背书。本项目与 Binance、OKX、Bitget、Bybit、MEXC 也无隶属关系，不构成任何投资建议。
+Flow 以 [MIT](LICENSE) 协议开源。内置的第三方开源许可文本位于 [`licenses/`](licenses/)。Pine Script 是 TradingView, Inc. 的商标。Flow 是独立项目，与 TradingView 无隶属关系，也未获其认可或背书。本项目与 Binance、OKX、Bitget、Bybit、MEXC 也无隶属关系，不构成任何投资建议。
 
-**同作者的其他 MyGo 应用**：[Mami](https://github.com/margbug01/mami) · [MySpotify](https://github.com/margbug01/MySpotify) · [MyShoes](https://github.com/margbug01/ShoesGUI) · [OpenBar](https://github.com/margbug01/OpenBar)
+**同作者的其他 MyGo 应用**：[Mami](https://github.com/margbug01/mami) · [MySpotify](https://github.com/margbug01/MySpotify) · [MyShoes](https://github.com/margbug01/ShoesGUI) · [Flow](https://github.com/margbug01/OpenBar)

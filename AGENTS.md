@@ -1,6 +1,6 @@
 # AGENTS.md
 
-OpenBar is a native Go + MyGo desktop charting app (`work/` is the Go module root).
+Flow is a native Go + MyGo desktop charting app (`work/` is the Go module root).
 
 ## Default Workflow: Use `pstack` (`poteto-mode`)
 

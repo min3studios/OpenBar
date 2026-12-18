@@ -47,19 +47,19 @@ func (a *application) setMenu() {
 		}
 	}
 	mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
-		{Label: "OpenBar", Submenu: []*mygo.MenuItem{
-			{Role: mygo.RoleAbout, Label: lang.T("关于 OpenBar")},
+		{Label: "Flow", Submenu: []*mygo.MenuItem{
+			{Role: mygo.RoleAbout, Label: lang.T("关于 Flow")},
 			{Label: lang.T("检查更新…"), Click: checkUpdate},
 			mygo.Separator(),
 			{Label: lang.T("设置…"), Accelerator: "CmdOrCtrl+,", Click: settings},
 			mygo.Separator(),
 			{Role: mygo.RoleServices, Label: lang.T("服务")},
 			mygo.Separator(),
-			{Role: mygo.RoleHide, Label: lang.T("隐藏 OpenBar")},
+			{Role: mygo.RoleHide, Label: lang.T("隐藏 Flow")},
 			{Role: mygo.RoleHideOthers, Label: lang.T("隐藏其他")},
 			{Role: mygo.RoleUnhide, Label: lang.T("全部显示")},
 			mygo.Separator(),
-			{Role: mygo.RoleQuit, Label: lang.T("退出 OpenBar")},
+			{Role: mygo.RoleQuit, Label: lang.T("退出 Flow")},
 		}},
 		{Label: lang.T("显示"), Submenu: []*mygo.MenuItem{
 			{Label: lang.T("放大"), Accelerator: "CmdOrCtrl+=", Click: zoom(1)},

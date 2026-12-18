@@ -106,7 +106,7 @@ func TestMCP(t *testing.T) {
 
 	init := c.call("initialize", map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{},
 		"clientInfo": map[string]any{"name": "openbar-test", "version": "1"}})
-	if init["protocolVersion"] != "2025-06-18" || init["serverInfo"].(map[string]any)["name"] != "openbar" || init["capabilities"].(map[string]any)["tools"] == nil {
+	if init["protocolVersion"] != "2025-06-18" || init["serverInfo"].(map[string]any)["name"] != "flow" || init["capabilities"].(map[string]any)["tools"] == nil {
 		t.Fatalf("initialize: %v", init)
 	}
 	c.version = "2025-06-18"
@@ -286,7 +286,7 @@ func TestMCPSettingsPage(t *testing.T) {
 	tt := newTester(a, true)
 	click(t, tt, "工具")
 	click(t, tt, "本地 AI / API")
-	if !tt.HasText("claude mcp add --transport http openbar http://127.0.0.1:19836/mcp") || !tt.HasText("工具："+mcpToolNames()) {
+	if !tt.HasText("claude mcp add --transport http flow http://127.0.0.1:19836/mcp") || !tt.HasText("工具："+mcpToolNames()) {
 		t.Fatalf("no MCP command: %v", tt.Texts())
 	}
 	shot(t, tt, "mcp-settings")
