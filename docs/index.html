@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>OpenBar — Free, Open-Source Native Desktop Charting App | Windows &amp; macOS</title>
+  <title>Flow — Free, Open-Source Native Desktop Charting App | Windows &amp; macOS</title>
   <meta name="description" content="Free, open-source native desktop charting app for Windows &amp; macOS built in Go + MyGo, with no login: crypto and China futures markets, 8 chart types, VPVR, Pine Script v5/v6 &amp; strategy() backtesting, screener, L2 order book, and bar replay.">
   <link rel="canonical" href="https://margbug01.github.io/OpenBar/">
   <link rel="alternate" hreflang="en" href="https://margbug01.github.io/OpenBar/">
@@ -13,16 +13,16 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
-  <meta property="og:site_name" content="OpenBar">
+  <meta property="og:site_name" content="Flow">
   <meta property="og:url" content="https://margbug01.github.io/OpenBar/">
-  <meta property="og:title" content="OpenBar — Free, Open-Source Native Desktop Charting App">
+  <meta property="og:title" content="Flow — Free, Open-Source Native Desktop Charting App">
   <meta property="og:description" content="Free native Go + MyGo desktop charting app with no Electron, login, or subscription: crypto and China futures markets, 8 chart types, VPVR, Pine Script v5/v6 &amp; strategy() backtesting, screener, L2 order book, 41 layouts, price alerts, and bar replay.">
   <meta property="og:image" content="https://margbug01.github.io/OpenBar/screenshots/en/hero.webp">
   <meta property="og:image:width" content="1800">
   <meta property="og:image:height" content="1119">
-  <meta property="og:image:alt" content="OpenBar v0.10.0 English light and dark desktop interface showing BTC/USDT candlesticks, indicators, alerts, bar replay, and watchlist">
+  <meta property="og:image:alt" content="Flow v0.10.0 English light and dark desktop interface showing BTC/USDT candlesticks, indicators, alerts, bar replay, and watchlist">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="OpenBar — Free, Open-Source Native Desktop Charting App">
+  <meta name="twitter:title" content="Flow — Free, Open-Source Native Desktop Charting App">
   <meta name="twitter:description" content="Native Go + MyGo desktop charting app for crypto and China futures markets with 8 chart types, VPVR, Pine Script v5/v6 strategy() backtesting, screener, live L2 order book, desktop alerts, and bar replay.">
   <meta name="twitter:image" content="https://margbug01.github.io/OpenBar/screenshots/en/hero.webp">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -34,17 +34,17 @@
       {
         "@type": "WebSite",
         "@id": "https://margbug01.github.io/OpenBar/#website",
-        "name": "OpenBar",
-        "alternateName": "Candle",
+        "name": "Flow",
+        "alternateName": ["OpenBar", "Candle"],
         "url": "https://margbug01.github.io/OpenBar/",
         "inLanguage": ["en", "zh-CN"],
-        "description": "Official website for OpenBar, a free, open-source native desktop charting app for Windows and macOS."
+        "description": "Official website for Flow, a free, open-source native desktop charting app for Windows and macOS."
       },
       {
         "@type": "SoftwareApplication",
         "@id": "https://margbug01.github.io/OpenBar/#app",
-        "name": "OpenBar",
-        "alternateName": "Candle",
+        "name": "Flow",
+        "alternateName": ["OpenBar", "Candle"],
         "softwareVersion": "0.20.0",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Windows 10, Windows 11, macOS 12+ (Apple Silicon)",
@@ -62,7 +62,7 @@
         "sameAs": [
           "https://github.com/margbug01/OpenBar"
         ],
-        "description": "OpenBar is a free, open-source native desktop charting app for Windows and macOS, built with Go and MyGo. It requires no account, subscription, or exchange API key and ships crypto and China futures markets, 8 chart types (including Heikin Ashi, Renko, and Baseline), 36 built-in indicators and strategies (including VPVR, SMC, Candlestick Patterns, RSI Divergence, and Linear Regression Channel), Pine Script v5/v6 indicators and strategy() backtesting, 17 drawing tools (including Anchored VWAP), multi-symbol normalized compare, 41 multi-chart layouts, desktop price alerts, Bar Replay with paper trading, a watchlist technical screener, live crypto L2 order book depth, per-symbol notes, CSV export, and an opt-in 127.0.0.1 HTTP JSON API.",
+        "description": "Flow is a free, open-source native desktop charting app for Windows and macOS, built with Go and MyGo. It requires no account, subscription, or exchange API key and ships crypto and China futures markets, 8 chart types (including Heikin Ashi, Renko, and Baseline), 36 built-in indicators and strategies (including VPVR, SMC, Candlestick Patterns, RSI Divergence, and Linear Regression Channel), Pine Script v5/v6 indicators and strategy() backtesting, 17 drawing tools (including Anchored VWAP), multi-symbol normalized compare, 41 multi-chart layouts, desktop price alerts, Bar Replay with paper trading, a watchlist technical screener, live crypto L2 order book depth, per-symbol notes, CSV export, and an opt-in 127.0.0.1 HTTP JSON API.",
         "featureList": [
           "Native Go + MyGo desktop rendering with zero Electron or WebView shell (5.5 MB macOS DMG, 7.2 MB Windows ZIP)",
           "Free open-source desktop charting app with no paywalls on multi-chart layouts, indicators, backtesting, bar replay, or alerts",
@@ -81,50 +81,50 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "What is OpenBar and what does it include?",
+            "name": "What is Flow and what does it include?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "OpenBar (formerly Candle through v0.6.1) pairs native Go + MyGo performance (5.5 MB macOS DMG, ~9 ms calculation across 28 built-in indicators over 3,000 bars) with a broad charting feature set: all 41 multi-chart layouts, 8 chart types including Renko and Heikin Ashi, VPVR, 36 built-in indicators and strategies, Pine Script v5/v6 indicators and strategy() backtesting, a watchlist technical screener, live Binance/Bybit L2 depth, all-timeframe Bar Replay with paper trading, and background desktop price alerts, all free under MIT with no account or exchange API key."
+              "text": "Flow (formerly OpenBar, and Candle through v0.6.1) pairs native Go + MyGo performance (5.5 MB macOS DMG, ~9 ms calculation across 28 built-in indicators over 3,000 bars) with a broad charting feature set: all 41 multi-chart layouts, 8 chart types including Renko and Heikin Ashi, VPVR, 36 built-in indicators and strategies, Pine Script v5/v6 indicators and strategy() backtesting, a watchlist technical screener, live Binance/Bybit L2 depth, all-timeframe Bar Replay with paper trading, and background desktop price alerts, all free under MIT with no account or exchange API key."
             }
           },
           {
             "@type": "Question",
-            "name": "Does OpenBar require an account, subscription, or exchange API key?",
+            "name": "Does Flow require an account, subscription, or exchange API key?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. OpenBar reads public market endpoints only. It requires no registration, charges no subscription fee, sends no telemetry, and never touches exchange API keys or brokerage accounts. Watchlists, drawings, alerts, notes, and preferences stay in a local settings.json file."
+              "text": "No. Flow reads public market endpoints only. It requires no registration, charges no subscription fee, sends no telemetry, and never touches exchange API keys or brokerage accounts. Watchlists, drawings, alerts, notes, and preferences stay in a local settings.json file."
             }
           },
           {
             "@type": "Question",
-            "name": "Which markets and exchanges does OpenBar support?",
+            "name": "Which markets and exchanges does Flow support?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "OpenBar supports Binance, Bybit, and MEXC spot and USDT perpetual markets, and China futures of all six exchanges (with a free Shinnytech account)."
+              "text": "Flow supports Binance, Bybit, and MEXC spot and USDT perpetual markets, and China futures of all six exchanges (with a free Shinnytech account)."
             }
           },
           {
             "@type": "Question",
-            "name": "Does OpenBar run Pine Script indicators and strategies?",
+            "name": "Does Flow run Pine Script indicators and strategies?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. OpenBar supports most Pine Script v5 and v6 indicator and strategy() scripts, including indicator/study, strategy() with strategy.entry/close/exit/cancel and strategy.* metrics, input.*, arrays (array.*), plot/hline/fill/bgcolor, plotshape, label, line, box, linefill, chart.point, and user-defined types and methods (type/method). Import scripts from the clipboard or drop .pine files into the local indicators folder for automatic hot-reload, and inspect backtest equity, drawdown, and trade lists in the Strategy Tester (Alt+B). Cross-symbol request.security calls, map/matrix, string arrays, and table/polyline are not yet supported."
+              "text": "Yes. Flow supports most Pine Script v5 and v6 indicator and strategy() scripts, including indicator/study, strategy() with strategy.entry/close/exit/cancel and strategy.* metrics, input.*, arrays (array.*), plot/hline/fill/bgcolor, plotshape, label, line, box, linefill, chart.point, and user-defined types and methods (type/method). Import scripts from the clipboard or drop .pine files into the local indicators folder for automatic hot-reload, and inspect backtest equity, drawdown, and trade lists in the Strategy Tester (Alt+B). Cross-symbol request.security calls, map/matrix, string arrays, and table/polyline are not yet supported."
             }
           },
           {
             "@type": "Question",
-            "name": "Does OpenBar include desktop price alerts and bar replay?",
+            "name": "Does Flow include desktop price alerts and bar replay?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Add price alerts via the price-axis hover button (+), chart right-click menu, L2 order book price click, or Alt+A; OpenBar monitors alerted symbols in the background and fires native desktop notifications. Click Replay on the top bar to pick a historical cutoff bar, step bar-by-bar with Shift+Right, play at 0.5x–10x speed, and place simulated paper Buy, Sell, and Close orders with an equity curve and trade report while staying isolated from live streams and alerts."
+              "text": "Yes. Add price alerts via the price-axis hover button (+), chart right-click menu, L2 order book price click, or Alt+A; Flow monitors alerted symbols in the background and fires native desktop notifications. Click Replay on the top bar to pick a historical cutoff bar, step bar-by-bar with Shift+Right, play at 0.5x–10x speed, and place simulated paper Buy, Sell, and Close orders with an equity curve and trade report while staying isolated from live streams and alerts."
             }
           },
           {
             "@type": "Question",
-            "name": "Can I place trades or connect a broker inside OpenBar?",
+            "name": "Can I place trades or connect a broker inside Flow?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No live brokerage orders. OpenBar is a market data visualization and technical analysis desktop tool; Bar Replay paper trading and Pine strategy() backtesting run strictly as local offline simulations, and OpenBar does not connect to brokers or provide investment advice."
+              "text": "No live brokerage orders. Flow is a market data visualization and technical analysis desktop tool; Bar Replay paper trading and Pine strategy() backtesting run strictly as local offline simulations, and Flow does not connect to brokers or provide investment advice."
             }
           },
           {
@@ -132,7 +132,7 @@
             "name": "Why do macOS Gatekeeper or Windows SmartScreen warn on first launch?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "OpenBar is an MIT-licensed personal open-source project without commercial code-signing certificates. On macOS, drag OpenBar.app into Applications and click Open Anyway in System Settings › Privacy & Security (or run xattr -dr com.apple.quarantine /Applications/OpenBar.app). On Windows, click More info and then Run anyway in SmartScreen."
+              "text": "Flow is an MIT-licensed personal open-source project without commercial code-signing certificates. On macOS, drag Flow.app into Applications and click Open Anyway in System Settings › Privacy & Security (or run xattr -dr com.apple.quarantine /Applications/Flow.app). On Windows, click More info and then Run anyway in SmartScreen."
             }
           }
         ]
@@ -148,12 +148,12 @@
     <div class="wrap header-row">
       <a class="brand" href="./">
         <img src="icon.svg" alt="" width="32" height="32">
-        <span>OpenBar</span>
+        <span>Flow</span>
       </a>
       <div class="nav-group">
         <nav class="site-nav" aria-label="Primary">
           <ul>
-            <li><a href="#why-openbar">Why OpenBar</a></li>
+            <li><a href="#why-flow">Why Flow</a></li>
             <li><a href="#markets">Markets</a></li>
             <li><a href="#features">Features</a></li>
             <li><a href="#download">Download</a></li>
@@ -174,27 +174,27 @@
   <main>
     <section class="hero">
       <div class="wrap">
-        <div class="hero-eyebrow">OpenBar v0.20.0 · Go + MyGo · Windows 10/11 &amp; macOS 12+ · MIT</div>
-        <h1 id="main-content" tabindex="-1">OpenBar <span class="h1-sub">Free, open-source native desktop charting</span></h1>
-        <p class="lead"><strong>OpenBar</strong> is a free, open-source native desktop charting app built in Go and MyGo for Windows and macOS. Get 8 chart types (including Heikin Ashi, Renko, and Baseline), 36 built-in indicators and strategies (including VPVR), Pine Script v5/v6 indicators and <code>strategy()</code> backtesting, 17 drawing tools with Anchored VWAP, multi-symbol compare, all 41 multi-chart layouts, a watchlist screener, live Binance/Bybit L2 depth, desktop price alerts, Bar Replay with paper trading, and an opt-in local agent HTTP API with no Electron shell, no subscription, and no login.</p>
+        <div class="hero-eyebrow">Flow v0.20.0 · Go + MyGo · Windows 10/11 &amp; macOS 12+ · MIT</div>
+        <h1 id="main-content" tabindex="-1">Flow <span class="h1-sub">Free, open-source native desktop charting</span></h1>
+        <p class="lead"><strong>Flow</strong> is a free, open-source native desktop charting app built in Go and MyGo for Windows and macOS. Get 8 chart types (including Heikin Ashi, Renko, and Baseline), 36 built-in indicators and strategies (including VPVR), Pine Script v5/v6 indicators and <code>strategy()</code> backtesting, 17 drawing tools with Anchored VWAP, multi-symbol compare, all 41 multi-chart layouts, a watchlist screener, live Binance/Bybit L2 depth, desktop price alerts, Bar Replay with paper trading, and an opt-in local agent HTTP API with no Electron shell, no subscription, and no login.</p>
 
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/margbug01/OpenBar/releases/latest">Download latest (v0.20.0)</a>
           <a class="btn btn-secondary" href="https://github.com/margbug01/OpenBar#readme">Documentation &amp; source</a>
         </div>
 
-        <p class="hero-meta">macOS Apple Silicon DMG 5.5 MB · Windows x64 ZIP 7.2 MB · Formerly Candle (v0.6.1 &amp; earlier) · Signed delta updates</p>
+        <p class="hero-meta">macOS Apple Silicon DMG 5.5 MB · Windows x64 ZIP 7.2 MB · Formerly OpenBar, and Candle (v0.6.1 &amp; earlier) · Signed delta updates</p>
 
         <figure class="hero-figure">
           <img
             class="shot"
             src="screenshots/en/hero.webp"
-            alt="OpenBar v0.10.0 English light and dark desktop charting interface showing BTC/USDT candlesticks, MA, Volume, MACD, alerts, bar replay, and watchlist with symbol details"
+            alt="Flow v0.10.0 English light and dark desktop charting interface showing BTC/USDT candlesticks, MA, Volume, MACD, alerts, bar replay, and watchlist with symbol details"
             width="1800"
             height="1119"
             fetchpriority="high"
           >
-          <figcaption>OpenBar v0.10.0 in light and dark themes: native desktop rendering with global UI zoom, 12 timeframes, desktop alerts, bar replay, and a resizable watchlist.</figcaption>
+          <figcaption>Flow v0.10.0 in light and dark themes: native desktop rendering with global UI zoom, 12 timeframes, desktop alerts, bar replay, and a resizable watchlist.</figcaption>
         </figure>
 
         <ul class="spec-strip" role="list" aria-label="Key technical benchmarks">
@@ -218,22 +218,22 @@
       </div>
     </section>
 
-    <section class="section" id="why-openbar">
+    <section class="section" id="why-flow">
       <div class="wrap">
-        <h2>Why OpenBar</h2>
-        <p class="section-lead">OpenBar removes the core friction of browser-based charting: no Electron memory hog, no paywalls on multi-chart panes, Renko, VPVR, strategy backtesting, or bar replay, and no cloud account required.</p>
-        <p>Compiled natively for Windows and macOS with Go and MyGo, OpenBar connects straight to public exchange and market feeds. Your watchlists, 5-color flags, drawings, custom Pine Script indicators and strategies, desktop price alerts, chart notes, and multi-chart layouts stay fast and local on your machine.</p>
+        <h2>Why Flow</h2>
+        <p class="section-lead">Flow removes the core friction of browser-based charting: no Electron memory hog, no paywalls on multi-chart panes, Renko, VPVR, strategy backtesting, or bar replay, and no cloud account required.</p>
+        <p>Compiled natively for Windows and macOS with Go and MyGo, Flow connects straight to public exchange and market feeds. Your watchlists, 5-color flags, drawings, custom Pine Script indicators and strategies, desktop price alerts, chart notes, and multi-chart layouts stay fast and local on your machine.</p>
       </div>
     </section>
 
     <section class="section" id="markets">
       <div class="wrap">
         <h2>Supported markets and public data feeds</h2>
-        <p class="section-lead">OpenBar brings crypto and China futures markets into one instant symbol search (<kbd>⌘K</kbd> or start typing anywhere) and one organized watchlist.</p>
+        <p class="section-lead">Flow brings crypto and China futures markets into one instant symbol search (<kbd>⌘K</kbd> or start typing anywhere) and one organized watchlist.</p>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="markets-caption">
           <table style="--col-2:'Symbol format:';--col-3:'Data source:';--col-4:'Latency & notes:';">
-            <caption id="markets-caption">Markets, ticker syntax, public feeds, and latency characteristics in OpenBar v0.20.0</caption>
+            <caption id="markets-caption">Markets, ticker syntax, public feeds, and latency characteristics in Flow v0.20.0</caption>
             <thead>
               <tr>
                 <th scope="col">Market</th>
@@ -270,7 +270,7 @@
     <section class="section" id="features">
       <div class="wrap">
         <h2>Core charting, analysis, and workflow features</h2>
-        <p class="section-lead">OpenBar covers the daily desktop charting workflow end to end, with keyboard shortcuts and persistent local state across restarts.</p>
+        <p class="section-lead">Flow covers the daily desktop charting workflow end to end, with keyboard shortcuts and persistent local state across restarts.</p>
 
         <ul class="feature-grid" role="list">
           <li class="feature-card">
@@ -295,7 +295,7 @@
           </li>
           <li class="feature-card">
             <h3>Desktop price alerts &amp; 41 multi-chart layouts</h3>
-            <p><strong>Create alerts from the price-axis hover ⊕, chart right-click, L2 book click, or <kbd>Alt+A</kbd></strong>. OpenBar draws dashed alert lines with bell tags, tracks unwatched alerted symbols in the background, and triggers native OS notifications. Combine alerts with all 41 multi-chart grids (2 to 8 panes) with crosshair, time, symbol, and interval sync.</p>
+            <p><strong>Create alerts from the price-axis hover ⊕, chart right-click, L2 book click, or <kbd>Alt+A</kbd></strong>. Flow draws dashed alert lines with bell tags, tracks unwatched alerted symbols in the background, and triggers native OS notifications. Combine alerts with all 41 multi-chart grids (2 to 8 panes) with crosshair, time, symbol, and interval sync.</p>
           </li>
           <li class="feature-card">
             <h3>Bar Replay with simulated paper trading</h3>
@@ -315,7 +315,7 @@
           <figure>
             <img
               src="screenshots/en/drawings-light.webp"
-              alt="OpenBar English UI drawings and long risk/reward position sizing tool on a light-mode chart"
+              alt="Flow English UI drawings and long risk/reward position sizing tool on a light-mode chart"
               width="1300"
               height="808"
               loading="lazy"
@@ -325,7 +325,7 @@
           <figure>
             <img
               src="screenshots/en/indicators-dark.webp"
-              alt="OpenBar English UI dark mode multi-pane technical indicators with Bollinger Bands, RSI, and KDJ"
+              alt="Flow English UI dark mode multi-pane technical indicators with Bollinger Bands, RSI, and KDJ"
               width="1300"
               height="808"
               loading="lazy"
@@ -345,15 +345,15 @@
           <div class="panel">
             <h3>Install or compile locally</h3>
             <ul>
-              <li><strong>macOS 12+ (Apple Silicon)</strong>: Download <a href="https://github.com/margbug01/OpenBar/releases/latest">OpenBar-v0.20.0-macos-arm64.dmg</a> and drag OpenBar into Applications before launching.</li>
-              <li><strong>Windows 10 / 11 (x64)</strong>: Download <a href="https://github.com/margbug01/OpenBar/releases/latest">OpenBar-v0.20.0-windows-x64.zip</a>, extract to a user-writable folder, and run <code>OpenBar.exe</code>.</li>
+              <li><strong>macOS 12+ (Apple Silicon)</strong>: Download <a href="https://github.com/margbug01/OpenBar/releases/latest">Flow-v0.20.0-macos-arm64.dmg</a> and drag Flow into Applications before launching.</li>
+              <li><strong>Windows 10 / 11 (x64)</strong>: Download <a href="https://github.com/margbug01/OpenBar/releases/latest">Flow-v0.20.0-windows-x64.zip</a>, extract to a user-writable folder, and run <code>Flow.exe</code>.</li>
               <li><strong>In-app updates</strong>: Check Settings › About to download small signed binary delta patches (~1.3–1.6 MB).</li>
             </ul>
-            <pre role="region" aria-label="Build OpenBar from source commands" tabindex="0"><code>git clone https://github.com/margbug01/OpenBar
-cd OpenBar/work
+            <pre role="region" aria-label="Build Flow from source commands" tabindex="0"><code>git clone https://github.com/margbug01/OpenBar
+cd Flow/work
 go test ./...
 # Windows
-go build -trimpath -ldflags="-H windowsgui -s -w" -o ../outputs/OpenBar.exe .
+go build -trimpath -ldflags="-H windowsgui -s -w" -o ../outputs/Flow.exe .
 # macOS (Apple Silicon)
 go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
           </div>
@@ -361,7 +361,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
           <div class="panel">
             <h3>Known limitations</h3>
             <ul>
-              <li><strong>Analysis only</strong>: OpenBar is not a live trading execution terminal and does not connect to brokers or provide investment advice (Bar Replay paper trading and Pine <code>strategy()</code> backtests are local offline simulations).</li>
+              <li><strong>Analysis only</strong>: Flow is not a live trading execution terminal and does not connect to brokers or provide investment advice (Bar Replay paper trading and Pine <code>strategy()</code> backtests are local offline simulations).</li>
               <li><strong>Public feed delays</strong>: China futures need a free Shinnytech account.</li>
               <li><strong>Pine Script scope</strong>: Does not yet support cross-symbol or lower-timeframe <code>request.security</code>, <code>map</code>/<code>matrix</code>, string arrays, <code>enum</code>, or <code>table</code>/<code>polyline</code>.</li>
               <li><strong>Platform coverage</strong>: macOS builds target Apple Silicon (arm64) only; Intel Macs are not packaged.</li>
@@ -374,49 +374,49 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
     <section class="section" id="faq" aria-labelledby="faq-heading">
       <div class="wrap">
         <h2 id="faq-heading">Frequently asked questions</h2>
-        <p class="section-lead">Direct answers on what OpenBar includes, public feeds, Pine Script compatibility, and first-launch OS security prompts.</p>
+        <p class="section-lead">Direct answers on what Flow includes, public feeds, Pine Script compatibility, and first-launch OS security prompts.</p>
 
         <div class="faq-list">
           <details open>
-            <summary>What is OpenBar and what does it include?</summary>
+            <summary>What is Flow and what does it include?</summary>
             <div class="faq-body">
-              <p>OpenBar (formerly Candle through v0.6.1) pairs native Go + MyGo performance (5.5 MB macOS DMG, ~9 ms calculation across 28 built-in indicators over 3,000 bars) with a broad charting feature set: all 41 multi-chart layouts, 8 chart types including Renko and Heikin Ashi, VPVR, 36 built-in indicators and strategies, Pine Script v5/v6 indicators and <code>strategy()</code> backtesting, a watchlist technical screener, live Binance/Bybit L2 depth, all-timeframe Bar Replay with paper trading, and background desktop price alerts, all free under MIT with no account or exchange API key.</p>
+              <p>Flow (formerly OpenBar, and Candle through v0.6.1) pairs native Go + MyGo performance (5.5 MB macOS DMG, ~9 ms calculation across 28 built-in indicators over 3,000 bars) with a broad charting feature set: all 41 multi-chart layouts, 8 chart types including Renko and Heikin Ashi, VPVR, 36 built-in indicators and strategies, Pine Script v5/v6 indicators and <code>strategy()</code> backtesting, a watchlist technical screener, live Binance/Bybit L2 depth, all-timeframe Bar Replay with paper trading, and background desktop price alerts, all free under MIT with no account or exchange API key.</p>
             </div>
           </details>
           <details>
-            <summary>Does OpenBar require an account, subscription, or exchange API key?</summary>
+            <summary>Does Flow require an account, subscription, or exchange API key?</summary>
             <div class="faq-body">
-              <p>No. OpenBar reads public market endpoints only. It requires no registration, charges no subscription fee, sends no telemetry, and never touches exchange API keys or brokerage accounts. Watchlists, drawings, alerts, notes, and preferences stay in a local <code>settings.json</code> file.</p>
+              <p>No. Flow reads public market endpoints only. It requires no registration, charges no subscription fee, sends no telemetry, and never touches exchange API keys or brokerage accounts. Watchlists, drawings, alerts, notes, and preferences stay in a local <code>settings.json</code> file.</p>
             </div>
           </details>
           <details>
-            <summary>Which markets and exchanges does OpenBar support?</summary>
+            <summary>Which markets and exchanges does Flow support?</summary>
             <div class="faq-body">
-              <p>OpenBar supports Binance, Bybit, and MEXC spot and USDT perpetual markets, and China futures of all six exchanges (with a free Shinnytech account).</p>
+              <p>Flow supports Binance, Bybit, and MEXC spot and USDT perpetual markets, and China futures of all six exchanges (with a free Shinnytech account).</p>
             </div>
           </details>
           <details>
-            <summary>Does OpenBar run Pine Script indicators and strategies?</summary>
+            <summary>Does Flow run Pine Script indicators and strategies?</summary>
             <div class="faq-body">
-              <p>Yes. OpenBar supports most Pine Script v5 and v6 indicator and <code>strategy()</code> scripts, including <code>indicator</code>/<code>study</code>, <code>strategy()</code> with <code>strategy.entry</code>/<code>close</code>/<code>exit</code>/<code>cancel</code> and <code>strategy.*</code> metrics, <code>input.*</code>, arrays (<code>array.*</code>), <code>plot</code>/<code>hline</code>/<code>fill</code>/<code>bgcolor</code>, <code>plotshape</code>, <code>label</code>, <code>line</code>, <code>box</code>, <code>linefill</code>, <code>chart.point</code>, and user-defined types and methods (<code>type</code>/<code>method</code>). Import scripts from the clipboard or drop <code>.pine</code> files into the local indicators folder for automatic hot-reload, and inspect backtest equity, drawdown, and trade lists in the Strategy Tester (<kbd>Alt+B</kbd>). Cross-symbol <code>request.security</code> calls, <code>map</code>/<code>matrix</code>, string arrays, and <code>table</code>/<code>polyline</code> are not yet supported.</p>
+              <p>Yes. Flow supports most Pine Script v5 and v6 indicator and <code>strategy()</code> scripts, including <code>indicator</code>/<code>study</code>, <code>strategy()</code> with <code>strategy.entry</code>/<code>close</code>/<code>exit</code>/<code>cancel</code> and <code>strategy.*</code> metrics, <code>input.*</code>, arrays (<code>array.*</code>), <code>plot</code>/<code>hline</code>/<code>fill</code>/<code>bgcolor</code>, <code>plotshape</code>, <code>label</code>, <code>line</code>, <code>box</code>, <code>linefill</code>, <code>chart.point</code>, and user-defined types and methods (<code>type</code>/<code>method</code>). Import scripts from the clipboard or drop <code>.pine</code> files into the local indicators folder for automatic hot-reload, and inspect backtest equity, drawdown, and trade lists in the Strategy Tester (<kbd>Alt+B</kbd>). Cross-symbol <code>request.security</code> calls, <code>map</code>/<code>matrix</code>, string arrays, and <code>table</code>/<code>polyline</code> are not yet supported.</p>
             </div>
           </details>
           <details>
-            <summary>Does OpenBar include desktop price alerts and bar replay?</summary>
+            <summary>Does Flow include desktop price alerts and bar replay?</summary>
             <div class="faq-body">
-              <p>Yes. Add price alerts via the price-axis hover button (⊕), chart right-click menu, L2 order book price click, or <kbd>Alt+A</kbd>; OpenBar monitors alerted symbols in the background and fires native desktop notifications. Click Replay on the top bar to pick a historical cutoff bar, step bar-by-bar with <kbd>Shift+→</kbd>, play at 0.5x–10x speed, and place simulated paper Buy, Sell, and Close orders with an equity curve and trade report while staying isolated from live streams and alerts.</p>
+              <p>Yes. Add price alerts via the price-axis hover button (⊕), chart right-click menu, L2 order book price click, or <kbd>Alt+A</kbd>; Flow monitors alerted symbols in the background and fires native desktop notifications. Click Replay on the top bar to pick a historical cutoff bar, step bar-by-bar with <kbd>Shift+→</kbd>, play at 0.5x–10x speed, and place simulated paper Buy, Sell, and Close orders with an equity curve and trade report while staying isolated from live streams and alerts.</p>
             </div>
           </details>
           <details>
-            <summary>Can I place trades or connect a broker inside OpenBar?</summary>
+            <summary>Can I place trades or connect a broker inside Flow?</summary>
             <div class="faq-body">
-              <p>No live brokerage orders. OpenBar is a market data visualization and technical analysis desktop tool; Bar Replay paper trading and Pine <code>strategy()</code> backtesting run strictly as local offline simulations, and OpenBar does not connect to brokers or provide investment advice.</p>
+              <p>No live brokerage orders. Flow is a market data visualization and technical analysis desktop tool; Bar Replay paper trading and Pine <code>strategy()</code> backtesting run strictly as local offline simulations, and Flow does not connect to brokers or provide investment advice.</p>
             </div>
           </details>
           <details>
             <summary>Why do macOS Gatekeeper or Windows SmartScreen warn on first launch?</summary>
             <div class="faq-body">
-              <p>OpenBar is an MIT-licensed personal open-source project without commercial code-signing certificates. On macOS, drag <code>OpenBar.app</code> into Applications and click Open Anyway in System Settings › Privacy &amp; Security (or run <code>xattr -dr com.apple.quarantine /Applications/OpenBar.app</code>). On Windows, click More info and then Run anyway in SmartScreen.</p>
+              <p>Flow is an MIT-licensed personal open-source project without commercial code-signing certificates. On macOS, drag <code>Flow.app</code> into Applications and click Open Anyway in System Settings › Privacy &amp; Security (or run <code>xattr -dr com.apple.quarantine /Applications/Flow.app</code>). On Windows, click More info and then Run anyway in SmartScreen.</p>
             </div>
           </details>
         </div>
@@ -426,7 +426,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
 
   <footer class="site-footer">
     <div class="wrap footer-row">
-      <p>OpenBar · Free, open-source native desktop charting app · MIT License · More MyGo apps: <a href="https://margbug01.github.io/mami/">Mami</a> · <a href="https://margbug01.github.io/MySpotify/">MySpotify</a> · <a href="https://margbug01.github.io/ShoesGUI/">MyShoes</a></p>
+      <p>Flow · Free, open-source native desktop charting app · MIT License · More MyGo apps: <a href="https://margbug01.github.io/mami/">Mami</a> · <a href="https://margbug01.github.io/MySpotify/">MySpotify</a> · <a href="https://margbug01.github.io/ShoesGUI/">MyShoes</a></p>
       <ul class="footer-links" role="list">
         <li><a href="https://github.com/margbug01/OpenBar/releases/latest">Releases</a></li>
         <li><a href="https://github.com/margbug01/OpenBar/blob/main/CHANGELOG.md">Changelog</a></li>
@@ -436,7 +436,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
       </ul>
     </div>
     <div class="wrap footer-row">
-      <p>Pine Script is a trademark of TradingView, Inc. OpenBar is an independent project and is not affiliated with or endorsed by TradingView.</p>
+      <p>Pine Script is a trademark of TradingView, Inc. Flow is an independent project and is not affiliated with or endorsed by TradingView.</p>
     </div>
   </footer>
 </body>

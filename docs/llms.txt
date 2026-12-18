@@ -1,11 +1,11 @@
-# OpenBar
+# Flow
 
-> OpenBar (formerly Candle through v0.6.1) is a free, MIT-licensed, open-source native desktop charting app for Windows 10/11 and macOS 12+ (Apple Silicon), built with Go and MyGo without Electron or WebView. It requires no login, subscription, or API key.
+> Flow (formerly OpenBar, and Candle through v0.6.1) is a free, MIT-licensed, open-source native desktop charting app for Windows 10/11 and macOS 12+ (Apple Silicon), built with Go and MyGo without Electron or WebView. It requires no login, subscription, or API key.
 
-Pine Script is a trademark of TradingView, Inc. OpenBar is an independent project and is not affiliated with or endorsed by TradingView.
+Pine Script is a trademark of TradingView, Inc. Flow is an independent project and is not affiliated with or endorsed by TradingView.
 
 ## Entity Definition
-- Official Name: OpenBar (alternateName: Candle)
+- Official Name: Flow (alternateNames: OpenBar, Candle)
 - Primary Category: Open-source native desktop market charting app for Windows and macOS
 - Current Release: v0.20.0 (2026-12-18)
 - License: MIT
