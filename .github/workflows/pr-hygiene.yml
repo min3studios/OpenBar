@@ -58,3 +58,6 @@ jobs:
           echo "added lines: $n"
           if [ "$n" -gt 1500 ]; then echo "::error::$n added lines; split this PR (limit 1500)."; exit 1; fi
           if [ "$n" -gt 600 ]; then echo "::warning::$n added lines; consider splitting (soft limit 600)."; fi
+
+      - name: Every network host is documented
+        run: tools/check_sources.sh
