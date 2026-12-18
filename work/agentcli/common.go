@@ -30,6 +30,9 @@ func (b binary) resolve(name string) (string, error) {
 	return "", fmt.Errorf("%w: %s", ErrNotInstalled, name)
 }
 
+// systemDirs are the non-home install dirs; a variable so tests can empty it.
+var systemDirs = []string{"/opt/homebrew/bin", "/usr/local/bin"}
+
 // searchDirs are the install dirs checked after PATH.
 func searchDirs() []string {
 	var dirs []string
@@ -43,7 +46,7 @@ func searchDirs() []string {
 			dirs = append(dirs, filepath.Join(appdata, "npm"))
 		}
 	} else {
-		dirs = append(dirs, "/opt/homebrew/bin", "/usr/local/bin")
+		dirs = append(dirs, systemDirs...)
 	}
 	return dirs
 }
