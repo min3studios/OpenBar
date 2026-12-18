@@ -1,0 +1,9 @@
+# Every change needs the owner's review; the sensitive paths are listed so they stay explicit.
+*                          @min3studios
+/work/real_trading*.go     @min3studios
+/work/agent_api.go         @min3studios
+/work/mygo.json            @min3studios
+/work/update.go            @min3studios
+/tools/release.go          @min3studios
+/.github/                  @min3studios
+/DATA_SOURCES.md           @min3studios
