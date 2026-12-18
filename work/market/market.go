@@ -21,7 +21,7 @@ type Bar struct {
 }
 
 // A Feed is where a market's bars and quotes come from: Binance for its spot
-// pairs and its perpetuals, Yahoo for CME futures and US stocks.
+// pairs and its perpetuals, Eastmoney for A shares and Hong Kong's.
 type Feed interface {
 	Klines(ctx context.Context, symbol, interval string, end int64, limit int) ([]Bar, error)
 	Stream(ctx context.Context, symbol, interval string, fn func(bar Bar, closed bool, at int64)) error
@@ -31,7 +31,6 @@ type Feed interface {
 
 var (
 	_ Feed = Binance{}
-	_ Feed = Yahoo{}
 	_ Feed = Perp{}
 	_ Feed = (*TqSdk)(nil)
 	_ Feed = Oanda{}
@@ -49,7 +48,7 @@ func get(ctx context.Context, c *http.Client, u string) ([]byte, error) {
 	if d, ok := resting(c, req.URL.Host); ok {
 		return nil, restingError(req.URL.Host, d)
 	}
-	// Yahoo answers 429 to curl's and Go's default user agents.
+	// Some of the sources answer 429 to curl's and Go's default user agents.
 	req.Header.Set("User-Agent", "Mozilla/5.0")
 	if strings.Contains(u, ".eastmoney.com/") || strings.Contains(u, "/api/qt/") {
 		// As Eastmoney's own quote pages ask: it shuts out who asks otherwise

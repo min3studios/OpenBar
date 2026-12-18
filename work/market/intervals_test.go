@@ -169,53 +169,6 @@ func TestStreamGrouped(t *testing.T) {
 	}
 }
 
-// Yahoo's: 30 minutes and months as it has them, 3 minutes of its minutes,
-// 2 and 12 hours of its hours from the session's start; in a future's
-// regular hours 2 hours of half hours from 9:30.
-func TestYahooNewSizes(t *testing.T) {
-	f := &fakeYahoo{first: time.Now().Add(-400 * day)}
-	srv := httptest.NewServer(f)
-	defer srv.Close()
-	ctx := context.Background()
-	nq, _ := InstrumentOf("CME:MNQ")
-	for _, c := range []struct {
-		iv, asks string
-		size     time.Duration
-		rth      bool
-	}{
-		{"3m", "1m", 3 * time.Minute, false},
-		{"30m", "30m", 30 * time.Minute, false},
-		{"2h", "1h", 2 * time.Hour, false},
-		{"12h", "1h", 12 * time.Hour, false},
-		{"2h", "30m", 2 * time.Hour, true},
-		{"1M", "1mo", 0, false},
-	} {
-		f.asked = nil
-		y := Yahoo{HTTP: srv.Client(), Base: srv.URL, RTH: c.rth}
-		bars, err := y.Klines(ctx, "CME:MNQ", c.iv, 0, 50)
-		if err != nil || len(bars) == 0 {
-			t.Errorf("%s: %d bars, %v", c.iv, len(bars), err)
-			continue
-		}
-		if a := f.asked[0]; !strings.HasPrefix(a, c.asks+" ") {
-			t.Errorf("%s: asked %s, want %s bars", c.iv, a, c.asks)
-		}
-		if c.size == 0 {
-			continue
-		}
-		for _, b := range bars {
-			start := nq.SessionStart(b.T)
-			if c.rth {
-				start = rthStart(b.T)
-			}
-			if (b.T-start)%c.size.Milliseconds() != 0 {
-				t.Errorf("%s (rth %v): a bar at %s, not a whole %v from the session's start", c.iv, c.rth, time.UnixMilli(b.T).In(newYork), c.size)
-				break
-			}
-		}
-	}
-}
-
 // Eastmoney's: 30 minutes and months as it has them (a month opening on
 // its 1st), 3 minutes of its minutes and 2 and 12 hours of its 5 minutes
 // from each part of the day's open.
