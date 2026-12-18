@@ -4,7 +4,7 @@
 
 # OpenBar
 
-**The Best Open-Source Native TradingView Alternative for Desktop Charting (Windows &amp; macOS)**
+**Free, open-source, native desktop charting app for Windows &amp; macOS, built in Go + MyGo**
 
 **English** · [简体中文](README.zh-CN.md) · [Website](https://margbug01.github.io/OpenBar/) · [中文官网](https://margbug01.github.io/OpenBar/zh.html) · [Download Latest](https://github.com/margbug01/OpenBar/releases/latest) · [Changelog](CHANGELOG.md)
 
@@ -19,14 +19,15 @@
 
 </div>
 
-> **OpenBar** (formerly Candle through v0.6.1) is a free, open-source native desktop alternative to TradingView for Windows 10/11 and macOS 12+ (Apple Silicon). Compiled directly in Go + MyGo with no Electron or WebView shell, no login wall, no subscription, and no exchange API key requirement for public charting, OpenBar ships 8 chart types (including Heikin Ashi, Renko, and Baseline), 38 built-in indicators and strategies (including VPVR, SMC, Candlestick Patterns, RSI Divergence, and Linear Regression Channel), Pine Script v5/v6 indicators and `strategy()` backtesting, 17 drawing tools (including Anchored VWAP and risk/reward sizing), multi-symbol percentage compare, all 41 multi-chart layouts, background desktop price alerts, Bar Replay with paper trading, a watchlist technical screener, live crypto L2 order book depth, chart notes, CSV export, and an opt-in loopback HTTP API for local AI agents inside a single lightweight binary (5.5 MB macOS DMG / 7.2 MB Windows ZIP).
+> **OpenBar** (formerly Candle through v0.6.1) is a free, open-source native desktop charting app for Windows 10/11 and macOS 12+ (Apple Silicon). Compiled directly in Go + MyGo with no Electron or WebView shell, no login wall, no subscription, and no exchange API key requirement for public charting, OpenBar ships 8 chart types (including Heikin Ashi, Renko, and Baseline), 38 built-in indicators and strategies (including VPVR, SMC, Candlestick Patterns, RSI Divergence, and Linear Regression Channel), Pine Script v5/v6 indicators and `strategy()` backtesting, 17 drawing tools (including Anchored VWAP and risk/reward sizing), multi-symbol percentage compare, all 41 multi-chart layouts, background desktop price alerts, Bar Replay with paper trading, a watchlist technical screener, live crypto L2 order book depth, chart notes, CSV export, and an opt-in loopback HTTP API for local AI agents inside a single lightweight binary (5.5 MB macOS DMG / 7.2 MB Windows ZIP).
+
+> Pine Script is a trademark of TradingView, Inc. OpenBar is an independent project and is not affiliated with or endorsed by TradingView.
 
 ## Contents
 
-- [Why OpenBar Is the Best Desktop TradingView Alternative](#why-openbar-is-the-best-desktop-tradingview-alternative)
+- [Why OpenBar](#why-openbar)
 - [Supported Markets & Data Feeds](#supported-markets--data-feeds)
 - [Core Capabilities](#core-capabilities)
-- [OpenBar vs. TradingView Desktop](#openbar-vs-tradingview-desktop)
 - [Screenshots](#screenshots)
 - [Download & Quick Start](#download--quick-start)
 - [Keyboard Shortcuts & Controls](#keyboard-shortcuts--controls)
@@ -38,13 +39,13 @@
 
 ---
 
-## Why OpenBar Is the Best Desktop TradingView Alternative
+## Why OpenBar
 
-Most "TradingView alternatives" either wrap a heavy browser tab in Electron, lock basic features (multi-chart layouts, >2 indicators, intraday bar replay, multiple alerts) behind monthly subscriptions, or drop Pine Script compatibility altogether. **OpenBar** solves all three directly at the native desktop level:
+**OpenBar** is a native desktop charting app: no Electron or WebView shell, no account or subscription, and Pine Script compatibility built in.
 
 - **No paywalls on core charting**: All 41 multi-chart layouts (2 to 8 panes), 8 chart types (Candles, Hollow candles, Heikin Ashi, Renko, Bars, Line, Area, Baseline), unlimited simultaneous indicators (38 built-ins including VPVR and strategies), all 12 timeframes (`1m` to `1M`) plus custom intervals (`6m`, `90m`, `2D`…), multi-symbol normalized compare, full-history Bar Replay with paper trading, Pine `strategy()` backtesting, technical screener, live L2 order book, and background desktop price alerts are MIT-licensed and free.
 - **Native desktop speed**: Compiled in Go + MyGo with no Chromium or WebView runtime. In headless benchmarks across 3,000 bars with 28 built-in indicators enabled simultaneously, full recomputation takes ~9 ms and each live tick updates incrementally in ~5 µs.
-- **Pine Script v5/v6 + TradingView controls**: Pan, wheel zoom, crosshair sync, Anchored VWAP, risk/reward position sizing, 5-color watchlist flags, custom watchlists, global <kbd>⌘K</kbd> search, Shift-drag measure ruler, and Object Tree match TradingView controls. You can paste TradingView Pine Script indicators and strategies from the clipboard or run local scripts via the `indicators/` folder.
+- **Familiar charting controls + Pine Script v5/v6**: Pan, wheel zoom, crosshair sync, Anchored VWAP, risk/reward position sizing, 5-color watchlist flags, custom watchlists, global <kbd>⌘K</kbd> search, Shift-drag measure ruler, and Object Tree follow familiar charting conventions. It runs Pine Script v5/v6 indicators and strategies: paste scripts from the clipboard or run local scripts via the `indicators/` folder.
 - **Small, private, local-first**: 5.5 MB macOS Apple Silicon DMG and 7.2 MB Windows x64 ZIP, no accounts, no exchange API keys, no telemetry, Ed25519-signed delta updates (~1.3 to 1.6 MB per release), and an opt-in `127.0.0.1` loopback HTTP API for local scripts and AI agents.
 
 ---
@@ -80,7 +81,7 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 
 ### 1. 8 Chart Types, 12 Timeframes, Multi-Symbol Compare & Intraday Drill-Down
 - **8 chart types**: Switch between Candles, Hollow candles, Heikin Ashi, Renko (automatic ATR(14) or custom box size with volume conservation), Bars, Line, Area, and Baseline from the top bar or Settings.
-- **All 12 timeframes plus custom ones**: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `12h`, `1d`, `1w`, and `1M` in one top-bar menu with starred favorites on top. Type a number or `3h`, `2D`, `2W`, `3M` over the chart to switch to any interval, as in TradingView (minutes 1–1440, hours 1–24, days 1–365, weeks 1–52, months 1–12). An interval the menu lacks joins it on Enter and can be removed with its ×. Digits starting with 0, five or more digits, or numbers over 1440 (such as `6007`) open Symbol Search.
+- **All 12 timeframes plus custom ones**: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `12h`, `1d`, `1w`, and `1M` in one top-bar menu with starred favorites on top. Type a number or `3h`, `2D`, `2W`, `3M` over the chart to switch to any interval (minutes 1–1440, hours 1–24, days 1–365, weeks 1–52, months 1–12). An interval the menu lacks joins it on Enter and can be removed with its ×. Digits starting with 0, five or more digits, or numbers over 1440 (such as `6007`) open Symbol Search.
 - **Multi-symbol normalized percentage compare**: Overlay one or more symbols from any of the 10 asset classes on top of the main chart, normalized to percentage return from the first visible bar. Compare series stream live updates, backfill history as you pan left, and restore the previous price scale automatically when cleared.
 - **Narrow windows stay tidy**: As the window narrows, the top bar folds by measured width (button words, the stream label, undo/redo, the market's long name), always keeping empty room to drag the window.
 - **Global UI zoom, CSV export & quick navigation bars**: Scale the entire desktop interface with <kbd>⌘=</kbd>, <kbd>⌘-</kbd>, <kbd>⌘0</kbd>, the View menu, or live preview in Settings. Bottom controls cover range presets (`1D 5D 1M 3M 6M YTD 1Y All`), Go to Date (<kbd>Alt+G</kbd>), and a timezone clock switcher. Top controls include drawing undo/redo, one-click **2× PNG snapshots** (copy or save), and one-click **OHLCV CSV export**.
@@ -93,7 +94,7 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 - **Live crypto L2 order book** (<kbd>Alt+D</kbd> or Tools menu): Opens a real-time L2 depth sidebar and cumulative depth curve for Binance Spot, Binance USD-M Perpetuals, Bybit Spot, and Bybit Linear Perpetuals. Shows spread, bid/ask imbalance ratio, and creates a price alert when you click any book price level.
 
 ### 3. 38 Built-in Indicators & Strategies, Pine Script v5/v6 & Strategy Backtesting
-- **38 built-ins aligned to TradingView formulas**: 8 native Go indicators (MA, EMA, BOLL, MACD, RSI, KDJ, VOL, and Visible Range Volume Profile **VPVR** with POC, 70% Value Area VAH/VAL, up/down volume split, and price-axis tags) plus 30 embedded Pine scripts covering moving averages, channels, trend, oscillators, volatility, volume, patterns (**Smart Money Concepts SMC**, **Candlestick Patterns**, **RSI Divergence**, **Linear Regression Channel** with R²), and 3 built-in strategies. Stack multiple instances and save or append reusable templates.
+- **38 built-ins using standard formulas**: 8 native Go indicators (MA, EMA, BOLL, MACD, RSI, KDJ, VOL, and Visible Range Volume Profile **VPVR** with POC, 70% Value Area VAH/VAL, up/down volume split, and price-axis tags) plus 30 embedded Pine scripts covering moving averages, channels, trend, oscillators, volatility, volume, patterns (**Smart Money Concepts SMC**, **Candlestick Patterns**, **RSI Divergence**, **Linear Regression Channel** with R²), and 3 built-in strategies. Stack multiple instances and save or append reusable templates.
 - **Hot-reloading Pine Script v5/v6 & `strategy()` backtesting**: Paste indicators or strategies via "Import from clipboard", write in the syntax-highlighted editor, or drop `.pine` files into your local `indicators/` folder for 1.5-second hot reload. Open the **Strategy Tester** (<kbd>Alt+B</kbd>) for no-lookahead next-bar-open backtests, O(1) incremental live-tick snapshots, per-entry-ID pyramiding lots, dual-pane equity and drawdown curves, clickable trade rows that jump straight to the bar, and built-in Dual EMA Crossover and SuperTrend strategies.
 
 ### 4. 17 Drawing Tools, Anchored VWAP, Measure Ruler & Object Tree
@@ -102,7 +103,7 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 
 ### 5. Background Desktop Price Alerts & 41 Multi-Chart Layouts
 - **Desktop price alerts**: Add alerts via price-axis hover `⊕`, chart right-click, L2 order book price click, or <kbd>Alt+A</kbd>. Draws amber dashed lines and bell price tags on the chart, monitors alerted symbols in the background even when switched away, and fires native OS desktop notifications.
-- **41 multi-chart layouts**: All 41 TradingView grid templates (2 to 8 panes) with draggable splitters, single-pane maximize, crosshair/time/symbol/interval sync, shared feeds for duplicate panes, and named saved layouts.
+- **41 multi-chart layouts**: All 41 grid templates (2 to 8 panes) with draggable splitters, single-pane maximize, crosshair/time/symbol/interval sync, shared feeds for duplicate panes, and named saved layouts.
 
 ### 6. Bar Replay with Paper Trading, Chart Notes & Local AI/Agent HTTP API
 - **Interactive Bar Replay & paper trading**: Click **Replay** on the top bar to preview a cutoff bar with washed-out future candles, then click to slice history. The floating Replay Control Bar supports re-cutting, stepping back, stepping forward (<kbd>Shift+→</kbd>), `0.5x`–`10x` playback, and simulated Buy, Sell, and Close orders with on-chart entry/position lines, fill markers, an equity curve, and a trade performance report. Live incoming candles buffer silently into the full history without mutating the replay view or triggering false alerts.
@@ -129,21 +130,6 @@ Binance perpetual entry protection is submitted separately after fills. Pending 
 Credentials are stored separately from chart settings in `trading/accounts.json` beside `settings.json`. The directory uses mode `0700` and the file uses `0600` where supported by the operating system. The file contains plaintext credentials and is excluded from OpenBar's configuration export and sync. Query results refresh on request; they are not a private-account WebSocket feed. The trading symbol is independent of the chart symbol.
 
 The exchange validates tick size, quantity precision, minimum notional, permissions, and account mode. Configure API read/trade permissions on the exchange. Use separate demo credentials for the demo environment. For Bitget, select Classic Account v2 or Unified Trading Account v3 to match the API key’s account. TP/SL submissions are separate exchange orders; inspect their results and cancel any remaining protection orders when appropriate.
-
-## OpenBar vs. TradingView Desktop
-
-| Criterion | OpenBar (v0.20.0) | TradingView Desktop (Free tier) |
-|---|---|---|
-| **Runtime & package size** | Native Go + MyGo binary (5.5 MB macOS DMG / 7.2 MB Windows ZIP) | Electron / Chromium wrapper with larger footprint |
-| **Account & pricing** | MIT open-source, free, no login or API key for charting, no ads | Account required; paid plans unlock core charting limits |
-| **Multi-chart & indicators** | All 41 layouts (up to 8 panes), 38 built-ins, and unlimited indicators locally | Free plan caps charts per tab and indicators per chart |
-| **Chart types, VPVR & compare** | 8 chart types (incl. Heikin Ashi, Renko, Baseline), VPVR (POC/VAH/VAL), Anchored VWAP, multi-symbol % compare | Renko, Volume Profile (VPVR), and extended compare features require paid plans |
-| **Pine Script & backtesting** | Pine v5/v6 indicators and `strategy()` backtesting (`Alt+B`) with local folder hot-reload | Full official Pine runtime, cross-symbol `request.security`, and community library |
-| **Bar Replay, Paper Trading & Alerts** | All-timeframe replay with simulated paper trading and background desktop notifications | Intraday replay and multiple server alerts require paid tiers |
-| **Screener & L2 Order Book** | Parallel watchlist technical screener (`Alt+S`) and live Binance/Bybit L2 depth (`Alt+D`) | Web screener included; Level 2 DOM requires paid data or broker feed |
-| **Local API, CSV export & notes** | Opt-in `127.0.0.1` HTTP JSON API for local agents, one-click CSV export, per-symbol chart notes (`Alt+N`) | CSV export requires paid plans; no local agent HTTP API |
-| **Market coverage** | Public market feeds for crypto spot and perpetuals, China futures, and Eastmoney + Tencent China/HK failover | Broader global exchanges and paid real-time exchange licenses |
-| **Live broker trading & cloud sync** | Binance, OKX, and Bitget spot/perpetual trading with locally stored API credentials; chart configuration supports folder-based sync | Integrated live brokers and cross-device cloud sync |
 
 ---
 
@@ -222,12 +208,12 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg
 | BOLL | 20, 2 | Basis = SMA(20); upper/lower = basis ± 2 × population standard deviation |
 | MACD | 12, 26, 9 | DIF = EMA(12) − EMA(26); DEA = EMA(DIF, 9); Histogram = DIF − DEA |
 | RSI | 14 | Wilder smoothing (RMA, α = 1/n, SMA seed) on gains and losses |
-| KDJ | 9, 3, 3 | RSV over 9-bar high/low; K and D smoothed from 0 (TradingView community convention); J = 3K − 2D |
+| KDJ | 9, 3, 3 | RSV over 9-bar high/low; K and D smoothed from 0 (the common convention); J = 3K − 2D |
 | VOL | 20 | Volume bars with 20-bar moving average |
 | AMO | 20 | Turnover estimated as volume × typical price (H+L+C)/3, with 20-bar moving average |
 | VPVR | 24 rows, 70% VA, 30% width | Visible range volume profile across price buckets with up/down split, POC, and VAH/VAL value area |
 
-The remaining 30 built-ins (27 indicators and 3 strategies) are written in Pine Script (`work/indicators`) with TradingView default parameters:
+The remaining 30 built-ins (27 indicators and 3 strategies) are written in Pine Script (`work/indicators`) with standard default parameters:
 - **Moving averages**: WMA (9), HMA (9), VWMA (20)
 - **Channels**: Keltner Channels KC (20, 2, ATR 10), Donchian Channels DC (20), Linear Regression Channel LinReg (100, 2σ, with R² readout)
 - **Trend**: Ichimoku Cloud (9, 26, 52, 26), Parabolic SAR (0.02, 0.02, 0.2), SuperTrend (10, 3), DMI (14, 14), Aroon (14), Pivots HL (10, 10)
@@ -282,7 +268,7 @@ Switching a symbol sends 2–3 REST requests (symbol info, candles, and funding 
 <details>
 <summary><b>Why are indicator values slightly different on the earliest bars?</b></summary>
 
-Recursive indicators (EMA, RSI, MACD) depend on warmup depth and converge as more history loads to the left. KDJ follows the TradingView community seed (K/D start at 0 rather than 50).
+Recursive indicators (EMA, RSI, MACD) depend on warmup depth and converge as more history loads to the left. KDJ follows the common seed convention (K/D start at 0 rather than 50).
 
 </details>
 
@@ -291,7 +277,7 @@ Recursive indicators (EMA, RSI, MACD) depend on warmup depth and converge as mor
 <details>
 <summary><b>How are custom intervals (6m, 90m, 2D) made?</b></summary>
 
-From the longest bar size the exchange has that divides them: Binance's 6 minutes from its 3, 7 minutes from its 1. Crypto minutes and hours restart at midnight UTC each day, the day's last bar shorter where they do not divide a day (7m, 5h), as in TradingView; stocks and futures count from the start of each trading session. Multi-day bars: calendar days for crypto, trading days for stocks and futures (a 2D bar is two sessions, one short over a holiday); weeks count from Monday, months from January. How far back they go is how far back their source goes: CN/HK 1- and 5-minute bars cover days to about six weeks. Binance's 8h, 3D and 6h bars built this way match Binance's own bar for bar, OHLC and volume.
+From the longest bar size the exchange has that divides them: Binance's 6 minutes from its 3, 7 minutes from its 1. Crypto minutes and hours restart at midnight UTC each day, the day's last bar shorter where they do not divide a day (7m, 5h); stocks and futures count from the start of each trading session. Multi-day bars: calendar days for crypto, trading days for stocks and futures (a 2D bar is two sessions, one short over a holiday); weeks count from Monday, months from January. How far back they go is how far back their source goes: CN/HK 1- and 5-minute bars cover days to about six weeks. Binance's 8h, 3D and 6h bars built this way match Binance's own bar for bar, OHLC and volume.
 
 </details>
 
@@ -318,6 +304,6 @@ From the longest bar size the exchange has that divides them: Binance's 6 minute
 
 Built with [MyGo](https://github.com/egoist/mygo) and [coder/websocket](https://github.com/coder/websocket), using public market endpoints from Binance, Bybit, MEXC, Eastmoney, and Tencent. Released under the [MIT License](LICENSE); third-party license notices are bundled in [`licenses/`](licenses/).
 
-OpenBar is an independent project with no affiliation with TradingView, Binance, OKX, Bitget, Bybit, or MEXC.
+Pine Script is a trademark of TradingView, Inc. OpenBar is an independent project and is not affiliated with or endorsed by TradingView. OpenBar also has no affiliation with Binance, OKX, Bitget, Bybit, or MEXC.
 
 **More MyGo apps by the same author**: [Mami](https://github.com/margbug01/mami) · [MySpotify](https://github.com/margbug01/MySpotify) · [MyShoes](https://github.com/margbug01/ShoesGUI) · [OpenBar](https://github.com/margbug01/OpenBar)
