@@ -452,7 +452,7 @@ func (a *application) fibSettings(t *ui.Theme, k palette, d *drawing, key func(s
 				a.previewDrawing()
 			}
 		})
-		ui.Button(lang.T("恢复默认档位")).Key(key("默认档位")).Tooltip(lang.T("TradingView 的档位和颜色")).OnClick(func() {
+		ui.Button(lang.T("恢复默认档位")).Key(key("默认档位")).Tooltip(lang.T("恢复为默认的档位和颜色")).OnClick(func() {
 			if dd := a.drawingByID(id); dd != nil {
 				dd.Levels, dd.OneColor = builtinDrawing(dd.Kind).Levels, false
 				a.previewDrawing()
