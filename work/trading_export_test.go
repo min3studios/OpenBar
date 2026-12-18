@@ -14,6 +14,7 @@ import (
 
 // Sheet names, headers and side labels must follow the UI language.
 func TestExcelSheetsFollowLanguage(t *testing.T) {
+	enableRealTrading(t)
 	lang.Set("en")
 	defer lang.Set("")
 	real := realTradeSheets(nil, realStats{}, nil, "USDT")
@@ -43,6 +44,7 @@ func TestExcelSheetsFollowLanguage(t *testing.T) {
 }
 
 func TestRealTradeSheets(t *testing.T) {
+	enableRealTrading(t)
 	orders := []trading.Order{{
 		ID: "o1", Symbol: "BTCUSDT", Side: "buy", Type: "market",
 		Amount: "0.001", Filled: "0.001", AvgPrice: "80000", Status: "filled",
@@ -87,6 +89,7 @@ func TestRealTradeSheets(t *testing.T) {
 }
 
 func TestPaperTradeSheets(t *testing.T) {
+	enableRealTrading(t)
 	sim := &paperAccount{
 		Initial: 10000, Cash: 10020,
 		Trades: []paperTrade{{ID: 1, Side: 1, Qty: 0.1, Entry: 100, Exit: 120, Fee: 0.04, PnL: 1.96, ReturnPct: 20, EntryTime: 1700000000000, ExitTime: 1700003600000, Why: exitTarget}},
@@ -123,6 +126,7 @@ func TestPaperTradeSheets(t *testing.T) {
 
 // The live trading report's export button saves a real workbook.
 func TestRealReportExportExcelButton(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	s := &a.realTrade
 	s.On = true
@@ -169,6 +173,7 @@ func TestRealReportExportExcelButton(t *testing.T) {
 
 // The paper report's export button saves the simulated account's workbook.
 func TestPaperReportExportExcelButton(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	sim := &a.set.Paper.Acct
 	sim.ReportOpen = true
@@ -217,6 +222,7 @@ func TestPaperReportExportExcelButton(t *testing.T) {
 // displayed fill price, the same realized PnL and the IDs hidden in the symbol
 // column, all as a real workbook.
 func TestExchangeAPIOrdersExcelButton(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.trading.Tab = "orders"
 	f.orders = []trading.Order{
@@ -258,6 +264,7 @@ func TestExchangeAPIOrdersExcelButton(t *testing.T) {
 // The export mirrors the table's PnL pairing: only closing orders get a
 // figure, and a missing exchange price falls back to the fill average.
 func TestExchangeAPIOrderSheetPnLAndBlanks(t *testing.T) {
+	enableRealTrading(t)
 	orders := []trading.Order{
 		{ID: "open", Symbol: "BTCUSDT", Side: "buy", Algo: true, Amount: "0.001", TriggerPrice: "38899"},
 		{ID: "close", Symbol: "BTCUSDT", Side: "sell", Type: "market", Price: "", AvgPrice: "46285.16"},
@@ -281,6 +288,7 @@ func TestExchangeAPIOrderSheetPnLAndBlanks(t *testing.T) {
 // English: sheet names, headers and every translated cell value. Exchange
 // native codes (status, position side) stay as the exchange sent them.
 func TestExchangeAPIOrderExportIsEnglishInEnglishMode(t *testing.T) {
+	enableRealTrading(t)
 	lang.Set("en")
 	defer lang.Set("")
 	orders := []trading.Order{

@@ -1474,6 +1474,10 @@ func (a *application) autoCandidates() []autoTradeRuntime {
 // market on the one connected account: the chart need not be the toolbar's
 // active one, as long as it maps to a native symbol on this exchange.
 func (a *application) armRun(run *autoTradeRuntime) bool {
+	if !realTradingEnabled {
+		run.Error = errRealTradingOff().Error()
+		return false
+	}
 	if !a.realTrade.On {
 		run.Error = lang.T("真实交易工具栏未打开，无法启动")
 		return false

@@ -17,6 +17,7 @@ import (
 )
 
 func TestPrimaryAutoArmWaitsForBoundChartBaseline(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	a.loading = true
 	a.armAutoTrade()
@@ -27,6 +28,7 @@ func TestPrimaryAutoArmWaitsForBoundChartBaseline(t *testing.T) {
 }
 
 func TestSignalHookCorruptJournalPreventsPost(t *testing.T) {
+	enableRealTrading(t)
 	for _, failure := range []string{"corrupt", "write-fails"} {
 		t.Run(failure, func(t *testing.T) {
 			a, res := armedAuto(t)
@@ -65,6 +67,7 @@ func TestSignalHookCorruptJournalPreventsPost(t *testing.T) {
 }
 
 func TestAutoAcceptedEntryWaitsForObservedFullPosition(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	at := a.autoState()
 	last := closeLastBar(a)
@@ -92,6 +95,7 @@ func TestAutoAcceptedEntryWaitsForObservedFullPosition(t *testing.T) {
 }
 
 func TestAutoEntryCapRejectsFreshBarEntry(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	at := a.autoState()
 	at.Cfg.MaxOrders, at.Entries = 1, 1
@@ -118,6 +122,7 @@ func (h *bridgeHookTransport) RoundTrip(r *http.Request) (*http.Response, error)
 }
 
 func TestSignalHookChangingChartResetsItsCursor(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	hook := &bridgeHookTransport{}
 	a.webhookHTTP = &http.Client{Transport: hook}
@@ -148,6 +153,7 @@ func TestSignalHookChangingChartResetsItsCursor(t *testing.T) {
 }
 
 func TestRunSignalMessageUsesFrozenExchange(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	at := a.autoState()
 	at.IndID = a.indicators[0].ID
@@ -161,6 +167,7 @@ func TestRunSignalMessageUsesFrozenExchange(t *testing.T) {
 }
 
 func TestAutoDelayedResultFollowsMovedRun(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	at := a.autoState()
 	at.IndID = a.indicators[0].ID
@@ -182,6 +189,7 @@ func TestAutoDelayedResultFollowsMovedRun(t *testing.T) {
 }
 
 func TestAutoDelayedResultDoesNotUpdateRestartedSession(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	at := a.autoState()
 	at.IndID = a.indicators[0].ID
@@ -201,6 +209,7 @@ func TestAutoDelayedResultDoesNotUpdateRestartedSession(t *testing.T) {
 }
 
 func TestAutoDelayedResultSurvivesRunSliceGrowth(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	a.autoTrade.IndID = a.indicators[0].ID
 	a.autoTrade.Key = autoRunKey(a.autoTrade.IndID, a.autoTrade.Symbol, a.autoTrade.Interval)
@@ -219,6 +228,7 @@ func TestAutoDelayedResultSurvivesRunSliceGrowth(t *testing.T) {
 }
 
 func TestAutoUnknownOrderOutcomeStopsRun(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	f := &rejectingAutoAPI{err: &trading.UnknownOutcome{ClientID: "uncertain-entry"}}
 	f.balances = a.realTrade.Balances
@@ -231,6 +241,7 @@ func TestAutoUnknownOrderOutcomeStopsRun(t *testing.T) {
 }
 
 func TestAutoDelayedUnknownOutcomePausesCurrentExposure(t *testing.T) {
+	enableRealTrading(t)
 	for _, rebind := range []bool{false, true} {
 		t.Run(map[bool]string{false: "same-key-restart", true: "rebound-alias"}[rebind], func(t *testing.T) {
 			a, _, _ := liveAuto(t)
@@ -266,6 +277,7 @@ func TestAutoDelayedUnknownOutcomePausesCurrentExposure(t *testing.T) {
 }
 
 func TestAutoDirectAPIPushesSignalWebhook(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	at := a.autoState()
 	at.IndID = a.indicators[0].ID
@@ -285,6 +297,7 @@ func TestAutoDirectAPIPushesSignalWebhook(t *testing.T) {
 }
 
 func TestSignalExecutionWebhookIsPausedDuringReplay(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	hook := &bridgeHookTransport{}
 	a.webhookHTTP = &http.Client{Transport: hook}
@@ -302,6 +315,7 @@ func TestSignalExecutionWebhookIsPausedDuringReplay(t *testing.T) {
 }
 
 func TestAutoTestSignalWarningVisible(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoState().Dialog = true
 	tt := newTester(a, true)
@@ -319,6 +333,7 @@ func (f *failedCloseAutoAPI) Close(context.Context, trading.Position) (trading.O
 }
 
 func TestAutoFailedCloseBlocksQueuedReversalEntry(t *testing.T) {
+	enableRealTrading(t)
 	a, res, _ := liveAuto(t)
 	f := &failedCloseAutoAPI{}
 	f.balances = a.realTrade.Balances
@@ -353,6 +368,7 @@ func (f *pendingCloseAutoAPI) Close(context.Context, trading.Position) (trading.
 }
 
 func TestAutoReversalWaitsForObservedClose(t *testing.T) {
+	enableRealTrading(t)
 	a, res, _ := liveAuto(t)
 	f := &pendingCloseAutoAPI{}
 	f.balances = a.realTrade.Balances
@@ -383,6 +399,7 @@ func TestAutoReversalWaitsForObservedClose(t *testing.T) {
 }
 
 func TestAutoReversalWaitsForOldProtectionCleanup(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	f.positions = []trading.Position{{Symbol: "BTCUSDT", Side: "long", Amount: "0.002", MarkPrice: "80000", MarginMode: "cross", PositionSide: "net"}}
 	f.orders = []trading.Order{{ID: "old-stop", Symbol: "BTCUSDT", Side: "sell", Type: "stop", Algo: true, StopLoss: "70000"}}
@@ -411,6 +428,7 @@ func TestAutoReversalWaitsForOldProtectionCleanup(t *testing.T) {
 }
 
 func TestAutoCloseEstimateUsesContractFaceValue(t *testing.T) {
+	enableRealTrading(t)
 	for _, tc := range []struct {
 		chart, native string
 		known         bool
@@ -455,6 +473,7 @@ func (f *reconcilingAutoAPI) Orders(ctx context.Context, symbol string, history 
 }
 
 func TestAutoUnknownOutcomeResumesWhenExchangeIsReachable(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	f := &reconcilingAutoAPI{fail: true}
 	f.balances = a.realTrade.Balances
@@ -483,6 +502,7 @@ func TestAutoUnknownOutcomeResumesWhenExchangeIsReachable(t *testing.T) {
 }
 
 func TestAutoUnknownOutcomeStaysHaltedWhenOrderAbsentOnReachableExchange(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	f := &reconcilingAutoAPI{}
 	f.balances = a.realTrade.Balances

@@ -590,15 +590,17 @@ func (a *application) strategyDialog(t *ui.Theme, k palette) {
 
 				ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(54), mygostyle.NoShrink(true), mygostyle.Padding(0, 24), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.BorderColor(k.line), mygostyle.BorderWidth(1, 0, 0, 0)).Children(func() {
 					indID := active.ind.ID
-					ui.PrimaryButton(lang.T("应用到实盘")).Key("strat-auto").OnClick(func() {
-						// Go through the same binding path as the dialog's picker:
-						// changing a live strategy must stop an armed run instead
-						// of swapping signals under a still-running instance.
-						a.chooseStrategy(strategyChoice{indID: indID}, true)
-						a.autoState().Dialog = true
-						a.stratOpen = false
-						a.publishUI()
-					})
+					if realTradingEnabled {
+						ui.PrimaryButton(lang.T("应用到实盘")).Key("strat-auto").OnClick(func() {
+							// Go through the same binding path as the dialog's picker:
+							// changing a live strategy must stop an armed run instead
+							// of swapping signals under a still-running instance.
+							a.chooseStrategy(strategyChoice{indID: indID}, true)
+							a.autoState().Dialog = true
+							a.stratOpen = false
+							a.publishUI()
+						})
+					}
 					ui.Button(lang.T("参数设置")).Key("strat-settings").OnClick(func() {
 						a.stratOpen = false
 						a.publishUI()

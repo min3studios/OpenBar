@@ -16,6 +16,7 @@ import (
 // The live bar mirrors the paper bar: one lane with the PnL pill, order type,
 // size, 买入 / 卖出, the open position's controls, and the close button.
 func TestRealTradingBarLayout(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -80,6 +81,7 @@ func TestRealTradingBarLayout(t *testing.T) {
 // The clipped right-side status must reveal its full text in a tooltip above
 // the live bar when the pointer rests on it.
 func TestRealTradingBarHintTooltipShowsFullMessage(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -128,6 +130,7 @@ func TestRealTradingBarHintTooltipShowsFullMessage(t *testing.T) {
 // those controls trade the account's symbol, not the chart's. The position
 // row keeps 平仓 only — its 止盈止损 is dropped — followed by 切过去.
 func TestRealTradingBarPositionOnOtherSymbolKeepsOrderControls(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -164,6 +167,7 @@ func TestRealTradingBarPositionOnOtherSymbolKeepsOrderControls(t *testing.T) {
 
 // With an open position the lane adds 平仓 and 止盈止损, still on one line.
 func TestRealTradingBarWithPosition(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -197,6 +201,7 @@ func TestRealTradingBarWithPosition(t *testing.T) {
 // (BTC-USDT-SWAP at OKX); an open position there is still this chart's, so
 // the bar keeps its order controls instead of offering to switch away.
 func TestRealTradingBarPerpetualPositionIsHere(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.open("BTCUSDT.P", "1h")
 	a.loading, a.bars = false, fakeBars(600, 3_600_000)
@@ -218,6 +223,7 @@ func TestRealTradingBarPerpetualPositionIsHere(t *testing.T) {
 // The eye toggle after 止盈止损 hides the chart's order/PnL pills, keeps the
 // price lines, and can bring the pills back.
 func TestRealTagsToggleHidesChartPills(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.set.DrawTools = false
@@ -277,6 +283,7 @@ func TestRealTagsToggleHidesChartPills(t *testing.T) {
 // The live bar's leverage/account button lists saved API accounts. Picking
 // one makes it the default, rebinds the live bar and refreshes its data.
 func TestRealAccountSwitchFromToolbar(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	first := trading.Config{ID: "acct-a", Name: "账户A", Default: true, Exchange: trading.Binance, Market: trading.Spot, APIKey: "key-a", Secret: "secret-a"}
@@ -330,6 +337,7 @@ func TestRealAccountSwitchFromToolbar(t *testing.T) {
 // The live bar shows exchange leverage and lets the size switch between a
 // fixed quantity and a share of available funds, like the paper bar.
 func TestRealTradingBarLeverageAndSizeMode(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -368,6 +376,7 @@ func TestRealTradingBarLeverageAndSizeMode(t *testing.T) {
 
 // Opening real trading starts in percentage mode at 50% of available funds.
 func TestRealTradingDefaultsToPercent50(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.trading.Profiles = []trading.Config{{
 		ID: "test", Name: "test", Default: true,
@@ -400,6 +409,7 @@ func TestRealTradingDefaultsToPercent50(t *testing.T) {
 // The chart's 交易 shortcut lives at the end of the floating drawing bar,
 // just after 空头盈亏比, and only reveals the live bar — it never closes it.
 func TestChartTradeButtonOpensRealTradingBar(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.trading.Profiles = []trading.Config{{
 		ID: "test", Name: "test", Default: true,
@@ -429,6 +439,7 @@ func TestChartTradeButtonOpensRealTradingBar(t *testing.T) {
 
 // A profitable short keeps its entry price visible on the red side pill.
 func TestRealPositionTagShortProfit(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	a.trading.Profiles = []trading.Config{{
@@ -453,6 +464,7 @@ func TestRealPositionTagShortProfit(t *testing.T) {
 // The entry price on the chart pill must stay readable in every PnL state.
 // A profitable short used to paint red text on the red side field.
 func TestRealPositionEntryInkContrasts(t *testing.T) {
+	enableRealTrading(t)
 	k := paletteFor(false)
 	cases := []struct {
 		name, side, pnl string
@@ -476,6 +488,7 @@ func TestRealPositionEntryInkContrasts(t *testing.T) {
 
 // Percent sizing uses available quote, leverage and price; fixed uses the input.
 func TestRealOrderAmountModes(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	s := &a.realTrade
 	s.Config = trading.Config{Exchange: trading.Binance, Market: trading.Perpetual}
@@ -499,6 +512,7 @@ func TestRealOrderAmountModes(t *testing.T) {
 
 // A chart showing another symbol must never price this account's order.
 func TestRealOrderAmountIgnoresOtherChartPrice(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.open("ETHUSDT", "1h")
 	s := &a.realTrade
@@ -519,6 +533,7 @@ func TestRealOrderAmountIgnoresOtherChartPrice(t *testing.T) {
 
 // The statistics history is a table with a time column.
 func TestRealReportHistoryHasTimeColumn(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -547,6 +562,7 @@ func TestRealReportHistoryHasTimeColumn(t *testing.T) {
 // The exchange rule book must match the verified contract specs. In particular
 // the OKX face values that were previously wrong (BNB/AVAX/DOGE/TRX).
 func TestRealOrderSpecBook(t *testing.T) {
+	enableRealTrading(t)
 	cases := []struct {
 		ex        trading.Exchange
 		symbol    string
@@ -581,6 +597,7 @@ func TestRealOrderSpecBook(t *testing.T) {
 // Percent sizing must land on the exchange's lot size, never on an arbitrary
 // 6-decimal value, and must not exceed the funded notional (round down).
 func TestRealOrderAmountPercentRounding(t *testing.T) {
+	enableRealTrading(t)
 	check := func(ex trading.Exchange, symbol, price, want string, free float64) {
 		t.Helper()
 		a := testApp()
@@ -621,6 +638,7 @@ func TestRealOrderAmountPercentRounding(t *testing.T) {
 // A spot size rounds down at six decimals: rounding up asks for more quote
 // than the account has and the exchange rejects it.
 func TestRealOrderAmountSpotRoundsDown(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	s := &a.realTrade
 	s.Config = trading.Config{Exchange: trading.Bitget, Market: trading.Spot}
@@ -635,6 +653,7 @@ func TestRealOrderAmountSpotRoundsDown(t *testing.T) {
 // A tiny percentage that funds less than the minimum notional must be refused
 // rather than sent to the exchange and rejected there.
 func TestRealOrderAmountPercentBelowMinimum(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	s := &a.realTrade
 	s.Config = trading.Config{Exchange: trading.Binance, Market: trading.Perpetual}
@@ -653,6 +672,7 @@ func TestRealOrderAmountPercentBelowMinimum(t *testing.T) {
 // percentage size; an actual position still takes precedence. Another
 // symbol's leverage is never borrowed.
 func TestRealLeverageFromAccountSetting(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	s := &a.realTrade
 	s.Config = trading.Config{Exchange: trading.Binance, Market: trading.Perpetual}
@@ -711,6 +731,7 @@ func TestRealLeverageFromAccountSetting(t *testing.T) {
 // The quick stops control sits after 买入 / 卖出 and draws preset lines even
 // before the entry order exists.
 func TestRealQuickStopsAndChartPresets(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -756,6 +777,7 @@ func TestRealQuickStopsAndChartPresets(t *testing.T) {
 // The positions report lists every symbol. Closing a row must use that
 // position's own symbol, not the chart the toolbar happens to show.
 func TestReportCloseUsesReportedPositionSymbol(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	s := &a.realTrade
 	p := trading.Position{Symbol: "ETHUSDT", Side: "long", Amount: "2", EntryPrice: "3000"}
@@ -769,6 +791,7 @@ func TestReportCloseUsesReportedPositionSymbol(t *testing.T) {
 }
 
 func TestRealHistorySortedNewestFirst(t *testing.T) {
+	enableRealTrading(t)
 	orders := []trading.Order{
 		{ID: "old", Time: "1700000000000"},
 		{ID: "undated", Time: "n/a"},
@@ -791,6 +814,7 @@ func TestRealHistorySortedNewestFirst(t *testing.T) {
 }
 
 func TestRealReportHasPerformanceStats(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	s := &a.realTrade
 	s.On = true
@@ -832,6 +856,7 @@ func TestRealReportHasPerformanceStats(t *testing.T) {
 }
 
 func TestRealEntryPositionSide(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	s := &a.realTrade
 	s.PositionMode = "hedge"
@@ -856,6 +881,7 @@ func TestRealEntryPositionSide(t *testing.T) {
 // The live trading bar can be dragged by its grip and remembers where it
 // was dropped, like the favourites bar.
 func TestRealTradingBarDraggable(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.set.DrawTools = false
@@ -898,6 +924,7 @@ func TestRealTradingBarDraggable(t *testing.T) {
 // The bar is a single line now: the old status line moved to the right of
 // the controls, so its height stays within one lane.
 func TestRealTradingBarSingleLine(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -927,6 +954,7 @@ func TestRealTradingBarSingleLine(t *testing.T) {
 // The right-hand status/message slot is half as wide as before, and its text
 // is elided rather than stretching the toolbar.
 func TestRealTradingBarStatusWidth(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	s := &a.realTrade
@@ -966,6 +994,7 @@ func TestRealTradingBarStatusWidth(t *testing.T) {
 // Stop lines are red and take-profit lines green, and their chart labels
 // carry only the price — no 真实止损 / 真实止盈 words.
 func TestRealStopLineColorsAndLabels(t *testing.T) {
+	enableRealTrading(t)
 	k := paletteFor(true)
 	if got := realStopColor("sl", k.accent, k.down, k.up); got != k.down {
 		t.Fatalf("stop-loss colour = %v, want red", got)
@@ -1023,6 +1052,7 @@ func TestRealStopLineColorsAndLabels(t *testing.T) {
 // charts must keep each tag glued to its line: no lagging overlay frame and
 // no "step aside" nudge pushing the price away from the line.
 func TestRealStopTagsStickToLines(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.DrawTools = false
 	a.trading.Profiles = []trading.Config{{
@@ -1089,6 +1119,7 @@ func TestRealStopTagsStickToLines(t *testing.T) {
 // realProfileLabel stays blank when no account is set, so the report never
 // shows orphan bullets, and formats configured accounts in words.
 func TestRealReportEmptyProfileNoOrphanBullets(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.trading.Open = false
 	a.realTrade.ReportOpen = true

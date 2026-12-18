@@ -256,7 +256,7 @@ func realTimer(ctx context.Context, tick func()) {
 
 func (a *application) startRealPoll() {
 	s := &a.realTrade
-	if s.pollStop != nil {
+	if !realTradingEnabled || s.pollStop != nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -282,6 +282,9 @@ func (a *application) toggleRealTrading() {
 	s := &a.realTrade
 	if s.On {
 		a.stopRealTrading()
+		return
+	}
+	if !realTradingEnabled {
 		return
 	}
 	id, err := a.realIdentity()
@@ -445,7 +448,7 @@ func (a *application) shutdownRealTrading() {
 
 func (a *application) refreshRealTrading(history bool) {
 	s := &a.realTrade
-	if !s.On || s.Querying || s.Writing {
+	if !realTradingEnabled || !s.On || s.Querying || s.Writing {
 		return
 	}
 	a.syncRealIdentity()
@@ -592,7 +595,7 @@ func (a *application) realCanWrite() bool {
 // Writing/Pending lock still serializes every order, auto or manual.
 func (a *application) realAccountReady() bool {
 	s := &a.realTrade
-	return s.On && !s.Writing && !s.GuardBusy && s.JournalErr == "" && s.BalanceErr == "" && s.PositionErr == "" && s.OrderErr == "" && !s.Updated.IsZero() && time.Since(s.Updated) <= 12*time.Second
+	return realTradingEnabled && s.On && !s.Writing && !s.GuardBusy && s.JournalErr == "" && s.BalanceErr == "" && s.PositionErr == "" && s.OrderErr == "" && !s.Updated.IsZero() && time.Since(s.Updated) <= 12*time.Second
 }
 
 // realEntryPositionSide returns the positionSide the exchange accepts for a
@@ -744,6 +747,10 @@ func (a *application) confirmRealTrade() {
 	if s.Pending == nil {
 		return
 	}
+	if !realTradingEnabled {
+		s.Pending, s.Message = nil, errRealTradingOff().Error()
+		return
+	}
 	action := *s.Pending
 	// A strategy write in flight makes realCanWrite false. Keep the dialog's
 	// pending action so the user's confirmation is not silently discarded,
@@ -763,6 +770,10 @@ func (a *application) confirmAutoTrade() {
 	if s.AutoPending == nil {
 		return
 	}
+	if !realTradingEnabled {
+		s.AutoPending, s.Message = nil, errRealTradingOff().Error()
+		return
+	}
 	action := *s.AutoPending
 	s.AutoPending = nil
 	a.submitRealAction(action)
@@ -779,6 +790,10 @@ func (a *application) submitRealAction(action realAction) {
 		if action.Auto && action.AutoDone != nil {
 			action.AutoDone(errors.New(msg), msg)
 		}
+	}
+	if !realTradingEnabled {
+		fail(errRealTradingOff().Error())
+		return
 	}
 	// Manual orders must match the active chart's identity. Strategy orders
 	// carry the run's own frozen account; switching the toolbar account must
@@ -970,7 +985,7 @@ func (a *application) submitRealAction(action realAction) {
 }
 
 func (a *application) realJournalPath() string {
-	if a.file == "" {
+	if !realTradingEnabled || a.file == "" {
 		return ""
 	}
 	return filepath.Join(filepath.Dir(a.tradingPath()), "real-orders.json")
@@ -1082,10 +1097,19 @@ func realDecimalText(n *big.Rat) string {
 	return strings.TrimRight(strings.TrimRight(n.FloatString(18), "0"), ".")
 }
 
-func (a *application) resumeRealTradingProtection() { a.loadRealJournal(); a.startRealGuardian() }
+func (a *application) resumeRealTradingProtection() {
+	if !realTradingEnabled {
+		return
+	}
+	a.loadRealJournal()
+	a.startRealGuardian()
+}
 
 func (a *application) startRealGuardian() {
 	s := &a.realTrade
+	if !realTradingEnabled {
+		return
+	}
 	active := false
 	for _, in := range s.Journal.Intents {
 		if in.State != "complete" && in.State != "rejected" && in.State != "disabled" {

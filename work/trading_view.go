@@ -232,7 +232,7 @@ func (a *application) syncTradingIdentity() {
 }
 
 func (a *application) tradingPath() string {
-	if a.file == "" {
+	if !realTradingEnabled || a.file == "" {
 		return ""
 	}
 	return filepath.Join(filepath.Dir(a.file), "trading", "accounts.json")
@@ -240,7 +240,7 @@ func (a *application) tradingPath() string {
 
 func (a *application) openTrading() {
 	defer a.publishUI()
-	if a.modalOpen() {
+	if !realTradingEnabled || a.modalOpen() {
 		return
 	}
 	s := &a.trading
@@ -412,7 +412,12 @@ func (a *application) selectTradingProfile(cfg trading.Config) {
 	a.syncTradingIdentity()
 }
 
+// tradingClient is the only constructor of authenticated exchange clients, so
+// with the switch off nothing signs or sends a trading request.
 func (a *application) tradingClient(cfg trading.Config) (tradingAPI, error) {
+	if !realTradingEnabled {
+		return nil, errRealTradingOff()
+	}
 	if f := a.trading.makeClient; f != nil {
 		return f(cfg, a.bin.HTTP)
 	}

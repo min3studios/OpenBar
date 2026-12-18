@@ -47,7 +47,11 @@ func (a *application) toggleFav(kind string) {
 
 // favSize is the bar's width and height.
 func (a *application) favSize() (float32, float32) {
-	return 10 + favGrip + float32(len(a.set.FavTools))*(toolBtn+2) + 2 + favTradeW, toolBtn + 8
+	w := 10 + favGrip + float32(len(a.set.FavTools))*(toolBtn+2) + 2
+	if realTradingEnabled {
+		w += favTradeW
+	}
+	return w, toolBtn + 8
 }
 
 // favRoom is how far across and down the charts the bar's top left can go:
@@ -260,6 +264,9 @@ func (a *application) favButtons(t *ui.Theme, k palette, size, icon, tradeW floa
 	}
 	// The trading shortcut sits after the last drawing tool (the
 	// 空头盈亏比 button in the default layout), on the same bar.
+	if !realTradingEnabled {
+		return
+	}
 	trade := ui.ButtonBase().Key("fav-real-trade").Style(s.Width(tradeW), s.Height(size), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(5), s.Cursor(s.CursorPointer)).Label(lang.T("交易")).Tooltip(lang.T("显示真实交易工具栏"))
 	on := modelValue(a, func() bool { return a.realTrade.On })
 	trade.Style(s.Hover(s.Background(k.hover)), s.When(on, s.Background(k.chosen)))

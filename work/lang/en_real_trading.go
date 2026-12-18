@@ -3,6 +3,7 @@ package lang
 func init() {
 	for zh, enText := range map[string]string{
 		"真实交易":               "Real trading",
+		"真实交易已停用":            "Real trading is disabled",
 		"真实交易工具栏":            "Real trading toolbar",
 		"真实买入":               "Buy live",
 		"真实卖出":               "Sell live",

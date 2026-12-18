@@ -138,6 +138,7 @@ func liveAuto(t *testing.T) (*application, *pine.StrategyResult, *autoFakeAPI) {
 // A rejected order is journaled with its status but never counted as placed:
 // the run may retry on the next signal instead of hitting its order limit.
 func TestAutoRejectedOrderIsNotCounted(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	f := &rejectingAutoAPI{err: errors.New("exchange rejected the order")}
 	f.balances = a.realTrade.Balances
@@ -161,6 +162,7 @@ func TestAutoRejectedOrderIsNotCounted(t *testing.T) {
 // A pending-order refresh failure must not freeze new entries: balances and
 // positions are fresh, so the run keeps trading and journals the submission.
 func TestAutoEntryIgnoresOrderRefreshFailure(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	st := a.autoAccountStateFor(a.autoState().Cfg.Account)
 	st.OrderErr = "Exchange request failed on GET /api/v2/mix/order/orders-pending"
@@ -181,6 +183,7 @@ func TestAutoEntryIgnoresOrderRefreshFailure(t *testing.T) {
 // Position and order queries are advisory. A fresh balance is enough to place
 // and journal an entry; a read-only failure must not stall real risk.
 func TestAutoEntryIgnoresPositionAndOrderRefreshFailures(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	st := a.autoAccountStateFor(a.autoState().Cfg.Account)
 	st.PositionErr = "position endpoint down"
@@ -202,6 +205,7 @@ func TestAutoEntryIgnoresPositionAndOrderRefreshFailures(t *testing.T) {
 // An exit is sized from the position itself. A balance outage must never stop
 // a signal that reduces exposure, at either the bridge or dispatch layer.
 func TestAutoExitDoesNotNeedFreshBalance(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	at := a.autoState()
 	st := a.autoAccountStateFor(at.Cfg.Account)
@@ -227,6 +231,7 @@ func TestAutoExitDoesNotNeedFreshBalance(t *testing.T) {
 // A busy order slot delays the signal, including past its original deadline.
 // It must never turn the signal into a dropped or failed order.
 func TestBusyOrderSlotDefersSignalInsteadOfDropping(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	at := a.autoState()
 	last := closeLastBar(a)
@@ -260,6 +265,7 @@ func TestBusyOrderSlotDefersSignalInsteadOfDropping(t *testing.T) {
 // A halted run cannot send while the exchange answers, but signals on bars
 // that closed during the halt still leave an audit row.
 func TestHaltedRunJournalsNewSignals(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	at := a.autoState()
 	at.Halted = true
@@ -282,6 +288,7 @@ func TestHaltedRunJournalsNewSignals(t *testing.T) {
 // Every signal lands in the audit journal the moment it enters the queue,
 // even when the account is busy and the run cannot place the order yet.
 func TestAutoSignalJournaledWhenAccountBusy(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	at := a.autoState()
 	last := closeLastBar(a)
@@ -320,6 +327,7 @@ func (f *orderContextAPI) Orders(ctx context.Context, symbol string, history boo
 }
 
 func TestAutoAccountOrderQueryHasOwnBudget(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	f := &orderContextAPI{}
 	a.trading.makeClient = func(trading.Config, *http.Client) (tradingAPI, error) { return f, nil }
@@ -349,6 +357,7 @@ func (f *positionOrderFailureAPI) Orders(context.Context, string, bool) ([]tradi
 }
 
 func TestAutoSnapshotFreshWhenOnlyBalanceWorks(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	f := &positionOrderFailureAPI{bad: errors.New("endpoint down")}
 	a.trading.makeClient = func(trading.Config, *http.Client) (tradingAPI, error) { return f, nil }
@@ -367,6 +376,7 @@ func TestAutoSnapshotFreshWhenOnlyBalanceWorks(t *testing.T) {
 // A forming bar must never fire an order: only the last CLOSED bar counts,
 // and only once, even when the same signal is seen on later frames.
 func TestAutoTradeOnlyNewClosedBars(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	at := a.autoState()
 	last := closeLastBar(a)
@@ -406,6 +416,7 @@ func TestAutoTradeOnlyNewClosedBars(t *testing.T) {
 // chart other than the live bar's; an OKX perpetual, whose exchange symbol
 // is spelled differently from the chart's, arms.
 func TestAutoTradeArmingGuards(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.open("BTCUSDT.P", "1h")
 	a.loading, a.bars = false, fakeBars(600, 3_600_000)
@@ -457,6 +468,7 @@ func TestAutoTradeArmingGuards(t *testing.T) {
 // A reversal closes the long before it opens the short, one order per poll
 // once the account has refreshed; with shorts off it still closes the long.
 func TestAutoTradeReversalClosesFirst(t *testing.T) {
+	enableRealTrading(t)
 	for _, allowShort := range []bool{true, false} {
 		a, res, f := liveAuto(t)
 		a.set.AutoTrade.AllowShort = allowShort
@@ -488,6 +500,7 @@ func TestAutoTradeReversalClosesFirst(t *testing.T) {
 // Signals on bars that closed while the poll was not running (live trading
 // off, the machine asleep) are never sent late.
 func TestAutoTradeSkipsBarsClosedUnwatched(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	at := a.autoState()
 	last := closeLastBar(a)
@@ -511,6 +524,7 @@ func TestAutoTradeSkipsBarsClosedUnwatched(t *testing.T) {
 
 // A mirrored order leaves the manual toolbar's size and stops as they were.
 func TestAutoTradeKeepsManualToolbar(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	s := &a.realTrade
 	s.SizeMode, s.Amount, s.SL, s.TP = "percent", "", "", ""
@@ -533,6 +547,7 @@ func TestAutoTradeKeepsManualToolbar(t *testing.T) {
 // The auto account is selected in the strategy settings, frozen into a run,
 // and unaffected by switching the trading toolbar to another API account.
 func TestAutoAccountIgnoresToolbarSwitch(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	cfgA := a.trading.Profiles[0]
 	cfgB := cfgA
@@ -562,6 +577,7 @@ func TestAutoAccountIgnoresToolbarSwitch(t *testing.T) {
 // A close matches the position from the auto account's own cache, not a
 // same-symbol position cached by the trading toolbar for another account.
 func TestAutoExitUsesAutoAccountPositions(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	st := a.autoAccountStateFor(a.autoState().Cfg.Account)
 	st.Positions = []trading.Position{{Symbol: "BTCUSDT", Side: "long", Amount: "0.002", MarkPrice: "80000", MarginMode: "cross"}}
@@ -581,6 +597,7 @@ func TestAutoExitUsesAutoAccountPositions(t *testing.T) {
 // An exit may only close a position on the signal's side. An opposite live
 // position can belong to a manual trade and must be left untouched.
 func TestAutoExitRefusesOppositePosition(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	real := trading.Position{Symbol: "BTCUSDT", Side: "short", Amount: "-0.002",
 		EntryPrice: "110", MarkPrice: "100", MarginMode: "cross"}
@@ -611,6 +628,7 @@ func TestAutoExitRefusesOppositePosition(t *testing.T) {
 // Signals dropped before dispatch still land in the audit journal with the
 // exact reason, so an alert is never the only trace that a signal existed.
 func TestExpiredAutoSignalsAreJournaled(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	at := a.autoState()
 	sig := pine.StrategySignal{Time: 1700000000000, Kind: "entry", ID: "L", Side: 1,
@@ -629,6 +647,7 @@ func TestExpiredAutoSignalsAreJournaled(t *testing.T) {
 // The entry cap drops new entries but keeps queued exits so an open position
 // can always be flattened; reaching the cap does not disarm the run.
 func TestAutoEntryCapKeepsExits(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	long := trading.Position{Symbol: "BTCUSDT", Side: "long", Amount: "0.002", MarkPrice: "80000", MarginMode: "cross"}
 	f.positions = []trading.Position{long}
@@ -657,6 +676,7 @@ func TestAutoEntryCapKeepsExits(t *testing.T) {
 }
 
 func TestAutoAccountIDPersists(t *testing.T) {
+	enableRealTrading(t)
 	set := defaultSettings()
 	set.AutoTrade.AccountID = "acct-b"
 	b, err := json.Marshal(set)
@@ -671,6 +691,7 @@ func TestAutoAccountIDPersists(t *testing.T) {
 // Following shorts is off until the user turns it on, and off survives a
 // restart.
 func TestAutoTradeShortsOffByDefaultAndSaved(t *testing.T) {
+	enableRealTrading(t)
 	if defaultSettings().AutoTrade.AllowShort {
 		t.Fatal("shorts are followed by default")
 	}
@@ -689,6 +710,7 @@ func TestAutoTradeShortsOffByDefaultAndSaved(t *testing.T) {
 
 // Short signals are skipped when 允许做空 is off.
 func TestAutoTradeShortGuard(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	at := a.autoState()
 	a.set.AutoTrade.AllowShort = false
@@ -709,6 +731,7 @@ func TestAutoTradeShortGuard(t *testing.T) {
 
 // The settings dialog opens from the backtest report's apply button.
 func TestStrategyReportApplyOpensAutoDialog(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.addIndicator(kindOfMust(t, "strat_ma_cross"))
 	a.stratOpen = true
@@ -733,6 +756,7 @@ func TestStrategyReportApplyOpensAutoDialog(t *testing.T) {
 // The auto-trade dialog offers an editable signal message with the list of
 // usable placeholders below it.
 func TestAutoDialogSignalMessage(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoState().Dialog = true
 	tt := newTester(a, true)
@@ -751,6 +775,7 @@ func TestAutoDialogSignalMessage(t *testing.T) {
 // The auto-trade dialog lists all strategies, not just those on the chart,
 // and switching the strategy rebinds the live bridge.
 func TestAutoDialogStrategyPicker(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoState().Dialog = true
 	tt := newTester(a, true)
@@ -789,6 +814,7 @@ func TestAutoDialogStrategyPicker(t *testing.T) {
 
 // The live toolbar shows the auto button and its state.
 func TestRealBarAutoButton(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	tt := newTester(a, true)
 	tt.Frame()
@@ -803,6 +829,7 @@ func TestRealBarAutoButton(t *testing.T) {
 
 // The default trend strategy compiles, is a strategy and emits signals.
 func TestDefaultTrendStrategyIsUsable(t *testing.T) {
+	enableRealTrading(t)
 	k, ok := kindOf("strat_trend")
 	if !ok || k.script == nil {
 		t.Fatal("no built-in trend strategy")
@@ -857,6 +884,7 @@ func injectAutoResult(t *testing.T, a *application, res *pine.StrategyResult) {
 // Every live order's result sends a desktop notification when enabled, and
 // posts a JSON webhook when set, regardless of who placed the order.
 func TestNotifyRealTrade(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.set.TradeNotify.On = true
 	var desk string
@@ -878,6 +906,7 @@ func TestNotifyRealTrade(t *testing.T) {
 }
 
 func TestOrderConfirmSwitches(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	for _, tc := range []struct {
 		kind, side string
@@ -909,6 +938,7 @@ func TestOrderConfirmSwitches(t *testing.T) {
 // Strategy signal alerts use TradingView's common JSON field names and are
 // sent only once for a newly closed bar.
 func TestStrategySignalWebhook(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	posts := 0
 	var body []byte
@@ -955,6 +985,7 @@ func TestStrategySignalWebhook(t *testing.T) {
 // account, not the size the entry would have opened. Without one it must be
 // zero rather than a number a copy bot could use to leave a partial close.
 func TestSignalLiveAmountCloseUsesPosition(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.armAutoTrade()
 	run := &a.autoTrade
@@ -977,6 +1008,7 @@ func TestSignalLiveAmountCloseUsesPosition(t *testing.T) {
 // amount actually submitted. The chart frame must stay silent even though it
 // sees the signal first: its price and balance snapshot can both be stale.
 func TestArmedRunPostsSignalOnlyFromOrderPath(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	a.armAutoTrade()
 	posts := 0
@@ -1015,6 +1047,7 @@ func TestArmedRunPostsSignalOnlyFromOrderPath(t *testing.T) {
 // A locally rejected entry (here a short with 允许做空 off) must never tell a
 // copy bot to open that position: its live amount is explicitly zero.
 func TestRejectedEntryAlertHasZeroAmount(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.armAutoTrade()
 	var body []byte
@@ -1039,6 +1072,7 @@ func TestRejectedEntryAlertHasZeroAmount(t *testing.T) {
 // A custom message template has every {{placeholder}} filled from the signal;
 // the shape is whatever the user wrote, JSON or plain text.
 func TestSignalMessageTemplate(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	posts := 0
 	var body string
@@ -1073,6 +1107,7 @@ func TestSignalMessageTemplate(t *testing.T) {
 // The documented Bitget and OKX alert templates must render with every
 // placeholder filled; a leftover {{...}} would be rejected by the exchange.
 func TestSignalMessageExchangeTemplates(t *testing.T) {
+	enableRealTrading(t)
 	const okx = `{"action":"{{strategy.order.action}}","instrument":"{{ticker}}","signalToken":"TOKEN","timestamp":"{{timenow}}","maxLag":"300","investmentType":"base","amount":"{{strategy.order.contracts}}","id":"{{strategy.order.id}}","marketPositionSize":"{{strategy.market_position_size}}","marketPosition":"{{strategy.market_position}}","prevMarketPosition":"{{strategy.prev_market_position}}","prevMarketPositionSize":"{{strategy.prev_market_position_size}}"}`
 	const bitget = `{"action":"{{strategy.order.action}}","symbol":"{{ticker}}","time":"{{timenow}}","price":"{{close}}","positionSize":"{{strategy.position_size}}","prevMarketPosition":"{{strategy.prev_market_position}}","contracts":"{{strategy.order.contracts}}","marketPosition":"{{strategy.market_position}}"}`
 	for _, tc := range []struct {
@@ -1113,6 +1148,7 @@ func TestSignalMessageExchangeTemplates(t *testing.T) {
 
 // A blank message falls back to the default JSON template.
 func TestSignalMessageBlankUsesDefault(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	var body []byte
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1140,6 +1176,7 @@ func TestSignalMessageBlankUsesDefault(t *testing.T) {
 // The signal-alert test builds entry and exit alerts from the chart's
 // strategy, market and configured size, then POSTs the preview to the URL.
 func TestSimSignalPreviewAndSend(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	res.Signals = []pine.StrategySignal{
 		{Kind: "entry", ID: "Long", Side: 1, Price: 100},
@@ -1193,6 +1230,7 @@ func TestSimSignalPreviewAndSend(t *testing.T) {
 // Percent sizing in the preview follows the live account when connected and
 // the strategy's equity when it is not, so the test works before arming.
 func TestSimSignalPercentSizing(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	res.InitialCapital, res.Equity = 2000, 4000
 	injectAutoResult(t, a, res)
@@ -1214,6 +1252,7 @@ func TestSimSignalPercentSizing(t *testing.T) {
 
 // The auto-trade dialog exposes the test controls next to the signal template.
 func TestAutoDialogSimSignal(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoState().Dialog = true
 	a.addIndicator(kindOfMust(t, "strat_ma_cross"))
@@ -1240,6 +1279,7 @@ func TestAutoDialogSimSignal(t *testing.T) {
 // signal. A changed preview/status and a switched test signal must repaint;
 // otherwise the buttons look dead even though their callbacks ran.
 func TestAutoDialogSimControlsRepaint(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoState().Dialog = true
 	a.addIndicator(kindOfMust(t, "strat_ma_cross"))
@@ -1271,6 +1311,7 @@ func TestAutoDialogSimControlsRepaint(t *testing.T) {
 }
 
 func TestTradeSettingsOrderConfirm(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	tt := newTester(a, true)
 	openSettings(t, tt, "交易")
@@ -1290,6 +1331,7 @@ func TestTradeSettingsOrderConfirm(t *testing.T) {
 // Switching a confirmation off submits from the button in one step, with no
 // review dialog; with it on, the same button only prepares the action.
 func TestSkippedConfirmationSubmitsDirectly(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	s := &a.realTrade
 	s.SizeMode, s.Amount = "fixed", "0.001"
@@ -1315,6 +1357,7 @@ func TestSkippedConfirmationSubmitsDirectly(t *testing.T) {
 // toolbar rebinds to the new account and reloads its own balance cache, while
 // the strategy's isolated account cache stays untouched.
 func TestToolbarAccountSwitchKeepsManualOrdersWorking(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	s := &a.realTrade
 	cfgA := s.Config
@@ -1363,6 +1406,7 @@ func TestToolbarAccountSwitchKeepsManualOrdersWorking(t *testing.T) {
 // rejected (Bitget 40762). When leverage is unknown, sizing falls back to 1x
 // and the note discloses the guess.
 func TestAutoPercentSizingUsesRealLeverage(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	run := a.autoState()
 	st := a.autoAccountStateFor(run.Cfg.Account)
@@ -1399,6 +1443,7 @@ func TestAutoPercentSizingUsesRealLeverage(t *testing.T) {
 // strategy script's backtest quantity. A copy bot reading contracts=0.2054
 // would try to open ~9700 USDT on a 180 USDT account and be rejected.
 func TestSignalAlertUsesAccountSizedAmount(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.set.AutoTrade.SignalMessage = defaultSignalMessage
 	a.set.AutoTrade.SizePct = 0.01
@@ -1435,6 +1480,7 @@ func TestSignalAlertUsesAccountSizedAmount(t *testing.T) {
 // The records tab must say why a webhook was not sent. A running strategy is
 // no longer a reason: an enabled alert follows the signal either way.
 func TestSignalHookStateReasons(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.set.AutoTrade.SignalHook, a.set.AutoTrade.SignalWebhook = true, "https://hook.invalid/signal"
 	at := a.autoState()
@@ -1459,6 +1505,7 @@ func TestSignalHookStateReasons(t *testing.T) {
 // A rejected signal is journaled with its full reason and still raises the
 // configured alert. No order was submitted, but the signal happened.
 func TestAutoEntryFailureRecordedAndAlerts(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	var body string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1497,6 +1544,7 @@ func TestAutoEntryFailureRecordedAndAlerts(t *testing.T) {
 // A close signal with no live position is likewise recorded, not just shown
 // as a transient run error, and the alert still goes out.
 func TestAutoExitFailureRecordedAndAlerts(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	var body string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1527,6 +1575,7 @@ func TestAutoExitFailureRecordedAndAlerts(t *testing.T) {
 // fund. With an account configured, live_* stays at zero until sizing works;
 // the legacy script quantity remains available under strategy.order.*.
 func TestSignalAlertStaleBalanceNeverUsesScriptQty(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.set.AutoTrade.SignalMessage = `{"contracts":"{{live_amount}}","positionSize":"{{live_position_size}}","script":"{{strategy.order.contracts}}"}`
 	st := a.autoAccountStateFor(a.autoState().Cfg.Account)
@@ -1550,6 +1599,7 @@ func TestSignalAlertStaleBalanceNeverUsesScriptQty(t *testing.T) {
 // A balance refresh failure must be visible on the run instead of looking
 // like a silently stuck "信号待处理", and must clear once the account recovers.
 func TestAutoAccountRefreshFailureVisibleInRunStatus(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	at := a.autoState()
 	st := a.autoAccountStateFor(at.Cfg.Account)
@@ -1584,6 +1634,7 @@ func TestAutoAccountRefreshFailureVisibleInRunStatus(t *testing.T) {
 // minutes old; trading on it produces the wrong size (and Bitget 40762). The
 // sizing path must refuse the order until the account poll refreshes it.
 func TestAutoPercentSizingRequiresFreshBalance(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	run := a.autoState()
 	st := a.autoAccountStateFor(run.Cfg.Account)
@@ -1624,6 +1675,7 @@ func TestAutoPercentSizingRequiresFreshBalance(t *testing.T) {
 // The two paths use separate slots; only an in-flight exchange write delays
 // an automatic order.
 func TestManualPendingDoesNotBlockAutoOrder(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	at := a.autoState()
 	last := closeLastBar(a)
@@ -1647,6 +1699,7 @@ func TestManualPendingDoesNotBlockAutoOrder(t *testing.T) {
 // when neither is armed. Taking the first match previously silenced or
 // mis-priced the second account's alert.
 func TestStoppedAccountsOnSharedChartGetOwnAlerts(t *testing.T) {
+	enableRealTrading(t)
 	a, res := armedAuto(t)
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	hook := &bridgeHookTransport{}
@@ -1694,6 +1747,7 @@ func TestStoppedAccountsOnSharedChartGetOwnAlerts(t *testing.T) {
 // Editing a run's account changes its key while the exchange is still
 // answering. The stable binding id must carry the result to the same run.
 func TestAutoResultFollowsRunIDAfterKeyChange(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	run := a.autoState()
 	run.RunID, run.Session, run.Key = "stable-id", "session-1", "old-key"
@@ -1714,6 +1768,7 @@ func TestAutoResultFollowsRunIDAfterKeyChange(t *testing.T) {
 // guard: the run halts until a human verifies the venue, because an old
 // position could otherwise be added to or hedged by the next signal.
 func TestClosingGuardHaltsRun(t *testing.T) {
+	enableRealTrading(t)
 	a, res, f := liveAuto(t)
 	at := a.autoState()
 	last := closeLastBar(a)
@@ -1747,6 +1802,7 @@ func TestClosingGuardHaltsRun(t *testing.T) {
 // A long exit must never close a short that happens to be the only position
 // on the account: that short may belong to a manual trade.
 func TestExitDoesNotCloseOppositePosition(t *testing.T) {
+	enableRealTrading(t)
 	pos := []trading.Position{{Symbol: "BTCUSDT", Side: "short", Amount: "-1", MarkPrice: "100"}}
 	id := realIdentity{Config: trading.Config{Exchange: trading.Binance, Market: trading.Perpetual}, Symbol: "BTCUSDT"}
 	if got := autoPositionForExit(pos, id, 1); got != nil {
@@ -1760,6 +1816,7 @@ func TestExitDoesNotCloseOppositePosition(t *testing.T) {
 // Changing a bound indicator into a non-strategy must visibly stop the run
 // instead of leaving it armed with no signals.
 func TestNonStrategyIndicatorPausesRun(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	at := a.autoState()
 	at.IndID = a.indicators[0].ID
