@@ -5,6 +5,6 @@ bad=$(echo "$staged" | grep -E '(^|/)zz_[^/]*_test\.go$|^outputs/|(^|/)\.env$' |
 if [ -n "$bad" ]; then echo "pre-commit: do not commit scratch/secret files:" >&2; echo "$bad" >&2; exit 1; fi
 gofiles=$(echo "$staged" | grep '\.go$' || true)
 if [ -n "$gofiles" ]; then
-  unfmt=$(gofmt -l $gofiles)
+  gofmt_bin="$(cd work && go env GOROOT)/bin/gofmt"; unfmt=$("$gofmt_bin" -l $gofiles)
   if [ -n "$unfmt" ]; then echo "pre-commit: run gofmt on:" >&2; echo "$unfmt" >&2; exit 1; fi
 fi
