@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"candle/market"
+	"candle/of"
 )
 
 // liveApp is the app against Binance, without a window, and run, which
@@ -351,23 +352,23 @@ func TestMicroReplay(t *testing.T) {
 	t.Logf("%.1f minutes, %d trades, rows of %v", mins, len(tape), step)
 	type variant struct {
 		name string
-		abs  absOptions
+		abs  of.AbsorptionOptions
 		ice  iceOptions
 	}
-	loose := absDefault
-	loose.minRatio = 0.5
+	loose := of.DefaultAbsorption
+	loose.MinRatio = 0.5
 	looser := loose
-	looser.minShare = 0.3
+	looser.MinShare = 0.3
 	loosest := looser
-	loosest.minRatio = 0.25
+	loosest.MinRatio = 0.25
 	dust := iceDefault
 	dust.minShown = 0
 	shown3 := iceDefault
 	shown3.minShown = 3
-	for _, v := range []variant{{"Order Flow Screener's", absDefault, dust}, {"minShown 1 (default)", absDefault, iceDefault},
-		{"minShown 3", absDefault, shown3}, {"absorption minRatio 0.5", loose, iceDefault}, {"absorption minRatio 0.5 minShare 0.3", looser, iceDefault},
+	for _, v := range []variant{{"Order Flow Screener's", of.DefaultAbsorption, dust}, {"minShown 1 (default)", of.DefaultAbsorption, iceDefault},
+		{"minShown 3", of.DefaultAbsorption, shown3}, {"absorption minRatio 0.5", loose, iceDefault}, {"absorption minRatio 0.5 minShare 0.3", looser, iceDefault},
 		{"absorption minRatio 0.25 minShare 0.3", loosest, iceDefault}} {
-		m := micro{abs: absorption{o: v.abs}, ice: icebergs{o: v.ice}}
+		m := micro{abs: of.Absorber{Opt: v.abs}, ice: icebergs{o: v.ice}}
 		var top market.OrderBook
 		var newest int64
 		var events []microEvent
@@ -389,7 +390,9 @@ func TestMicroReplay(t *testing.T) {
 			for _, x := range r.Trades {
 				tr := market.Trade{T: int64(x[0]), Price: x[1], Qty: x[2], Buy: x[3] == 1}
 				m.q, m.n, newest = m.q+tr.Qty, m.n+1, tr.T
-				events = append(events, m.abs.onTrade(tr, step)...)
+				for _, e := range m.abs.OnTrade(tr, step) {
+					events = append(events, microEvent{bid: e.Bid, price: e.Price, start: e.Start, time: e.Time, volume: e.Volume, ratio: e.Ratio})
+				}
 				if len(top.Bids) > 0 {
 					m.ice.onTrade(tr, top)
 				}

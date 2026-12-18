@@ -10,22 +10,24 @@ import (
 
 	"candle/lang"
 	"candle/market"
+	"candle/of"
 )
 
 // The order flow kinds, worked out from the chart's every trade, which the
 // footprint brings in (footprint.go): summed into its bars as they come,
 // so a bar's flow is its trades' however they came, streamed, paged back,
-// from a day's archive or from the cache.
-const (
-	bigTradeRatio  = 5   // a trade this many times the session's average one is big
-	bigTradeWarmup = 50  // and only once the session has had this many trades
-	divTicks       = 2   // a divergence's price moves at least this many ticks
-	divShare       = 0.1 // and its CVD at least this share of the window's volume
-	// flowReach is how far back before the newest bar the trades are
-	// brought for the order flow kinds, at most: a day's trades are a
-	// download of their own, today's paged back a thousand at a time.
-	flowReach = 2 * dayMs
-)
+// from a day's archive or from the cache. The values are worked out in
+// package of.
+
+// flowReach is how far back before the newest bar the trades are brought for
+// the order flow kinds, at most: a day's trades are a download of their own,
+// today's paged back a thousand at a time.
+const flowReach = 2 * dayMs
+
+// The order flow kinds' sessions are the UTC day, however the chart cuts its
+// day lines (Chart.BreakZone): Binance's daily bars and the trades' archive
+// are the UTC day's, and flowNeed brings the trades back to its start.
+var flowSession = of.UTC
 
 // tradeRevs numbers the changes to any chart's trades, so that a revision
 // is never one another footprint had.
@@ -35,7 +37,7 @@ var tradeRevs atomic.Int64
 // bars' trades, fl[i] bar i's, nil where they are not all in.
 type tradeFlowKind struct {
 	session bool // its values run from the start of each UTC day: the trades reach back to it
-	calc    func(a *application, bars []market.Bar, fl []*fpBar, p []float64, out [][]float64)
+	calc    func(a *application, bars []market.Bar, fl []*of.BarFlow, p []float64, out [][]float64)
 }
 
 func (k tradeFlowKind) wants() liveWant {
@@ -55,11 +57,13 @@ func (k tradeFlowKind) fill(a *application, bars []market.Bar, p []float64, out 
 		return
 	}
 	iv := a.intervalMs()
-	fl := make([]*fpBar, len(bars))
+	fl := make([]*of.BarFlow, len(bars))
 	for i, b := range bars {
 		if fp.complete(b.T, iv) {
-			if fl[i] = fp.bars[b.T]; fl[i] == nil {
-				fl[i] = &fpBar{} // no trade in it
+			if fb := fp.bars[b.T]; fb != nil {
+				fl[i] = &fb.BarFlow
+			} else {
+				fl[i] = &of.BarFlow{} // no trade in it
 			}
 		}
 	}
@@ -155,126 +159,22 @@ func (a *application) tradesNeed() int64 {
 	return need
 }
 
-// calcCVD is the cumulative delta, bought less sold, from the first bar
-// whose trades are in, starting over after one whose are not; and where
-// price and CVD set off opposite ways over p[0] bars, both by enough, its
-// value marked bullish (out[1]: price down, CVD up) or bearish (out[2]), on
-// the bar the divergence begins.
-func calcCVD(a *application, bars []market.Bar, fl []*fpBar, p []float64, out [][]float64) {
-	cum, run := 0.0, 0 // run: bars in a row with their trades in
-	w := int(p[0])
-	tick := a.tick(a.symbol)
-	last := 0
-	for i, b := range fl {
-		if b == nil {
-			run, last = 0, 0
-			continue
-		}
-		if run == 0 {
-			cum = 0
-		}
-		run++
-		cum += b.Buy - b.Sell
-		out[0][i] = cum
-		if w <= 0 || run <= w {
-			continue
-		}
-		j := i - w
-		vol := 0.0
-		for _, x := range fl[j+1 : i+1] {
-			vol += x.Buy + x.Sell
-		}
-		d := divergence(bars[i].C-bars[j].C, out[0][i]-out[0][j], vol, tick)
-		if d != 0 && d != last {
-			mark := 1
-			if d < 0 {
-				mark = 2
-			}
-			out[mark][i] = cum
-		}
-		last = d
-	}
+// calcCVD is the cumulative delta over fl, with its divergences over p[0]
+// bars (of.CVD).
+func calcCVD(a *application, bars []market.Bar, fl []*of.BarFlow, p []float64, out [][]float64) {
+	of.CVD(bars, fl, int(p[0]), a.tick(a.symbol), out)
 }
 
-// divergence is 1 where price fell by at least divTicks while the CVD rose
-// by at least divShare of the volume traded meanwhile, -1 for the other way
-// round, else 0.
-func divergence(priceMove, cvdMove, volume, tick float64) int {
-	if math.Abs(priceMove) < tick*divTicks || volume <= 0 || math.Abs(cvdMove) < volume*divShare {
-		return 0
-	}
-	switch {
-	case priceMove < 0 && cvdMove > 0:
-		return 1
-	case priceMove > 0 && cvdMove < 0:
-		return -1
-	}
-	return 0
+// calcSessionVWAP is the VWAP of each UTC day's trades so far and its bands
+// (of.SessionVWAP).
+func calcSessionVWAP(a *application, bars []market.Bar, fl []*of.BarFlow, _ []float64, out [][]float64) {
+	of.SessionVWAP(bars, fl, flowSession, a.intervalMs(), out)
 }
 
-// sessionOf is the open time of the session bar t is in: its UTC day's, or,
-// for bars a day long or longer, its own.
-func sessionOf(t, ivMs int64) int64 {
-	if ivMs >= dayMs {
-		return t
-	}
-	return t - t%dayMs
-}
-
-// calcSessionVWAP is the VWAP of each UTC day's trades so far, Σpq/Σq, and
-// it ±1σ and ±2σ, σ = √(Σp²q/Σq − VWAP²): only for a day whose trades are in
-// from its start.
-func calcSessionVWAP(a *application, bars []market.Bar, fl []*fpBar, _ []float64, out [][]float64) {
-	iv := a.intervalMs()
-	var q, pq, p2q float64
-	day, ok := int64(math.MinInt64), false
-	for i, b := range fl {
-		if d := sessionOf(bars[i].T, iv); d != day {
-			day, ok = d, bars[i].T == d
-			q, pq, p2q = 0, 0, 0
-		}
-		if ok = ok && b != nil; !ok {
-			continue
-		}
-		q, pq, p2q = q+b.Buy+b.Sell, pq+b.PQ, p2q+b.P2Q
-		if q <= 0 {
-			continue
-		}
-		vwap := pq / q
-		sd := math.Sqrt(max(0, p2q/q-vwap*vwap))
-		out[0][i], out[1][i], out[2][i], out[3][i], out[4][i] = vwap, vwap+sd, vwap-sd, vwap+2*sd, vwap-2*sd
-	}
-}
-
-// calcBigTrades is each bar's largest trade bought (out[0], its price;
-// out[2], what it was worth) and sold (out[1], out[3]) where it is at least
-// p[0] times the session's average trade so far, once the session has had
-// bigTradeWarmup trades. The session is the UTC day, from the first bar of
-// it whose trades are in.
-func calcBigTrades(a *application, bars []market.Bar, fl []*fpBar, p []float64, out [][]float64) {
-	iv := a.intervalMs()
-	ratio := p[0]
-	var q float64
-	var n int
-	day := int64(math.MinInt64)
-	for i, b := range fl {
-		if d := sessionOf(bars[i].T, iv); d != day || b == nil {
-			day, q, n = d, 0, 0
-		}
-		if b == nil {
-			continue
-		}
-		q, n = q+b.Buy+b.Sell, n+b.N
-		if n < bigTradeWarmup {
-			continue
-		}
-		avg := q / float64(n)
-		for side, t := range [2]market.Trade{b.bigBuy, b.bigSell} {
-			if t.Qty > 0 && t.Qty >= ratio*avg {
-				out[side][i], out[side+2][i] = t.Price, t.Price*t.Qty
-			}
-		}
-	}
+// calcBigTrades is each bar's largest trades bought and sold where p[0]
+// times the UTC day's average one (of.BigTrades).
+func calcBigTrades(a *application, bars []market.Bar, fl []*of.BarFlow, p []float64, out [][]float64) {
+	of.BigTrades(bars, fl, flowSession, a.intervalMs(), p[0], out)
 }
 
 // paintBigTrades draws the big trades in sight as bubbles at their prices,
@@ -319,33 +219,10 @@ func nanZero(v float64) float64 {
 	return v
 }
 
-// calcVolZ is each bar's volume as a z-score against the p[0] bars before
-// it, their sample standard deviation, once there are min(p[0], 10) of
-// them; out[1] has it too where it reaches p[1].
+// calcVolZ is each bar's volume as a z-score against the p[0] bars before it,
+// and flagged where it reaches p[1] (of.VolZ).
 func calcVolZ(b []market.Bar, _ func(int) float64, p []float64, out [][]float64, from int) {
-	w := int(p[0])
-	least := max(2, min(w, 10))
-	for i := from; i < len(b); i++ {
-		out[0][i], out[1][i] = math.NaN(), math.NaN()
-		n := min(i, w)
-		if n < least {
-			continue
-		}
-		sum, sq := 0.0, 0.0
-		for _, x := range b[i-n : i] {
-			sum, sq = sum+x.V, sq+x.V*x.V
-		}
-		mean := sum / float64(n)
-		sd := math.Sqrt(max(0, (sq-float64(n)*mean*mean)/float64(n-1)))
-		z := 0.0
-		if sd > 0 {
-			z = (b[i].V - mean) / sd
-		}
-		out[0][i] = z
-		if z >= p[1] {
-			out[1][i] = z
-		}
-	}
+	of.VolZ(b, int(p[0]), p[1], from, out)
 }
 
 func init() {
@@ -369,7 +246,7 @@ func init() {
 			fill: []int{1, 2}, live: tradeFlowKind{session: true, calc: calcSessionVWAP}},
 		indKind{key: "bigtrades", short: "BigTrades", name: "大单成交", alias: "订单流 Big trades 大单 气泡 巨鲸 whale",
 			decimals: -1, category: "订单流",
-			params: []paramDef{pnum("倍数", bigTradeRatio, 1, 100, 0.5)},
+			params: []paramDef{pnum("倍数", of.BigTradeRatio, 1, 100, 0.5)},
 			plots: []plotDef{line("买入", "#2962ff"), line("卖出", barDown),
 				{name: "买入金额", hidden: true}, {name: "卖出金额", hidden: true}},
 			live: tradeFlowKind{session: true, calc: calcBigTrades}, paint: paintBigTrades},

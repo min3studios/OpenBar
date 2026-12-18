@@ -11,26 +11,17 @@ import (
 
 	"candle/lang"
 	"candle/market"
+	"candle/of"
 )
 
-// Absorption: heavy aggressive volume at one price that fails to move the
-// price through it. Iceberg: a level on the book that keeps refilling after
+// Absorption (package of): heavy aggressive volume at one price that fails
+// to move the price through it. Iceberg: a level on the book that keeps refilling after
 // more than it showed has traded against it. Both are heuristics, worked
 // out from the trades and the book as they stream, from when they began.
 const (
-	absKeep   = 30   // the windows the average window is over
 	iceWarmup = 50   // the trades the average trade needs first
 	microKeep = 2000 // the events kept
 )
-
-// absOptions tune the absorption detector.
-type absOptions struct {
-	windowMs int64   // the windows the trades are summed in
-	minRatio float64 // a row's volume at least this many average windows' total
-	minShare float64 // and this share of the window's volume on its side
-	slack    int64   // the price may trade this many rows through it
-	warmup   int     // the windows the average needs before any
-}
 
 // iceOptions tune the iceberg detector.
 type iceOptions struct {
@@ -42,18 +33,15 @@ type iceOptions struct {
 	minShown  float64 // and first showed at least this many
 }
 
-// The detectors' settings: Order Flow Screener's, but for minShown, which
-// it does not have (0). A level showing dust that the price runs through is
-// refilled by the next orders at the best price, as any is: two twenty
-// minutes of BTC's perpetual found 9 and 7 such "icebergs", each first
-// showing 0.002 to 0.009 BTC, and none else; replayed, the 7 held a minute
-// as often as the price did at the same moments (2 and 3 of 7). Loosened,
-// absorption held no more often either (6 of 11 and 6): its thresholds
-// stay, finding none in either recording.
-var (
-	absDefault = absOptions{windowMs: 10_000, minRatio: 1, minShare: 0.5, slack: 1, warmup: 6}
-	iceDefault = iceOptions{minTraded: 1.5, minRefill: 0.5, idleMs: 3_000, maxAgeMs: 30_000, minPrint: 10, minShown: 1}
-)
+// The detectors' settings (of.DefaultAbsorption for absorption): Order Flow
+// Screener's, but for minShown, which it does not have (0). A level showing
+// dust that the price runs through is refilled by the next orders at the
+// best price, as any is: two twenty minutes of BTC's perpetual found 9 and 7
+// such "icebergs", each first showing 0.002 to 0.009 BTC, and none else;
+// replayed, the 7 held a minute as often as the price did at the same
+// moments (2 and 3 of 7). Loosened, absorption held no more often either (6
+// of 11 and 6): its thresholds stay, finding none in either recording.
+var iceDefault = iceOptions{minTraded: 1.5, minRefill: 0.5, idleMs: 3_000, maxAgeMs: 30_000, minPrint: 10, minShown: 1}
 
 // microEvent is an absorption or an iceberg found: the side that held
 // (bid: buyers absorbed the selling), at price, from start to time (Unix
@@ -66,78 +54,6 @@ type microEvent struct {
 	start, time  int64
 	volume       float64
 	ratio, shown float64 // shown: what an iceberg's level first showed
-}
-
-type absWindow struct {
-	start               int64
-	buy, sell           map[int64]float64 // by row
-	buyTotal, sellTotal float64
-	high, low, closeRow int64
-}
-
-// absorption finds absorptions in the trades as they come, rows tick high.
-type absorption struct {
-	o      absOptions
-	w      *absWindow
-	totals []float64
-}
-
-func (d *absorption) onTrade(t market.Trade, tick float64) []microEvent {
-	start := t.T - t.T%d.o.windowMs
-	var out []microEvent
-	if d.w != nil && start > d.w.start {
-		out = d.close(tick)
-		d.w = nil
-	}
-	if d.w == nil {
-		d.w = &absWindow{start: start, buy: map[int64]float64{}, sell: map[int64]float64{}, high: math.MinInt64, low: math.MaxInt64}
-	}
-	w := d.w
-	row := int64(math.Round(t.Price / tick))
-	if t.Buy {
-		w.buy[row] += t.Qty
-		w.buyTotal += t.Qty
-	} else {
-		w.sell[row] += t.Qty
-		w.sellTotal += t.Qty
-	}
-	w.high, w.low, w.closeRow = max(w.high, row), min(w.low, row), row
-	return out
-}
-
-func (d *absorption) close(tick float64) []microEvent {
-	w := d.w
-	ready := len(d.totals) >= d.o.warmup
-	avg := 0.0
-	for _, v := range d.totals {
-		avg += v
-	}
-	if ready {
-		avg /= float64(len(d.totals))
-	}
-	d.totals = append(d.totals, w.buyTotal+w.sellTotal)
-	if len(d.totals) > absKeep {
-		d.totals = d.totals[1:]
-	}
-	if !ready || avg <= 0 {
-		return nil
-	}
-	var out []microEvent
-	o := d.o
-	end := w.start + o.windowMs
-	for row, v := range w.sell { // sellers hitting one bid while the price holds at or above it
-		if v < avg*o.minRatio || v < w.sellTotal*o.minShare || w.low < row-o.slack || w.closeRow < row {
-			continue
-		}
-		out = append(out, microEvent{bid: true, price: float64(row) * tick, start: w.start, time: end, volume: v, ratio: v / avg})
-	}
-	for row, v := range w.buy { // buyers lifting one offer while it holds at or below it
-		if v < avg*o.minRatio || v < w.buyTotal*o.minShare || w.high > row+o.slack || w.closeRow > row {
-			continue
-		}
-		out = append(out, microEvent{price: float64(row) * tick, start: w.start, time: end, volume: v, ratio: v / avg})
-	}
-	return out
 }
 
 type iceKey struct {
@@ -228,7 +144,7 @@ func (ic *icebergs) evaluate(now int64, avg float64) []microEvent {
 // micro is a chart's detectors and what they found, from the trades
 // streamed: the main thread's.
 type micro struct {
-	abs    absorption
+	abs    of.Absorber
 	ice    icebergs
 	q      float64 // the trades streamed, for the average trade
 	n      int
@@ -239,13 +155,15 @@ type micro struct {
 func (a *application) microTrades(fp *footprint, trades []market.Trade) {
 	m := &fp.micro
 	if m.ice.c == nil {
-		m.abs.o, m.ice.o = absDefault, iceDefault
+		m.abs.Opt, m.ice.o = of.DefaultAbsorption, iceDefault
 	}
 	f := a.books[a.symbol]
 	var found []microEvent
 	for _, t := range trades {
 		m.q, m.n = m.q+t.Qty, m.n+1
-		found = append(found, m.abs.onTrade(t, fp.step)...)
+		for _, e := range m.abs.OnTrade(t, fp.step) {
+			found = append(found, microEvent{bid: e.Bid, price: e.Price, start: e.Start, time: e.Time, volume: e.Volume, ratio: e.Ratio})
+		}
 		if f != nil && f.rev != 0 {
 			m.ice.onTrade(t, f.top)
 		}

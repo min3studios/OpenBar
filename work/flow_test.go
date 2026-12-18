@@ -163,19 +163,3 @@ func TestVolumeZScore(t *testing.T) {
 		t.Fatalf("a flat baseline: %v", out[0][11])
 	}
 }
-
-// A divergence needs both moves big enough: the price two ticks, the CVD a
-// tenth of the volume traded meanwhile.
-func TestDivergence(t *testing.T) {
-	for _, c := range []struct {
-		price, cvd, vol float64
-		want            int
-	}{
-		{-3, 20, 100, 1}, {3, -20, 100, -1}, {3, 20, 100, 0},
-		{-1, 20, 100, 0}, {-3, 5, 100, 0}, {-3, 20, 0, 0},
-	} {
-		if got := divergence(c.price, c.cvd, c.vol, 1); got != c.want {
-			t.Errorf("price %+v, CVD %+v of %v: %d, want %d", c.price, c.cvd, c.vol, got, c.want)
-		}
-	}
-}
