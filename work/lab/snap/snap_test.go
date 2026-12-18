@@ -46,7 +46,7 @@ func TestBuildCore(t *testing.T) {
 	// The shown EMA 33 is the primitive on the closes of the closed bars, and the
 	// background has the 200 but not a second 33.
 	ema := of.EMA(of.Closes(in.Bars[:e]), 33)
-	if len(s.Indicators) != 2 || s.Indicators[0].Kind != "ema" || !s.Indicators[0].Shown || s.Indicators[1].Shown || s.Indicators[1].Params[0] != 200 {
+	if len(s.Indicators) != 5 || s.Indicators[0].Kind != "ema" || !s.Indicators[0].Shown || s.Indicators[1].Shown || s.Indicators[1].Params[0] != 200 {
 		t.Fatalf("indicators = %+v", s.Indicators)
 	}
 	got := s.Indicators[0]

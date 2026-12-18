@@ -85,7 +85,8 @@ const DefaultPriorBars = 6
 
 // background is what is computed at every capture, whatever was shown, at
 // default parameters: the evidence the explainer matches against.
-var background = []IndicatorReq{{Kind: "ema", Params: []float64{33}}, {Kind: "ema", Params: []float64{200}}}
+var background = []IndicatorReq{{Kind: "ema", Params: []float64{33}}, {Kind: "ema", Params: []float64{200}},
+	{Kind: "svwap"}, {Kind: "cvd"}, {Kind: "bigtrades"}}
 
 // ID is the id of a snapshot of symbol at t0: its UTC time to the second (the
 // millisecond if it has one) and the symbol's letters and digits, so the same
@@ -132,6 +133,11 @@ func (in Input) Validate() error {
 	}
 	if in.Target != 0 && (long && in.Target <= in.Entry || !long && in.Target >= in.Entry) {
 		return fmt.Errorf("%w: %s at %v, target %v", ErrTarget, in.Side, in.Entry, in.Target)
+	}
+	for i := 1; i < len(in.Trades); i++ {
+		if in.Trades[i].T < in.Trades[i-1].T {
+			return fmt.Errorf("%w: trades are not in time order, at %d", ErrInput, i)
+		}
 	}
 	for i := 1; i < len(in.Bars); i++ {
 		if in.Bars[i].T < in.Bars[i-1].T+in.IntervalMs {

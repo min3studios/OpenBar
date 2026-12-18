@@ -84,7 +84,7 @@ The snapshot is plain data, built from Flow’s own structs rather than from pix
   "market": {"symbol": "BTCUSDT.P", "venue": "binance-usdm", "interval": "5m", "tick": 0.1, "fpStep": 5},
   "t0": 1766068320000,
   "position": {"side": "long", "entry": 96422.0, "stop": 96371.5, "target": 96655.0, "placedOnBar": 1766068200000},
-  "bars": {"from": 1765981800000, "to": 1766068200000, "source": "klines"},
+  "bars": {"from": 1765981800000, "to": 1766067900000, "count": 288, "source": "klines"},
   "indicators": [
     {"kind": "ema", "params": [33], "shown": true, "atT0": [96388.4], "lastN": 20},
     {"kind": "ema", "params": [200], "shown": true, "atT0": [96590.2]},
@@ -104,7 +104,8 @@ The snapshot is plain data, built from Flow’s own structs rather than from pix
       {"kind": "bigTrade", "side": "buy", "price": 96418.0, "t": 1766068305000, "qty": 41.0}
     ]
   },
-  "context": {"session": {"day": "2026-12-18", "dayStart": "utc", "zone": "Africa/Johannesburg"}, "profiles": {"priorSession": {"poc": 96640, "vah": 96910, "val": 96405}}},
+  "context": {"session": {"day": "2026-12-18", "dayStart": "utc", "zone": "Africa/Johannesburg"}, "profiles": {"priorSession": {"poc": 96640, "vah": 96910, "val": 96405}},
+    "levels": {"sessionHigh": 96480.5, "sessionLow": 96378.0, "priorHigh": 96990.0, "priorLow": 96310.5}},
   "note": "swept the lows, absorbed, back over the 33",
   "screenshot": "snapshots/snap_20261218_1432_btcp.png"
 }
@@ -113,8 +114,9 @@ The snapshot is plain data, built from Flow’s own structs rather than from pix
 Rules for building it:
 
 - **As-of t0, always.** Indicators and order-flow kinds are recomputed on bars and trades cut at t0, not read from the live series, because you usually mark trades on past bars with the future visible.
+- **The open entry bar.** The bar holding t0 is still open at t0. Its own open, high, low and close are not used: indicators of bar close are read on the last bar closed by t0 (`bars.to`, `bars.count` bars from `bars.from`), and what is known at each trade (session VWAP, big trades, the session's high and low) also takes in the entry bar's trades up to and including t0. The same input cut at t0 or whole gives the same snapshot byte for byte.
 - **Shown versus background.** What is on the chart is captured with `shown: true` and is the primary evidence of intent. The explainer also computes a fixed background set (section below) with `shown: false`, used for matching and counterexamples, never promoted to a rule without asking.
-- **Hindsight flags.** A drawing with any point after t0 (the fib above), a VPVR over the visible range, or a swing that only confirmed after t0 gets `hindsight: true`. It can still explain intent, but the spec must replace it with a rule that is knowable at t0.
+- **Hindsight flags.** A drawing with any point after t0 (the fib above), a VPVR over the visible range, or a swing that only confirmed after t0 (a swing is known at the close of the k-th bar after it) gets `hindsight: true`; the chart's side says which drawings sit on a swing or a visible range. It can still explain intent, but the spec must replace it with a rule that is knowable at t0.
 - **Order-flow completeness.** `complete` is false when Flow doesn’t hold every trade back to the session start. The capture then fetches the gap from `DayTrades` before the explainer runs.
 - **Your note.** The Confirm dialog has one optional text line. A sentence like “swept the lows, absorbed, back over the 33” removes most of the ambiguity before the model sees anything.
 - **Screenshot.** `GET /api/snapshot.png` is stored for the audit trail and for the model as a secondary view, never as the source of a number.
