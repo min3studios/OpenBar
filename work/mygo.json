@@ -6,8 +6,8 @@
   "icon": "assets/icon-macos.png",
   "resources": ["../LICENSE", "../licenses"],
   "updates": {
-    "publicKey": "a02RsNUjs3R+Dutl5itxgaAErsY9JDRnij90mtMWObI=",
-    "github": "margbug01/OpenBar",
+    "publicKey": "OdRLdK2WYrjsqlgLIxOVZNHbRmCPb8c8NKvmJ1Er/ZI=",
+    "github": "min3studios/OpenBar",
     "changelog": "../CHANGELOG.md"
   }
 }
