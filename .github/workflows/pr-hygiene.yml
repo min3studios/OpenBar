@@ -1,0 +1,30 @@
+name: PR hygiene
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  naming:
+    name: Branch and title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch name and PR title
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='feat|fix|perf|refactor|chore|docs|test|release'
+          fail=0
+          if ! [[ "$BRANCH" =~ ^($types)/[a-z0-9][a-z0-9._-]*$ ]]; then
+            echo "::error::Branch '$BRANCH' must look like <type>/<kebab-summary> (types: ${types//|/, })."
+            fail=1
+          fi
+          if ! [[ "$TITLE" =~ ^($types)(\([a-z0-9 ._-]+\))?!?:\ .+ ]]; then
+            echo "::error::PR title '$TITLE' must be a conventional commit: type(scope): summary."
+            fail=1
+          fi
+          exit $fail
