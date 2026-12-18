@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Apply strict protection to main. Needs admin: gh auth status.
-# Usage: tools/branch-protection.sh owner/repo
+# Usage: [APPROVALS=1 CODEOWNER_REVIEW=true] tools/branch-protection.sh owner/repo
+# Defaults suit a solo maintainer (GitHub bars approving your own PR): every change
+# still needs a PR and green checks. Raise APPROVALS once a second reviewer exists.
 set -euo pipefail
 repo=${1:?usage: branch-protection.sh owner/repo}
 gh api -X PUT "repos/$repo/branches/main/protection" --input - <<JSON
@@ -10,7 +12,7 @@ gh api -X PUT "repos/$repo/branches/main/protection" --input - <<JSON
     "Cross-compile & Tools", "Branch and title", "Hygiene"
   ]},
   "enforce_admins": true,
-  "required_pull_request_reviews": {"required_approving_review_count": 1, "dismiss_stale_reviews": true, "require_code_owner_reviews": true},
+  "required_pull_request_reviews": {"required_approving_review_count": ${APPROVALS:-0}, "dismiss_stale_reviews": true, "require_code_owner_reviews": ${CODEOWNER_REVIEW:-false}},
   "required_linear_history": true,
   "allow_force_pushes": false,
   "allow_deletions": false,
