@@ -198,8 +198,7 @@ func (a *application) closeIntraday() {
 }
 
 // dayBars are the bars opening in [from, to): of a minute where the feed
-// still has all of them, else of 5 minutes (Eastmoney keeps a day of
-// minutes); none where it has neither.
+// still has all of them, else of 5 minutes; none where it has neither.
 func dayBars(ctx context.Context, feed market.Feed, sym string, from, open, to int64) ([]market.Bar, string, error) {
 	for _, iv := range []string{"1m", "5m"} {
 		bars, whole, err := barsIn(ctx, feed, sym, iv, from, open, to)
@@ -216,7 +215,7 @@ func dayBars(ctx context.Context, feed market.Feed, sym string, from, open, to i
 // barsIn pages back from to until it reaches open, a page of a thousand at
 // a time (a day of Binance's minutes takes two), and keeps the bars from
 // from to to. whole is whether the feed's bars go back to open, so that none
-// of the day's are missing: Eastmoney's minutes begin at today's.
+// of the day's are missing: a feed's minutes may begin at today's.
 // shortcut: a market's first day reads as missing when it opens late; fine while nobody looks at listing days.
 func barsIn(ctx context.Context, feed market.Feed, sym, iv string, from, open, to int64) (bars []market.Bar, whole bool, err error) {
 	end := to - 1
@@ -325,9 +324,9 @@ func (a *application) intradayDialog(t *ui.Theme, k palette) {
 				case failed > 0:
 					msg, detail = lang.T("分时没加载上"), err
 				case d.span == 1:
-					msg, detail = lang.T("这一天的分时拿不到"), lang.T("数据源只留最近一段时间的分钟线（东方财富约一个半月），更早的日子没有")
+					msg, detail = lang.T("这一天的分时拿不到"), lang.T("数据源只留最近一段时间的分钟线，更早的日子没有")
 				default:
-					msg, detail = lang.T("这几天的分时都拿不到"), lang.T("数据源只留最近一段时间的分钟线（东方财富约一个半月），更早的日子没有")
+					msg, detail = lang.T("这几天的分时都拿不到"), lang.T("数据源只留最近一段时间的分钟线，更早的日子没有")
 				}
 				if msg != "" {
 					box.Children(func() {

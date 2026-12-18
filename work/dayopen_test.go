@@ -36,7 +36,7 @@ func TestDayOpens(t *testing.T) {
 	if _, ok := a.change("BTCUSDT", q); ok {
 		t.Fatal("a move before the day's open is in")
 	}
-	a.askDayOpens([]string{"BTCUSDT", "SSE:600519"})
+	a.askDayOpens([]string{"BTCUSDT", "SHFE:au"})
 	a.askDayOpens([]string{"BTCUSDT"}) // asked already
 	if len(spawned) != 1 {
 		t.Fatalf("%d asked", len(spawned))
@@ -51,9 +51,9 @@ func TestDayOpens(t *testing.T) {
 	if got, ok := a.change("BTCUSDT", q); !ok || math.Abs(got-0.01) > 1e-9 {
 		t.Fatalf("move %v %v, want +1%%", got, ok)
 	}
-	// A stock's is Eastmoney's, since the last close.
-	if got, ok := a.change("SSE:600519", market.Ticker{Open: 100, Last: 102}); !ok || math.Abs(got-0.02) > 1e-9 {
-		t.Fatalf("a stock's move %v %v", got, ok)
+	// A future's is its feed's, since the last close.
+	if got, ok := a.change("SHFE:au", market.Ticker{Open: 100, Last: 102}); !ok || math.Abs(got-0.02) > 1e-9 {
+		t.Fatalf("a future's move %v %v", got, ok)
 	}
 
 	// Another beginning of the day is another open, asked for again.

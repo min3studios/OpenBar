@@ -9,13 +9,11 @@ import (
 	"errors"
 	"hash/fnv"
 	"image"
-	"image/color"
 	_ "image/png"
 	"math"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 	"unicode"
@@ -45,7 +43,10 @@ const (
 	// halvings for good, and some logos come at 1534×1225 (SanDisk's):
 	// 10 MB kept to draw 44 pixels.
 	iconPixels = 64
-	iconLimit  = 128
+	// iconSourceMax is the largest source whose scaler is kept for the next
+	// icon: Binance's are alike in size.
+	iconSourceMax = 4 * iconPixels
+	iconLimit     = 128
 )
 
 // icons is where the icons are at. Like the rest of application it belongs
@@ -131,19 +132,13 @@ func (a *application) icon(coin string) *ui.Bitmap {
 		ic.used[coin] = ic.clock
 		return b
 	}
-	var u string
-	decode := decodeIcon
-	if code, ok := strings.CutPrefix(coin, "US:"); ok { // a stock's logo: no list to ask
-		u, decode = market.StockLogo(code), decodeLogo
-	} else {
-		if ic.urls == nil {
-			a.loadIcons(false)
-			return nil
-		}
-		u = ic.urls[coin]
-		if u == "" && !ic.asked { // a coin listed since the list was kept
-			a.loadIcons(true)
-		}
+	if ic.urls == nil {
+		a.loadIcons(false)
+		return nil
+	}
+	u := ic.urls[coin]
+	if u == "" && !ic.asked { // a coin listed since the list was kept
+		a.loadIcons(true)
 	}
 	if u == "" || ic.busy[coin] || time.Since(ic.failed[coin]) < iconRetry {
 		return nil
@@ -156,14 +151,14 @@ func (a *application) icon(coin string) *ui.Bitmap {
 		data, err := os.ReadFile(file)
 		var b *ui.Bitmap
 		if err == nil {
-			b, err = decode(data)
+			b, err = decodeIcon(data)
 		}
 		if err != nil { // not kept yet, or damaged
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			data, err = fetch(ctx, u)
 			cancel()
 			if err == nil {
-				if b, err = decode(data); err == nil {
+				if b, err = decodeIcon(data); err == nil {
 					writeFile(file, data)
 				}
 			}
@@ -211,7 +206,7 @@ func decodeIcon(data []byte) (*ui.Bitmap, error) {
 	if sz := img.Bounds().Size(); sz.X <= iconPixels && sz.Y <= iconPixels {
 		return ui.NewBitmap(img), nil
 	}
-	return ui.NewBitmap(shrink(img, iconPixels, nil)), nil
+	return ui.NewBitmap(shrink(img, iconPixels)), nil
 }
 
 // CatmullRom.NewScaler reuses the filter weights and row scratch for icons
@@ -224,7 +219,7 @@ type iconScaler struct {
 var iconKernel atomic.Pointer[iconScaler]
 
 // shrink is img made n across at most, its shape kept.
-func shrink(img image.Image, n int, buf []byte) *image.RGBA {
+func shrink(img image.Image, n int) *image.RGBA {
 	sz := img.Bounds().Size()
 	w, h := sz.X, sz.Y
 	switch {
@@ -234,14 +229,9 @@ func shrink(img image.Image, n int, buf []byte) *image.RGBA {
 	default:
 		w, h = max(1, w*n/h), n
 	}
-	var small *image.RGBA
-	if len(buf) >= 4*w*h {
-		small = &image.RGBA{Pix: buf[:4*w*h], Stride: 4 * w, Rect: image.Rect(0, 0, w, h)}
-	} else {
-		small = image.NewRGBA(image.Rect(0, 0, w, h))
-	}
+	small := image.NewRGBA(image.Rect(0, 0, w, h))
 	var scaler xdraw.Scaler = xdraw.CatmullRom
-	if sz.X <= logoSide && sz.Y <= logoSide {
+	if sz.X <= iconSourceMax && sz.Y <= iconSourceMax {
 		size := [4]int{w, h, sz.X, sz.Y}
 		k := iconKernel.Load()
 		if k == nil || k.size != size {
@@ -254,141 +244,11 @@ func shrink(img image.Image, n int, buf []byte) *image.RGBA {
 	return small
 }
 
-// decodeLogo decodes a company's logo as the disc it shows on.
-func decodeLogo(data []byte) (*ui.Bitmap, error) {
-	img, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, err
-	}
-	return ui.NewBitmap(logoDisc(img)), nil
-}
-
-// The discs a logo goes on that has no tile of its own: white, or dark for
-// one drawn in white for a dark page (Invesco's QQQ).
-var (
-	logoWhite = color.RGBA{0xff, 0xff, 0xff, 0xff}
-	logoDark  = color.RGBA{0x1e, 0x22, 0x2d, 0xff}
-)
-
-// logoDisc is a company's logo made a disc iconPixels across. FMP's logos
-// are a mark on nothing (Tesla's) or on a square tile of a color (Equinix's
-// white, iShares' blue), its corners rounded at times (PDD's): put as it is
-// in a disc, the tile shows as a square in it. The disc is the tile's color,
-// else white, or dark for a mark mostly light; the mark, the room around it
-// cut off, fills it, its diagonal logoInk of the disc's width.
-func logoDisc(img image.Image) *image.RGBA {
-	scratch := logoScratch.Get().(*[4 * logoSide * logoSide]byte)
-	defer logoScratch.Put(scratch)
-	src := shrink(img, logoSide, scratch[:])
-	bg, tiled := logoTile(src)
-	if tiled { // what of a rounded tile's corners shows past the disc
-		clipToDisc(src, bg)
-	}
-	mark, light := logoMark(src, bg, tiled)
-	fill := bg
-	switch {
-	case tiled:
-	case light:
-		fill = logoDark
-	default:
-		fill = logoWhite
-	}
-	n := iconPixels
-	out := image.NewRGBA(image.Rect(0, 0, n, n))
-	xdraw.Draw(out, out.Bounds(), &image.Uniform{fill}, image.Point{}, xdraw.Src)
-	w, h := float64(mark.Dx()), float64(mark.Dy())
-	s := logoInk * float64(n) / math.Hypot(w, h)
-	dw, dh := max(1, int(math.Round(w*s))), max(1, int(math.Round(h*s)))
-	at := image.Rect((n-dw)/2, (n-dh)/2, (n-dw)/2+dw, (n-dh)/2+dh)
-	xdraw.CatmullRom.Scale(out, at, src, mark, xdraw.Over, nil)
-	clipToDisc(out, color.RGBA{})
-	return out
-}
-
-// logoInk is how much of a logo's disc the mark spans corner to corner.
-const logoInk = 0.84
-const logoSide = 4 * iconPixels
-
-var logoScratch = sync.Pool{New: func() any { return new([4 * logoSide * logoSide]byte) }}
-
-// logoTile is the color of the tile a logo is drawn on: what the middles of
-// its four sides agree on, opaque. A mark on nothing has none.
-func logoTile(img *image.RGBA) (color.RGBA, bool) {
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	in := max(2, min(w, h)*6/100)
-	c := img.RGBAAt(b.Min.X+w/2, b.Min.Y+in)
-	if c.A < 0xf0 {
-		return color.RGBA{}, false
-	}
-	for _, p := range []image.Point{{w / 2, h - 1 - in}, {in, h / 2}, {w - 1 - in, h / 2}} {
-		if !sameInk(img.RGBAAt(b.Min.X+p.X, b.Min.Y+p.Y), c) {
-			return color.RGBA{}, false
-		}
-	}
-	return c, true
-}
-
-// sameInk is whether two opaque colors look the same: a tile's faint gradient
-// (SpaceX's) is one color.
-func sameInk(p, q color.RGBA) bool {
-	d := func(a, b uint8) int { return max(int(a)-int(b), int(b)-int(a)) }
-	return p.A >= 0xf0 && q.A >= 0xf0 && d(p.R, q.R)+d(p.G, q.G)+d(p.B, q.B) < 48
-}
-
-// logoMark is where a logo's mark is, apart from its tile or the nothing
-// around it, and whether it is mostly light.
-func logoMark(img *image.RGBA, bg color.RGBA, tiled bool) (image.Rectangle, bool) {
-	var mark image.Rectangle
-	var ink, light int
-	b := img.Bounds()
-	for y := b.Min.Y; y < b.Max.Y; y++ {
-		for x := b.Min.X; x < b.Max.X; x++ {
-			c := img.RGBAAt(x, y)
-			if c.A < 0x20 || tiled && sameInk(c, bg) {
-				continue
-			}
-			mark = mark.Union(image.Rect(x, y, x+1, y+1))
-			ink += int(c.A)
-			// premultiplied: light against its own alpha
-			if 299*int(c.R)+587*int(c.G)+114*int(c.B) > 820*int(c.A) {
-				light += int(c.A)
-			}
-		}
-	}
-	if mark.Empty() {
-		return b, false
-	}
-	return mark, light*4 > ink*3
-}
-
-// clipToDisc paints what of img lies past the disc inscribed in it with
-// out, its edge smoothed.
-func clipToDisc(img *image.RGBA, out color.RGBA) {
-	b := img.Bounds()
-	cx, cy := float64(b.Min.X+b.Max.X)/2, float64(b.Min.Y+b.Max.Y)/2
-	r := float64(min(b.Dx(), b.Dy())) / 2
-	for y := b.Min.Y; y < b.Max.Y; y++ {
-		for x := b.Min.X; x < b.Max.X; x++ {
-			in := math.Max(0, math.Min(1, r-math.Hypot(float64(x)+0.5-cx, float64(y)+0.5-cy)+0.5))
-			if in == 1 {
-				continue
-			}
-			c := img.RGBAAt(x, y)
-			mix := func(a, b uint8) uint8 { return uint8(math.Round(float64(a)*in + float64(b)*(1-in))) }
-			img.SetRGBA(x, y, color.RGBA{mix(c.R, out.R), mix(c.G, out.G), mix(c.B, out.B), mix(c.A, out.A)})
-		}
-	}
-}
-
-// symIcon is sym's icon, size across: a coin's picture, the logo of the stock
-// a perpetual follows, a badge for a future, and until a picture is in, the
-// first letter of its code.
+// symIcon is sym's icon, size across: a coin's picture, a badge for a metal
+// or an oil, a letter for a future, and until a picture is in, the first
+// letter of its code.
 func (a *application) symIcon(sym string, size float32) ui.Element {
 	base, _ := a.names(sym)
-	if logo := a.logoOf(sym); logo != "" {
-		return a.marketIcon(logo, base, size, true)
-	}
 	if b, ok := a.badgeOf(sym); ok {
 		return badgeDisc(lang.T(b.text), mygostyle.Hex(b.color), size)
 	}
@@ -396,32 +256,11 @@ func (a *application) symIcon(sym string, size float32) ui.Element {
 		return letterDisc(base, size)
 	}
 	coin := iconCoin(base)
-	return a.marketIcon(coin, coin, size, false)
+	return a.marketIcon(coin, coin, size)
 }
 
-// logoOf is the stock whose logo sym wears, "US:NVDA": a perpetual's on it;
-// "" for none.
-func (a *application) logoOf(sym string) string {
-	if !market.IsPerp(sym) || a.infos[sym].Desc != "股票永续" {
-		return ""
-	}
-	base, _ := a.names(sym)
-	if code, ok := perpStocks[base]; ok {
-		return code
-	}
-	return "US:" + base
-}
-
-// perpStocks are the stock perpetuals whose code is not the US stock's:
-// SK hynix's Korean shares by its US one, Berkshire's B shares with a dash.
-// One on no US stock (TENCENT) finds no logo and keeps its letter.
-var perpStocks = map[string]string{"SKHYNIX": "US:SKHY", "BRKB": "US:BRK-B"}
-
-// badgeOf is sym's badge: an index's, or the metal a perpetual trades.
+// badgeOf is sym's badge: the metal or oil a perpetual trades.
 func (a *application) badgeOf(sym string) (badge, bool) {
-	if b, ok := badges[sym]; ok {
-		return b, true
-	}
 	if !market.IsPerp(sym) || a.infos[sym].Desc != "商品永续" {
 		return badge{}, false
 	}
@@ -431,12 +270,6 @@ func (a *application) badgeOf(sym string) (badge, bool) {
 }
 
 type badge struct{ text, color string }
-
-// badges are the marks of the indices, as TradingView has them: on a color
-// of their own, where a letter would make two of them look alike.
-var badges = map[string]badge{
-	"SSE:000001": {"上证", "#1d4ed8"}, "HKEX:HSI": {"恒指", "#d92d20"},
-}
 
 // perpBadges are the exchanges' commodity perpetuals' by what they trade: the
 // metals and the oils. COPPER has its letter.
@@ -471,11 +304,10 @@ func iconCoin(base string) string {
 	return base
 }
 
-// coinIcon is coin's icon, size across, as a disc: the picture, or its first
+// marketIcon is key's icon, size across, as a disc: the picture, or its first
 // letter until there is one.
-func (a *application) marketIcon(key, fallback string, size float32, ring bool) ui.Element {
+func (a *application) marketIcon(key, fallback string, size float32) ui.Element {
 	box := ui.Box().Style(mygostyle.Width(size), mygostyle.Height(size), mygostyle.NoShrink(true))
-	c := ui.Current()
 	shown := a.icon(key)
 	// A mounted row owns its displayed icon even after the cache evicts it.
 	bitmap := modelValue(a, func() *ui.Bitmap {
@@ -496,15 +328,7 @@ func (a *application) marketIcon(key, fallback string, size float32, ring bool) 
 				letterDisc(fallback, size)
 				return
 			}
-			pic := ui.Image(b).Style(mygostyle.Width(size), mygostyle.Height(size), mygostyle.Radius(size/2))
-			if ring {
-				pic.Style(mygostyle.BorderWidth(1), mygostyle.BorderColor(func() mygostyle.Color {
-					if c.Theme().Dark {
-						return mygostyle.RGBA(255, 255, 255, .16)
-					}
-					return mygostyle.RGBA(0, 0, 0, .08)
-				}))
-			}
+			ui.Image(b).Style(mygostyle.Width(size), mygostyle.Height(size), mygostyle.Radius(size/2))
 		})
 	})
 }

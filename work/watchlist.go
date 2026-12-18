@@ -15,7 +15,7 @@ import (
 	"candle/market"
 )
 
-// The watchlist goes by market: coins, futures and stocks each under a
+// The watchlist goes by market: coins, perpetuals and futures each under a
 // heading of their own, in the order the headings were dragged to. A click
 // on a heading folds its section away or opens it; rows drag up and down
 // within their section.
@@ -23,7 +23,7 @@ import (
 type watchSection struct{ key, label string }
 
 // sections are the markets the watchlist parts, in their first order.
-var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约"}, {"futures", "期货"}, {"cn", "A股"}, {"hk", "港股"}}
+var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约"}, {"futures", "期货"}}
 
 // venueSections are the data sources that are no asset class of their own: a
 // market of theirs goes into a section of the source, which shows while one of
@@ -35,10 +35,6 @@ func sectionOf(sym string) string {
 	switch {
 	case market.IsCnFuture(sym):
 		return "futures"
-	case strings.HasPrefix(sym, "SSE:"), strings.HasPrefix(sym, "SZSE:"):
-		return "cn"
-	case strings.HasPrefix(sym, "HKEX:"):
-		return "hk"
 	case market.IsOanda(sym):
 		return "oanda"
 	case market.IsBiquote(sym):

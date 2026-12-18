@@ -54,7 +54,6 @@ func testApp() *application { return testAppFrom(defaultSettings()) }
 // testAppFrom is testApp started on set, as from a settings file.
 func testAppFrom(set settings) *application {
 	a := newApplication(set, "", market.Binance{HTTP: offlineHTTP}, func(f func()) { f() })
-	a.east.HTTP = offlineHTTP
 	a.webhookHTTP = offlineHTTP
 	a.spawn = func(func()) {}
 	a.set.DrawTools = true // the tests draw from the column, which starts folded away

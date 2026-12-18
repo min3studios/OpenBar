@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"slices"
 
-	"candle/market"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -74,75 +73,29 @@ func squarify(weights []float64, r ui.Rect) []ui.Rect {
 	return out
 }
 
-// mktTile is a stock's place on the map, rows[i] of what was laid out.
+// mktTile is a coin's place on the map, rows[i] of what was laid out.
 type mktTile struct {
 	r ui.Rect
 	i int
 }
 
-// mktGroup is a sector's place, its name over its stocks when it has room.
-type mktGroup struct {
-	name string
-	r    ui.Rect
-	head float32 // the name's strip, 0 when it has no room or is the only one
-}
-
-const (
-	mktHead      = 17 // a sector's name over it
-	mktSectorGap = 4  // between sectors
-)
-
-// layoutMarketMap lays rows out in r: the sectors by their weight, then
-// each sector's stocks by theirs. Stocks weighing nothing are left off.
-func layoutMarketMap(rows []market.Stock, weight func(market.Stock) float64, r ui.Rect) ([]mktGroup, []mktTile) {
-	type group struct {
-		name  string
-		total float64
-		idx   []int
-	}
-	var groups []*group
-	by := map[string]*group{}
+// layoutMarketMap lays rows out in r by their weight, the largest first.
+// Coins weighing nothing are left off.
+func layoutMarketMap(rows []mktRow, weight func(mktRow) float64, r ui.Rect) []mktTile {
+	var idx []int
 	for i, s := range rows {
-		w := weight(s)
-		if w <= 0 {
-			continue
-		}
-		g := by[s.Sector]
-		if g == nil {
-			g = &group{name: s.Sector}
-			by[s.Sector] = g
-			groups = append(groups, g)
-		}
-		g.total += w
-		g.idx = append(g.idx, i)
-	}
-	slices.SortStableFunc(groups, func(x, y *group) int { return cmp.Compare(y.total, x.total) })
-	gw := make([]float64, len(groups))
-	for i, g := range groups {
-		gw[i] = g.total
-		slices.SortStableFunc(g.idx, func(x, y int) int { return cmp.Compare(weight(rows[y]), weight(rows[x])) })
-	}
-	var outG []mktGroup
-	var tiles []mktTile
-	for gi, gr := range squarify(gw, r) {
-		g := groups[gi]
-		if len(groups) > 1 { // the sectors apart, as TradingView keeps them
-			gr = ui.Rect{X: gr.X + mktSectorGap/2, Y: gr.Y + mktSectorGap/2, W: max(gr.W-mktSectorGap, 0), H: max(gr.H-mktSectorGap, 0)}
-		}
-		mg := mktGroup{name: g.name, r: gr}
-		inner := gr
-		if len(groups) > 1 && gr.H >= 3*mktHead && gr.W >= 48 {
-			mg.head = mktHead
-			inner.Y, inner.H = inner.Y+mktHead, inner.H-mktHead
-		}
-		outG = append(outG, mg)
-		ws := make([]float64, len(g.idx))
-		for k, i := range g.idx {
-			ws[k] = weight(rows[i])
-		}
-		for k, tr := range squarify(ws, inner) {
-			tiles = append(tiles, mktTile{r: tr, i: g.idx[k]})
+		if weight(s) > 0 {
+			idx = append(idx, i)
 		}
 	}
-	return outG, tiles
+	slices.SortStableFunc(idx, func(x, y int) int { return cmp.Compare(weight(rows[y]), weight(rows[x])) })
+	ws := make([]float64, len(idx))
+	for k, i := range idx {
+		ws[k] = weight(rows[i])
+	}
+	tiles := make([]mktTile, len(idx))
+	for k, tr := range squarify(ws, r) {
+		tiles[k] = mktTile{r: tr, i: idx[k]}
+	}
+	return tiles
 }

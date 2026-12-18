@@ -121,7 +121,7 @@ func TestWatchDecks(t *testing.T) {
 	click(t, tt, "复制当前为自定义列表")
 	d := a.deck()
 	if d == nil || d.Name != "我的自选" || !slices.Equal(syms(a.watchRows()), []string{"#加密货币", "BTCUSDT", "ETHUSDT", "SOLUSDT",
-		"#期货", "SHFE:au", "SHFE:ag", "#A股", "SSE:600519", "SSE:601398"}) {
+		"#期货", "SHFE:au", "SHFE:ag", "#永续合约", "BTCUSDT.P", "ETHUSDT.P"}) {
 		t.Fatalf("copied: %+v, rows %v", d, syms(a.watchRows()))
 	}
 
@@ -137,12 +137,12 @@ func TestWatchDecks(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	tt.Frame()
-	if got := syms(a.watchRows()); !slices.Equal(got[4:], []string{"#US INDEX FUTURES", "SHFE:au", "SHFE:ag", "#A股", "SSE:600519", "SSE:601398", "#CHINA HK"}) {
+	if got := syms(a.watchRows()); !slices.Equal(got[4:], []string{"#US INDEX FUTURES", "SHFE:au", "SHFE:ag", "#永续合约", "BTCUSDT.P", "ETHUSDT.P", "#CHINA HK"}) {
 		t.Fatalf("renamed and added: %v", got)
 	}
 
 	// Any market in any section: by the row's menu, and dragged.
-	rightClick(t, tt, rowLabel(a, "SSE:600519"))
+	rightClick(t, tt, rowLabel(a, "BTCUSDT.P"))
 	choose(t, tt, "移到分区", "CHINA HK")
 	drag := func(from, to string, below bool) {
 		t.Helper()
@@ -169,20 +169,20 @@ func TestWatchDecks(t *testing.T) {
 	// heading, where it draws it: at the top of the next section.)
 	drag("ETH/USDT", rowLabel(a, "SHFE:ag"), false)
 	if got := syms(a.watchRows()); !slices.Equal(got, []string{"#加密货币", "BTCUSDT", "SOLUSDT", "#US INDEX FUTURES", "SHFE:au", "ETHUSDT", "SHFE:ag",
-		"#A股", "SSE:601398", "#CHINA HK", "SSE:600519"}) {
+		"#永续合约", "ETHUSDT.P", "#CHINA HK", "BTCUSDT.P"}) {
 		t.Fatalf("NVDA moved by the menu, ETH dragged above MNQ: %v", got)
 	}
-	drag("SOL/USDT", "A股", true)
+	drag("SOL/USDT", "永续合约", true)
 	if got := syms(a.watchRows()); !slices.Equal(got[:3], []string{"#加密货币", "BTCUSDT", "#US INDEX FUTURES"}) || got[7] != "SOLUSDT" {
 		t.Fatalf("SOL dragged under the stocks' heading: %v", got)
 	}
 	rightClick(t, tt, "SOL/USDT")
 	choose(t, tt, "移到分区", "加密货币")
 	drag("CHINA HK", "加密货币", false)
-	rightClick(t, tt, "A股")
+	rightClick(t, tt, "永续合约")
 	choose(t, tt, "删除分区")
-	if got := syms(a.watchRows()); !slices.Equal(got, []string{"#CHINA HK", "SSE:600519", "#加密货币", "BTCUSDT", "SOLUSDT",
-		"#US INDEX FUTURES", "SHFE:au", "ETHUSDT", "SHFE:ag", "SSE:601398"}) {
+	if got := syms(a.watchRows()); !slices.Equal(got, []string{"#CHINA HK", "BTCUSDT.P", "#加密货币", "BTCUSDT", "SOLUSDT",
+		"#US INDEX FUTURES", "SHFE:au", "ETHUSDT", "SHFE:ag", "ETHUSDT.P"}) {
 		t.Fatalf("CHINA HK dragged to the top, the stocks' section deleted: %v", got)
 	}
 
@@ -190,7 +190,7 @@ func TestWatchDecks(t *testing.T) {
 	a.watch("PEPEUSDT")
 	a.choose("PEPEUSDT")
 	tt.Frame()
-	want := []string{"PEPEUSDT", "SSE:600519", "BTCUSDT", "SOLUSDT", "SHFE:au", "ETHUSDT", "SHFE:ag", "SSE:601398"}
+	want := []string{"PEPEUSDT", "BTCUSDT.P", "BTCUSDT", "SOLUSDT", "SHFE:au", "ETHUSDT", "SHFE:ag", "ETHUSDT.P"}
 	if got := a.watchedSymbols(); a.symbol != "PEPEUSDT" || !slices.Equal(got, want) || slices.Contains(a.set.Watch, "PEPEUSDT") {
 		t.Fatalf("picked PEPE: showing %s, watched %v, by market %v", a.symbol, got, a.set.Watch)
 	}
@@ -378,22 +378,21 @@ func listedApp() *application {
 		sym        string
 		last, move float64
 	}{
-		{"SHFE:cu", 7395.50, -0.0027}, {"SHFE:ag", 27348.75, -0.0078}, {"SHFE:au", 27348.75, -0.0078}, {"SZSE:300750", 670.01, 0.018},
-		{"SSE:000001", 3680.15, 0.0074}, {"SSE:600795", 5.41, -0.0092}, {"HKEX:HSI", 22641.39, -0.0070},
+		{"SHFE:cu", 7395.50, -0.0027}, {"SHFE:ag", 27348.75, -0.0078}, {"SHFE:au", 27348.75, -0.0078}, {"SHFE:rb", 670.01, 0.018},
+		{"SHFE:hc", 3680.15, 0.0074}, {"DCE:i", 5.41, -0.0092}, {"SHFE:ni", 22641.39, -0.0070},
 		{"SHFE:zn", 3631.9, 0.0012}, {"ETHUSDT", 1669.93, 0.0043}, {"SOLUSDT", 72.36, -0.0001},
 	}
 	for _, q := range quotes {
 		a.quotes[q.sym] = market.Ticker{Symbol: q.sym, Open: q.last / (1 + q.move), Last: q.last, QuoteVolume: 1e8}
 	}
 	a.set.WatchDecks = []watchDeck{{Name: "Tradingview", Groups: []watchGroup{
-		{Name: "US INDEX FUTURES", Symbols: []string{"SHFE:cu", "SHFE:ag", "SHFE:au", "SZSE:300750"}},
-		{Name: "CHINA HK", Symbols: []string{"SSE:000001", "SSE:600795", "HKEX:HSI"}},
+		{Name: "US INDEX FUTURES", Symbols: []string{"SHFE:cu", "SHFE:ag", "SHFE:au", "SHFE:rb"}},
+		{Name: "CHINA HK", Symbols: []string{"SHFE:hc", "DCE:i", "SHFE:ni"}},
 		{Name: "METALS", Symbols: []string{"SHFE:zn"}},
 		{Name: "CRYPTO", Symbols: []string{"BTCUSDT", "ETHUSDT", "SOLUSDT"}},
 	}}}
 	a.set.ActiveDeck = "Tradingview"
-	a.set.Flags = map[string]string{"SHFE:ag": "red", "SSE:600795": "blue", "ETHUSDT": "green"}
-	a.zhNames["SSE:600795"] = "国电电力" // as Eastmoney's search names it
+	a.set.Flags = map[string]string{"SHFE:ag": "red", "DCE:i": "blue", "ETHUSDT": "green"}
 	return a
 }
 
@@ -402,7 +401,7 @@ func listedApp() *application {
 func TestListedNamesWhole(t *testing.T) {
 	a := listedApp()
 	tt := newTester(a, false)
-	for _, sym := range []string{"SHFE:cu", "SHFE:ag", "SSE:000001", "SSE:600795", "HKEX:HSI", "SHFE:zn"} {
+	for _, sym := range []string{"SHFE:cu", "SHFE:ag", "SHFE:hc", "DCE:i", "SHFE:ni", "SHFE:zn"} {
 		name := a.after(sym)[1:]
 		a.reveal = sym // rows below the list's fold scroll up
 		tt.Frame()
@@ -447,7 +446,7 @@ func TestWatchShots(t *testing.T) {
 		name := map[bool]string{false: "light", true: "dark"}[dark]
 		a := listedApp()
 		tt := newTester(a, dark)
-		hover(t, tt, rowLabel(a, "SZSE:300750"))
+		hover(t, tt, rowLabel(a, "SHFE:rb"))
 		shot(t, tt, "main-"+name)
 		w := tt.Image().Bounds().Dx()
 		shotOf(t, tt, "watchlist-"+name, image.Rect(w-int(watchW*float32(w)/1320), 0, w, tt.Image().Bounds().Dy()))
@@ -461,7 +460,7 @@ func TestWatchShots(t *testing.T) {
 	}
 	a := listedApp()
 	a.set.ActiveDeck = ""
-	a.set.Watch = append(a.set.Watch, "SHFE:cu", "SHFE:ag", "SSE:000001", "SSE:600795", "HKEX:HSI", "SZSE:300750")
+	a.set.Watch = append(a.set.Watch, "SHFE:cu", "SHFE:ag", "SHFE:hc", "DCE:i", "SHFE:ni", "SHFE:rb")
 	tt := newTester(a, false)
 	click(t, tt, "切换自选列表")
 	shot(t, tt, "deck-menu-light")

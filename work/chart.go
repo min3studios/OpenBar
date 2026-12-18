@@ -636,16 +636,13 @@ func appendDayBreaks(out []dayBreak, bars []market.Bar, from, to int, ivMs int64
 // first, then codes starting with the query, then those holding it or a
 // Chinese name holding it (纳指, 苹果) or its pinyin (nz, pingguo), then
 // names starting with it, then names with another word starting with it. On
-// a par, pairs before futures before stocks; USDT pairs before others,
+// a par, pairs before futures; USDT pairs before others,
 // busiest first, a pair on several exchanges together, Binance's first.
 //
-// found is what Eastmoney's search found for the query, best first: A
-// shares and Hong Kong's by the Chinese names it knows them by (国电电力);
-// those it found by what their names do not show come last, in its order.
 // Pairs and perpetuals go by the Chinese names of their coins and of what
 // TradFi perpetuals trade (market.ZhNames: 比特币, 海力士), or of the stock
 // they follow (英伟达 NVDAUSDT.P).
-func searchAll(query string, pairs []market.Ticker, futures, found []market.Instrument, limit int) []market.Ticker {
+func searchAll(query string, pairs []market.Ticker, futures []market.Instrument, limit int) []market.Ticker {
 	norm := strings.NewReplacer("/", "", "-", "", " ", "")
 	q := strings.ToUpper(norm.Replace(query))
 	if q == "" {
@@ -665,7 +662,7 @@ func searchAll(query string, pairs []market.Ticker, futures, found []market.Inst
 		}
 		return -1
 	}
-	// A future's or a stock's: by its code, its Chinese names, its name.
+	// A future's or a CFD's: by its code, its Chinese names, its name.
 	marketRank := func(in market.Instrument, zh string) int {
 		r := rankOf(in.Code)
 		for _, a := range strings.Fields(zh) {
@@ -702,11 +699,11 @@ func searchAll(query string, pairs []market.Ticker, futures, found []market.Inst
 		}
 	}
 	type hit struct {
-		t                   market.Ticker
-		rank, from, pop, at int
-		usd                 float64 // a pair's day in dollars, its busiest exchange's
-		pair                string  // a pair's name on every exchange: "BTCUSDT", "BTCUSDT.P"
-		ex                  int     // a pair's exchange in market.Exchanges
+		t              market.Ticker
+		rank, from, at int
+		usd            float64 // a pair's day in dollars, its busiest exchange's
+		pair           string  // a pair's name on every exchange: "BTCUSDT", "BTCUSDT.P"
+		ex             int     // a pair's exchange in market.Exchanges
 	}
 	var hits []hit
 	usd := dollars(pairs)
@@ -721,14 +718,6 @@ func searchAll(query string, pairs []market.Ticker, futures, found []market.Inst
 		p, _ := pairOf(t.Symbol)
 		busiest[p] = max(busiest[p], usd(t))
 	}
-	// The Chinese names of the stocks Eastmoney found, for the perpetuals
-	// following them; by code as Binance writes it (BRKB).
-	foundZh := map[string]string{}
-	for _, in := range found {
-		if in.Alias != "" {
-			foundZh[strings.ReplaceAll(in.Code, "-", "")] = in.Alias
-		}
-	}
 	// zhRank is how well a pair's coin or a perpetual's underlying matches by
 	// its Chinese names: the name itself, one holding it, or its pinyin from
 	// its start (btb, bitebi: 比特币; te is not). Two letters of pinyin come
@@ -736,7 +725,7 @@ func searchAll(query string, pairs []market.Ticker, futures, found []market.Inst
 	// perpetual found by the names of the US stock it follows after the
 	// stock (英伟: NVDA, then NVDAUSDT.P).
 	zhRank := func(base string, perp bool) int {
-		names, py, stock := zhNamesOf(base, perp, foundZh)
+		names, py, stock := zhNamesOf(base, perp)
 		r := -1
 		for _, w := range strings.Fields(names) {
 			switch w = strings.ToUpper(w); {
@@ -787,21 +776,9 @@ func searchAll(query string, pairs []market.Ticker, futures, found []market.Inst
 			hits = append(hits, hit{t: market.Ticker{Symbol: in.ID}, rank: r, from: 2, at: i})
 		}
 	}
-	seen := make(map[string]bool, len(found))
-	for i, in := range found {
-		if seen[in.ID] {
-			continue
-		}
-		seen[in.ID] = true
-		r := marketRank(in, in.Alias)
-		if r < 0 {
-			r = 5 // Eastmoney knows why
-		}
-		hits = append(hits, hit{t: market.Ticker{Symbol: in.ID}, rank: r, from: 3, pop: i, at: len(in.Code)})
-	}
 	slices.SortStableFunc(hits, func(a, b hit) int {
 		return cmp.Or(cmp.Compare(a.rank, b.rank), cmp.Compare(a.from, b.from), cmp.Compare(b.usd, a.usd),
-			strings.Compare(a.pair, b.pair), cmp.Compare(a.ex, b.ex), cmp.Compare(a.pop, b.pop), cmp.Compare(a.at, b.at), strings.Compare(a.t.Symbol, b.t.Symbol))
+			strings.Compare(a.pair, b.pair), cmp.Compare(a.ex, b.ex), cmp.Compare(a.at, b.at), strings.Compare(a.t.Symbol, b.t.Symbol))
 	})
 	out := make([]market.Ticker, 0, min(len(hits), limit))
 	for _, h := range hits[:min(len(hits), limit)] {
@@ -854,9 +831,8 @@ func pinyinStarts(py, q string) bool {
 // zhNamesOf is the Chinese names, and their pinyin, of a pair's coin or a
 // perpetual's underlying: market.ZhNames', a coin's the exchange names in
 // Chinese (牛来USDT), or a perpetual's following a US stock, the stock's: a
-// popular one's, and those Eastmoney found (found, by code as Binance
-// writes it).
-func zhNamesOf(base string, perp bool, found map[string]string) (names, py string, stock bool) {
+// popular one's.
+func zhNamesOf(base string, perp bool) (names, py string, stock bool) {
 	if z, ok := market.ZhNames[base]; ok {
 		return z.Zh, z.Py, false
 	}
@@ -868,9 +844,6 @@ func zhNamesOf(base string, perp bool, found map[string]string) (names, py strin
 	}
 	if p, ok := popularByCode[base]; ok {
 		names, py = p.Zh, p.Py
-	}
-	if f := found[base]; f != "" && !strings.Contains(names, f) {
-		names = strings.TrimSpace(names + " " + f)
 	}
 	return names, py, names != ""
 }

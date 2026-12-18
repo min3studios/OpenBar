@@ -37,14 +37,11 @@ type settings struct {
 	DrawColors []hexColor           `json:",omitempty"`
 	Magnet     bool
 	AutoUpdate bool // check for a new version now and then
-	// Unadjusted shows A shares' and Hong Kong's days, weeks and months as
-	// traded (不复权), not adjusted from the newest back (前复权).
-	Unadjusted bool `json:",omitempty"`
 	// TqUser and TqPass are the 快期 account China's futures come with,
 	// kept as they are typed, as the rest of the file.
 	TqUser, TqPass string `json:",omitempty"`
 	// Sections are the watchlist's sections in the order they show, by key
-	// (crypto, futures, cn); Folded those folded away.
+	// (crypto, perp, futures); Folded those folded away.
 	Sections []string `json:",omitempty"`
 	Folded   []string `json:",omitempty"`
 	// Flags are the colored flags on the watchlist's markets, by market:
@@ -433,8 +430,8 @@ func dropRetired(s *settings) {
 // retiredKinds and retiredVenues are the symbol search's filters of the
 // markets OpenBar no longer has.
 var (
-	retiredKinds  = []string{"fx", "us", "kr", "jp", "in", "br", "uk"}
-	retiredVenues = []string{"CME", "US", "CBOE", "KRX", "TSE", "NSE", "BMFBOVESPA"}
+	retiredKinds  = []string{"fx", "us", "kr", "jp", "in", "br", "uk", "cn", "hk"}
+	retiredVenues = []string{"CME", "US", "CBOE", "KRX", "TSE", "NSE", "BMFBOVESPA", "SSE", "SZSE", "HKEX"}
 )
 
 // dropRetired puts BTCUSDT on a chart of a market OpenBar no longer has, and

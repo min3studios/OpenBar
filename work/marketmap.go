@@ -1,8 +1,8 @@
 package main
 
-// The market map: a board's largest stocks by sector, each as large as its market cap or turnover and
-// colored by today's move; or the same stocks as a table to sort. Its
-// filters narrow both.
+// The market map: Binance's most traded coins, each as large as its turnover
+// and colored by today's move; or the same coins as a table to sort. Its
+// filter narrows both.
 
 import (
 	"cmp"
@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -23,121 +22,88 @@ import (
 	"candle/market"
 )
 
+// mktRow is one coin of the map as the day stands: Change is a percent,
+// Amount its turnover in USDT.
+type mktRow struct {
+	ID, Code, Name string
+	Last, Change   float64
+	Amount         float64
+}
+
 // mktPrefs are the map's choices as last made, kept in the settings. ""
 // is each one's first choice.
 type mktPrefs struct {
-	Board   string `json:",omitempty"` // a mktBoards key; "" or one no longer there, A shares'
-	Size    string `json:",omitempty"` // "" market cap, "amount" turnover
 	List    bool   `json:",omitempty"` // the table rather than the map
-	Move    string `json:",omitempty"` // mktFilters' keys, by group
-	PE      string `json:",omitempty"`
-	Turn    string `json:",omitempty"`
-	SortCol string `json:",omitempty"` // a mktCols key, "" the market cap
+	Move    string `json:",omitempty"` // mktFilters' keys
+	SortCol string `json:",omitempty"` // a mktCols key, "" the turnover
 	SortAsc bool   `json:",omitempty"`
 }
 
 type mktState struct {
 	Open    bool
-	Rows    []market.Stock
-	Board   string // whose Rows are
+	Rows    []mktRow
 	Loading bool
 	Err     string
 	At      time.Time // when Rows came
-	Sector  string    // the one sector shown, "" all
 	gen     int
 	stop    func()
 	timer   *time.Timer
-	// at is the pointer on the map, tiles where its stocks were last
+	// at is the pointer on the map, tiles where its coins were last
 	// drawn, for the click.
-	at     ui.Point
-	over   bool
-	tiles  []mktTile
-	groups []mktGroup
-	shown  []market.Stock
-	snaps  map[string]mktSnap                                              // by board
-	fetch  func(ctx context.Context, board string) ([]market.Stock, error) // nil for the real feeds; the tests'
+	at    ui.Point
+	over  bool
+	tiles []mktTile
+	shown []mktRow
+	snap  *mktSnap                                    // the board as it last came, once read
+	fetch func(ctx context.Context) ([]mktRow, error) // nil for the real feed; the tests'
 }
 
-// mktSnap is a board as it last came. It is kept on disk too, so that the
-// map shows at once, and while Eastmoney, which shuts out who asks it too
-// much, does not answer.
+// mktSnap is the board as it last came. It is kept on disk too, so that the
+// map shows at once, and while Binance does not answer.
 type mktSnap struct {
 	At   time.Time
-	Rows []market.Stock
+	Rows []mktRow
 }
 
-// mktEvery is how often the board shown is asked for again: five requests
-// of Eastmoney's, as many a minute as the quotes of 250 A shares watched.
+// mktEvery is how often the board is asked for again.
 const mktEvery = time.Minute
 
-type mktBoard struct {
-	key, label string
-	n          int // the largest asked for
-}
-
-var mktBoards = []mktBoard{{"cn", "A股", 500}, {"hk", "港股", 300}, {"crypto", "加密货币", 150}}
-
-// board is the board shown: the one picked, the first when none is (a map
-// last picked on the US board, which OpenBar no longer has, shows it too).
-func (p mktPrefs) board() string {
-	if slices.ContainsFunc(mktBoards, func(b mktBoard) bool { return b.key == p.Board }) {
-		return p.Board
-	}
-	return mktBoards[0].key
-}
+// mktCoins is how many of the most traded coins the map shows.
+const mktCoins = 150
 
 type mktChoice struct {
 	key, label string
-	keeps      func(market.Stock) bool
+	keeps      func(mktRow) bool
 }
 
 // mktFilters are the filters' groups: what each narrows to, by its key in
-// mktPrefs. A crypto board has only the move.
+// mktPrefs.
 var mktFilters = []struct {
-	name   string
-	stocks bool // only for stocks, which have the ratios
-	pick   func(*mktPrefs) *string
-	opts   []mktChoice
+	name string
+	pick func(*mktPrefs) *string
+	opts []mktChoice
 }{
-	{"涨跌", false, func(p *mktPrefs) *string { return &p.Move }, []mktChoice{
+	{"涨跌", func(p *mktPrefs) *string { return &p.Move }, []mktChoice{
 		{"", "不限", nil},
-		{"up", "上涨", func(s market.Stock) bool { return s.Change > 0 }},
-		{"down", "下跌", func(s market.Stock) bool { return s.Change < 0 }},
-		{"up3", "涨超 3%", func(s market.Stock) bool { return s.Change >= 3 }},
-		{"down3", "跌超 3%", func(s market.Stock) bool { return s.Change <= -3 }},
-	}},
-	{"市盈率", true, func(p *mktPrefs) *string { return &p.PE }, []mktChoice{
-		{"", "不限", nil},
-		{"lt15", "15 以下", func(s market.Stock) bool { return s.PE > 0 && s.PE < 15 }},
-		{"15-30", "15–30", func(s market.Stock) bool { return s.PE >= 15 && s.PE <= 30 }},
-		{"gt30", "30 以上", func(s market.Stock) bool { return s.PE > 30 }},
-		{"loss", "亏损", func(s market.Stock) bool { return s.PE < 0 }},
-	}},
-	{"换手率", true, func(p *mktPrefs) *string { return &p.Turn }, []mktChoice{
-		{"", "不限", nil},
-		{"gt3", "3% 以上", func(s market.Stock) bool { return s.Turnover >= 3 }},
-		{"gt10", "10% 以上", func(s market.Stock) bool { return s.Turnover >= 10 }},
+		{"up", "上涨", func(s mktRow) bool { return s.Change > 0 }},
+		{"down", "下跌", func(s mktRow) bool { return s.Change < 0 }},
+		{"up3", "涨超 3%", func(s mktRow) bool { return s.Change >= 3 }},
+		{"down3", "跌超 3%", func(s mktRow) bool { return s.Change <= -3 }},
 	}},
 }
 
 type mktCol struct {
-	key, label string // key "" the market cap, the first sort
+	key, label string // key "" the turnover, the first sort
 	w          float32
-	stocks     bool // only for stocks
-	val        func(market.Stock) float64
-	text       func(market.Stock) string
+	val        func(mktRow) float64
+	text       func(mktRow) string
 }
 
-// mktCols are the table's columns after the name and the sector.
+// mktCols are the table's columns after the name.
 var mktCols = []mktCol{
-	{"last", "最新价", 84, false, func(s market.Stock) float64 { return s.Last }, func(s market.Stock) string { return stockPrice(s) }},
-	{"change", "涨跌", 76, false, func(s market.Stock) float64 { return s.Change }, func(s market.Stock) string { return signedPct(s.Change) }},
-	{"", "市值", 92, false, func(s market.Stock) float64 { return s.Cap }, func(s market.Stock) string { return formatMoney(s.Cap) }},
-	{"amount", "成交额", 92, false, func(s market.Stock) float64 { return s.Amount }, func(s market.Stock) string { return formatMoney(s.Amount) }},
-	{"turn", "换手率", 72, true, func(s market.Stock) float64 { return s.Turnover }, func(s market.Stock) string { return strconv.FormatFloat(s.Turnover, 'f', 2, 64) + "%" }},
-	{"pe", "市盈率", 72, true, func(s market.Stock) float64 { return s.PE }, func(s market.Stock) string { return ratio(s.PE) }},
-	{"pb", "市净率", 64, true, func(s market.Stock) float64 { return s.PB }, func(s market.Stock) string { return ratio(s.PB) }},
-	{"ytd", "年初至今", 80, true, func(s market.Stock) float64 { return s.YTD }, func(s market.Stock) string { return signedPct(s.YTD) }},
+	{"last", "最新价", 84, func(s mktRow) float64 { return s.Last }, func(s mktRow) string { return formatPrice(s.Last, -1) }},
+	{"change", "涨跌", 76, func(s mktRow) float64 { return s.Change }, func(s mktRow) string { return signedPct(s.Change) }},
+	{"", "成交额", 92, func(s mktRow) float64 { return s.Amount }, func(s mktRow) string { return formatMoney(s.Amount) }},
 }
 
 func signedPct(v float64) string {
@@ -148,14 +114,7 @@ func signedPct(v float64) string {
 	return s
 }
 
-func ratio(v float64) string {
-	if v == 0 {
-		return "—"
-	}
-	return strconv.FormatFloat(v, 'f', 1, 64)
-}
-
-// formatMoney is a market cap or turnover: 1.25万亿 or 1.25T.
+// formatMoney is a turnover: 1.25万亿 or 1.25T.
 func formatMoney(v float64) string {
 	if lang.English() {
 		for _, u := range []struct {
@@ -179,22 +138,8 @@ func formatMoney(v float64) string {
 	return strconv.FormatFloat(v, 'f', 0, 64)
 }
 
-func (p mktPrefs) crypto() bool { return p.board() == "crypto" }
-
-// weight is how large a stock is drawn: by its turnover where it has no
-// market cap, as Binance's coins.
-func (p mktPrefs) weight(s market.Stock) float64 {
-	if p.Size == "amount" || s.Cap == 0 {
-		return s.Amount
-	}
-	return s.Cap
-}
-
-func (p mktPrefs) keeps(s market.Stock) bool {
+func (p mktPrefs) keeps(s mktRow) bool {
 	for _, f := range mktFilters {
-		if f.stocks && p.crypto() {
-			continue
-		}
 		key := *f.pick(&p)
 		for _, o := range f.opts {
 			if o.key == key && o.keeps != nil && !o.keeps(s) {
@@ -205,34 +150,22 @@ func (p mktPrefs) keeps(s market.Stock) bool {
 	return true
 }
 
-// mktShown are the stocks the filters and the sector leave, in the table's
-// order.
-func (a *application) mktShown() []market.Stock {
+// mktShown are the coins the filter leaves, in the table's order.
+func (a *application) mktShown() []mktRow {
 	p := a.set.Market
-	var out []market.Stock
+	var out []mktRow
 	for _, s := range a.mkt.Rows {
-		if p.keeps(s) && (a.mkt.Sector == "" || s.Sector == a.mkt.Sector) {
+		if p.keeps(s) {
 			out = append(out, s)
 		}
 	}
 	i := max(0, slices.IndexFunc(mktCols, func(c mktCol) bool { return c.key == p.SortCol }))
-	if mktCols[i].stocks && p.crypto() { // a coin has no ratios: its market cap instead
-		i = slices.IndexFunc(mktCols, func(c mktCol) bool { return c.key == "" })
-	}
-	// A ratio Eastmoney has none for is 0, and sorts last.
-	val, missing := mktCols[i].val, p.SortCol == "pe" || p.SortCol == "pb"
-	slices.SortStableFunc(out, func(x, y market.Stock) int {
-		vx, vy := val(x), val(y)
-		if missing && (vx == 0) != (vy == 0) {
-			if vx == 0 {
-				return 1
-			}
-			return -1
-		}
+	val := mktCols[i].val
+	slices.SortStableFunc(out, func(x, y mktRow) int {
 		if p.SortAsc {
-			return cmp.Compare(vx, vy)
+			return cmp.Compare(val(x), val(y))
 		}
-		return cmp.Compare(vy, vx)
+		return cmp.Compare(val(y), val(x))
 	})
 	return out
 }
@@ -262,25 +195,20 @@ func (a *application) stopMarketMap() {
 	}
 }
 
-// runMarketMap shows the board picked as it last came, and asks for it when
-// that is mktEvery old or force says to, then mktEvery after each answer
-// while the map is open.
+// runMarketMap shows the board as it last came, and asks for it when that is
+// mktEvery old or force says to, then mktEvery after each answer while the
+// map is open.
 func (a *application) runMarketMap(force bool) {
 	a.stopMarketMap()
-	gen, board := a.mkt.gen, a.set.Market.board()
-	file := a.marketCacheFile("market-map-" + board + ".json")
-	if a.mkt.snaps == nil {
-		a.mkt.snaps = map[string]mktSnap{}
-	}
-	snap, ok := a.mkt.snaps[board]
-	if !ok {
-		if data, err := os.ReadFile(file); err == nil && json.Unmarshal(data, &snap) == nil {
-			a.mkt.snaps[board] = snap
+	gen := a.mkt.gen
+	file := a.marketCacheFile("market-map-crypto.json")
+	if a.mkt.snap == nil {
+		a.mkt.snap = &mktSnap{}
+		if data, err := os.ReadFile(file); err == nil {
+			json.Unmarshal(data, a.mkt.snap)
 		}
 	}
-	if a.mkt.Board != board {
-		a.mkt.Board, a.mkt.Sector, a.mkt.Err = board, "", ""
-	}
+	snap := *a.mkt.snap
 	a.mkt.Rows, a.mkt.At = snap.Rows, snap.At
 	after := func(d time.Duration) {
 		a.mkt.timer = time.AfterFunc(d, func() {
@@ -300,10 +228,10 @@ func (a *application) runMarketMap(force bool) {
 	a.mkt.stop = stop
 	fetch := a.mkt.fetch
 	if fetch == nil {
-		fetch = a.fetchBoard
+		fetch = a.fetchCoins
 	}
 	a.spawn(func() {
-		rows, err := fetch(ctx, board)
+		rows, err := fetch(ctx)
 		a.post(func() {
 			if a.mkt.gen != gen {
 				return
@@ -314,7 +242,7 @@ func (a *application) runMarketMap(force bool) {
 				a.mkt.Err = shorten(errText(err), 80)
 			} else {
 				snap := mktSnap{At: time.Now(), Rows: rows}
-				a.mkt.snaps[board] = snap
+				a.mkt.snap = &snap
 				a.mkt.Rows, a.mkt.At, a.mkt.Err = snap.Rows, snap.At, ""
 				if data, err := json.Marshal(snap); err == nil && file != "" {
 					writeFile(file, data)
@@ -325,33 +253,27 @@ func (a *application) runMarketMap(force bool) {
 	})
 }
 
-// fetchBoard gets a board from Eastmoney, or from Binance for the coins.
-func (a *application) fetchBoard(ctx context.Context, board string) ([]market.Stock, error) {
-	i := max(0, slices.IndexFunc(mktBoards, func(b mktBoard) bool { return b.key == board }))
-	n := mktBoards[i].n
-	b := market.Board(board)
-	if b == market.BoardCrypto {
-		all, err := a.allFetch(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return cryptoStocks(all, n), nil
+// fetchCoins gets the board from Binance.
+func (a *application) fetchCoins(ctx context.Context) ([]mktRow, error) {
+	all, err := a.allFetch(ctx)
+	if err != nil {
+		return nil, err
 	}
-	return a.east.Snapshot(ctx, b, n)
+	return cryptoRows(all, mktCoins), nil
 }
 
-// cryptoStocks are the n Binance coins most traded against USDT, the
+// cryptoRows are the n Binance coins most traded against USDT, the
 // stablecoins left out.
-func cryptoStocks(all []market.Ticker, n int) []market.Stock {
-	var out []market.Stock
+func cryptoRows(all []market.Ticker, n int) []mktRow {
+	var out []mktRow
 	for _, t := range all {
 		base, ok := strings.CutSuffix(t.Symbol, "USDT")
 		if !ok || base == "" || strings.Contains(base, "USD") || base == "DAI" || base == "EUR" || t.QuoteVolume <= 0 {
 			continue
 		}
-		out = append(out, market.Stock{ID: t.Symbol, Code: base, Name: base, Last: t.Last, Change: t.Change() * 100, Amount: t.QuoteVolume})
+		out = append(out, mktRow{ID: t.Symbol, Code: base, Name: base, Last: t.Last, Change: t.Change() * 100, Amount: t.QuoteVolume})
 	}
-	slices.SortFunc(out, func(x, y market.Stock) int { return cmp.Compare(y.Amount, x.Amount) })
+	slices.SortFunc(out, func(x, y mktRow) int { return cmp.Compare(y.Amount, x.Amount) })
 	return out[:min(n, len(out))]
 }
 
@@ -363,34 +285,13 @@ var mktRamp = [7]mygostyle.Color{
 
 // mktColor is a tile's color: the move rounded to a whole
 // percent, red down and green up, the other way round where the chart's
-// up is red (红涨绿跌).
+// up is red (红涨绿跌), a color convention the settings keep.
 func mktColor(change float64, k palette) mygostyle.Color {
 	i := int(math.Round(min(max(change, -3), 3))) + 3
 	if k.up.R > k.up.G {
 		i = 6 - i
 	}
 	return mktRamp[i]
-}
-
-// sectorName is a sector as shown: the GICS ones in the language shown,
-// Shenwan's industries as Eastmoney names them.
-func sectorName(s string) string {
-	if s == "" {
-		return lang.T("其他")
-	}
-	if zh, ok := market.SectorsZH[s]; ok && !lang.English() {
-		return zh
-	}
-	return lang.T(s)
-}
-
-// tileName is what a tile says: its ticker, an A
-// share's name, its code meaning nothing to most.
-func (p mktPrefs) tileName(s market.Stock) string {
-	if p.board() == "cn" {
-		return s.Name
-	}
-	return s.Code
 }
 
 // mktLegend is the strip under the map that keys its colors.
@@ -400,23 +301,15 @@ func mktDark(k palette) bool { return int(k.bg.R)+int(k.bg.G)+int(k.bg.B) < 3*12
 
 func (a *application) drawMarketMap(p *ui.Painter, r ui.Rect, k palette) {
 	m := &a.mkt
-	prefs := a.set.Market
 	m.shown = a.mktShown()
-	m.groups, m.tiles = layoutMarketMap(m.shown, prefs.weight, ui.Rect{W: r.W, H: r.H - mktLegend})
+	m.tiles = layoutMarketMap(m.shown, func(s mktRow) float64 { return s.Amount }, ui.Rect{W: r.W, H: r.H - mktLegend})
 	// Black between the tiles, or white in the light.
-	page, head := mygostyle.RGB(0, 0, 0), mygostyle.RGB(255, 255, 255)
+	page := mygostyle.RGB(0, 0, 0)
 	if !mktDark(k) {
-		page, head = mygostyle.RGB(255, 255, 255), k.text
+		page = mygostyle.RGB(255, 255, 255)
 	}
 	p.Fill(r, page, 0)
 	hover := -1
-	for _, g := range m.groups {
-		if g.head > 0 {
-			p.Clip(ui.Rect{X: r.X + g.r.X, Y: r.Y + g.r.Y, W: g.r.W, H: g.head}, 0, func() {
-				p.RichText(r.X+g.r.X+2, r.Y+g.r.Y+2, 0, span(sectorName(g.name)+" ›", 11.5, head, 600))
-			})
-		}
-	}
 	for _, t := range m.tiles {
 		s := m.shown[t.i]
 		tr := ui.Rect{X: r.X + t.r.X + 0.5, Y: r.Y + t.r.Y + 0.5, W: t.r.W - 1, H: t.r.H - 1}
@@ -428,7 +321,7 @@ func (a *application) drawMarketMap(p *ui.Painter, r ui.Rect, k palette) {
 			hover = t.i
 			p.Border(tr, mygostyle.RGB(255, 255, 255), 1.5, 0)
 		}
-		p.Clip(tr, 0, func() { drawMarketTile(p, tr, prefs.tileName(s), signedPct(s.Change)) })
+		p.Clip(tr, 0, func() { drawMarketTile(p, tr, s.Code, signedPct(s.Change)) })
 	}
 	drawMarketLegend(p, ui.Rect{X: r.X, Y: r.Y + r.H - mktLegend, W: r.W, H: mktLegend}, k)
 	if hover >= 0 {
@@ -477,24 +370,15 @@ func drawMarketLegend(p *ui.Painter, r ui.Rect, k palette) {
 	}
 }
 
-// drawMarketTip is the stock under the pointer told in full, beside it.
-func (a *application) drawMarketTip(p *ui.Painter, r ui.Rect, k palette, s market.Stock) {
-	lines := [][]ui.Span{{span(s.Name+"  "+s.Code, 12.5, k.text, 600)}}
+// drawMarketTip is the coin under the pointer told in full, beside it.
+func (a *application) drawMarketTip(p *ui.Painter, r ui.Rect, k palette, s mktRow) {
+	lines := [][]ui.Span{{span(s.Code, 12.5, k.text, 600)}}
 	add := func(label, v string) {
 		lines = append(lines, []ui.Span{span(lang.T(label)+"  ", 11.5, k.muted, 400), span(v, 11.5, k.text, 500)})
 	}
-	if s.Sector != "" {
-		add("板块", sectorName(s.Sector))
-	}
 	add("涨跌", signedPct(s.Change))
-	add("最新价", stockPrice(s))
-	if s.Cap > 0 {
-		add("市值", formatMoney(s.Cap))
-	}
+	add("最新价", formatPrice(s.Last, -1))
 	add("成交额", formatMoney(s.Amount))
-	if s.PE != 0 {
-		add("市盈率", ratio(s.PE))
-	}
 	var w, h float32
 	for _, l := range lines {
 		lw, lh := float32(0), float32(0)
@@ -525,17 +409,9 @@ func (a *application) drawMarketTip(p *ui.Painter, r ui.Rect, k palette, s marke
 	}
 }
 
-// clickMarketMap opens the stock under the pointer, or shows its sector
-// alone when the pointer is on the sector's name.
+// clickMarketMap opens the coin under the pointer.
 func (a *application) clickMarketMap() {
 	m := &a.mkt
-	for _, g := range m.groups {
-		if g.head > 0 && (ui.Rect{X: g.r.X, Y: g.r.Y, W: g.r.W, H: g.head}).Contains(m.at) {
-			m.Sector = g.name
-			a.publishUI()
-			return
-		}
-	}
 	for _, t := range m.tiles {
 		if t.r.Contains(m.at) {
 			id := m.shown[t.i].ID
@@ -548,12 +424,8 @@ func (a *application) clickMarketMap() {
 
 func (a *application) setMarketPrefs(change func(*mktPrefs)) {
 	defer a.publishUI()
-	was := a.set.Market.board()
 	change(&a.set.Market)
 	a.save()
-	if a.set.Market.board() != was {
-		a.runMarketMap(false)
-	}
 }
 
 func (a *application) marketMapDialog(t *ui.Theme, k palette) {
@@ -569,15 +441,13 @@ func (a *application) marketMapDialog(t *ui.Theme, k palette) {
 			dialogHeader(t, k, "市场热力图", "关闭市场热力图", a.closeMarketMap)
 			type state struct {
 				prefs   mktPrefs
-				sector  string
 				loading bool
 				err     string
 				at      time.Time
 				rows    int
-				board   string
 			}
 			st := modelValue(a, func() state {
-				return state{a.set.Market, a.mkt.Sector, a.mkt.Loading, a.mkt.Err, a.mkt.At, len(a.mkt.Rows), a.mkt.Board}
+				return state{a.set.Market, a.mkt.Loading, a.mkt.Err, a.mkt.At, len(a.mkt.Rows)}
 			})
 			ui.DynamicOn(st.Get, func(state) {
 				a.marketMapControls(t, k)
@@ -644,18 +514,6 @@ func (a *application) marketMapControls(t *ui.Theme, k palette) {
 		ui.Row().Key(key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(0, 24, 10, 24), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center)).Children(fn)
 	}
 	row("mkt-controls", func() {
-		for _, b := range mktBoards {
-			mktPill(t, k, "mkt-board-"+b.key, lang.T(b.label), lang.T(b.label), p.board() == b.key, func() {
-				a.setMarketPrefs(func(p *mktPrefs) { p.Board = b.key })
-			})
-		}
-		mktGap(12)
-		for _, z := range []struct{ key, label string }{{"", "按市值"}, {"amount", "按成交额"}} {
-			mktPill(t, k, "mkt-size-"+z.key, lang.T(z.label), lang.T(z.label), p.Size == z.key, func() {
-				a.setMarketPrefs(func(p *mktPrefs) { p.Size = z.key })
-			})
-		}
-		mktGap(12)
 		for _, v := range []struct {
 			label string
 			list  bool
@@ -670,7 +528,7 @@ func (a *application) marketMapControls(t *ui.Theme, k palette) {
 		case a.mkt.Err != "" && len(a.mkt.Rows) > 0:
 			status = lang.F("没刷新上，显示的是 %s 的数据，稍后自动再试", a.mkt.At.Format("01-02 15:04"))
 		case !a.mkt.At.IsZero():
-			status = lang.F("%d 只 · %s 更新", len(a.mktShown()), a.mkt.At.Format("15:04:05"))
+			status = lang.F("%d 个 · %s 更新", len(a.mktShown()), a.mkt.At.Format("15:04:05"))
 		}
 		ui.Text(status).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.Grow(1), mygostyle.TextAlign(mygostyle.End), mygostyle.SingleLine(true), mygostyle.MinWidth(0))
 		ui.Button(lang.T("刷新")).Key("mkt-refresh").OnClick(func() {
@@ -680,9 +538,6 @@ func (a *application) marketMapControls(t *ui.Theme, k palette) {
 	})
 	row("mkt-filters", func() {
 		for _, f := range mktFilters {
-			if f.stocks && p.crypto() {
-				continue
-			}
 			ui.Text(lang.T(f.name)).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true))
 			for _, o := range f.opts {
 				label := lang.F("%s：%s", lang.T(f.name), lang.T(o.label))
@@ -691,12 +546,6 @@ func (a *application) marketMapControls(t *ui.Theme, k palette) {
 				})
 			}
 			mktGap(10)
-		}
-		if a.mkt.Sector != "" {
-			ui.Button(lang.F("← 全部板块（当前：%s）", sectorName(a.mkt.Sector))).Key("mkt-all-sectors").OnClick(func() {
-				defer a.publishUI()
-				a.mkt.Sector = ""
-			})
 		}
 	})
 }
@@ -708,13 +557,7 @@ func (a *application) marketTable(t *ui.Theme, k palette) {
 	}
 	ui.Row().Key("mkt-header").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.NoShrink(true), mygostyle.Padding(0, 24), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.BorderColor(k.line), mygostyle.BorderWidth(1, 0, 1, 0)).Children(func() {
 		ui.Text(lang.T("名称")).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.Grow(1), mygostyle.MinWidth(120), mygostyle.SingleLine(true))
-		if !p.crypto() {
-			ui.Text(lang.T("板块")).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.Width(120), mygostyle.NoShrink(true), mygostyle.SingleLine(true))
-		}
 		for _, col := range mktCols {
-			if col.stocks && p.crypto() {
-				continue
-			}
 			label, active := lang.T(col.label), p.SortCol == col.key
 			text := label
 			if active {
@@ -744,32 +587,14 @@ func (a *application) marketTable(t *ui.Theme, k palette) {
 			return
 		}
 		for _, s := range shown {
-			// A ticker has the company's name beside it, a name its code.
-			// Eastmoney names American companies in Chinese, which the
-			// English shows not.
-			name, aside := p.tileName(s), s.Code
-			if name == s.Code {
-				aside = s.Name
-				if s.Name == s.Code || lang.English() && strings.ContainsFunc(s.Name, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
-					aside = ""
-				}
-			}
+			name := s.Code
 			row := ui.Row().Key("mkt-row-"+s.ID).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(34), mygostyle.Padding(0, 24), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(name)
 			row.Group().Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 			row.Children(func() {
-				ui.Row().Style(mygostyle.Grow(1), mygostyle.MinWidth(120), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
-					ui.Text(name).Style(mygostyle.FontSize(12.5), mygostyle.FontWeight(600), mygostyle.SingleLine(true), mygostyle.NoShrink(true))
-					ui.Text(aside).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true), mygostyle.MinWidth(0))
-				})
-				if !p.crypto() {
-					ui.Text(sectorName(s.Sector)).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.Width(120), mygostyle.NoShrink(true), mygostyle.SingleLine(true))
-				}
+				ui.Text(name).Style(mygostyle.FontSize(12.5), mygostyle.FontWeight(600), mygostyle.SingleLine(true), mygostyle.Grow(1), mygostyle.MinWidth(120))
 				for _, col := range mktCols {
-					if col.stocks && p.crypto() {
-						continue
-					}
 					ink, weight := t.Text, 400
-					if col.key == "change" || col.key == "ytd" {
+					if col.key == "change" {
 						if v := col.val(s); v > 0 {
 							ink, weight = k.upInk, 600
 						} else if v < 0 {
@@ -785,16 +610,4 @@ func (a *application) marketTable(t *ui.Theme, k palette) {
 			})
 		}
 	})
-}
-
-// stockPrice is a stock's price as its exchange ticks it, a coin's as its
-// size needs.
-func stockPrice(s market.Stock) string {
-	switch {
-	case strings.HasPrefix(s.ID, "HKEX:"):
-		return strconv.FormatFloat(s.Last, 'f', 3, 64)
-	case strings.Contains(s.ID, ":"):
-		return strconv.FormatFloat(s.Last, 'f', 2, 64)
-	}
-	return formatPrice(s.Last, -1)
 }

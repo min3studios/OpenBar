@@ -250,17 +250,11 @@ func TestQuickInterval(t *testing.T) {
 	tt.Type("7")
 	tt.Frame()
 	tt.Frame()
-	if a.ivq.open || !a.symSearch || a.query != "6007" {
-		t.Fatalf("6007: interval box open %v, symbol search open %v with %q", a.ivq.open, a.symSearch, a.query)
+	if !a.ivq.open || a.symSearch || a.query != "" {
+		t.Fatalf("6007: interval box open %v, symbol search open %v with %q: digits are bar sizes, never a stock's code", a.ivq.open, a.symSearch, a.query)
 	}
-	for range 2 { // the first empties the search, the second closes it
-		tt.Key(0, ui.KeyEscape)
-		tt.Frame()
-		tt.Frame()
-	}
-	if a.symSearch {
-		t.Fatal("Escape left the symbol search open")
-	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
 	quick(ui.Key2, "2", "40")
 	if !a.ivq.open || a.symSearch {
 		t.Fatal("240, 4 hours, went to the symbol search")
@@ -693,8 +687,8 @@ func TestAlertsFire(t *testing.T) {
 		t.Fatalf("kept %+v", kept)
 	}
 	// An alert's market is followed though the watchlist lacks it.
-	a.addAlert(priceAlert{Symbol: "SSE:600795", Price: 6, Cond: "up", Once: true})
-	if !slices.Contains(a.quotedSymbols(), "SSE:600795") || slices.Contains(a.watchedSymbols(), "SSE:600795") {
+	a.addAlert(priceAlert{Symbol: "SHFE:au", Price: 6, Cond: "up", Once: true})
+	if !slices.Contains(a.quotedSymbols(), "SHFE:au") || slices.Contains(a.watchedSymbols(), "SHFE:au") {
 		t.Fatalf("followed %v", a.quotedSymbols())
 	}
 }

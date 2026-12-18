@@ -65,7 +65,7 @@ func TestTakeBundleWatchesItsQuotes(t *testing.T) {
 		t.Fatalf("an empty watchlist followed %v, %d followers", got, spawned)
 	}
 	s := defaultSettings()
-	s.Watch = []string{"US:NVDA", "CME:GC", "SSE:600519"}
+	s.Watch = []string{"US:NVDA", "CME:GC", "SHFE:au"}
 	if err := a.takeBundle(configBundle{}, s); err != nil {
 		t.Fatal(err)
 	}

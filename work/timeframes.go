@@ -297,24 +297,12 @@ type ivQuick struct {
 	seeded time.Time
 }
 
-// stockCode is whether digits typed over the chart are a stock's code,
-// not a bar size: a 0 and more (000001, 00700), five digits or more, or
-// more minutes than a day has (6007 on the way to 600795).
-func stockCode(s string) bool {
-	if s == "" || strings.ContainsFunc(s, func(r rune) bool { return r < '0' || r > '9' }) {
-		return false
-	}
-	n, _ := strconv.Atoi(s)
-	return len(s) >= 2 && s[0] == '0' || len(s) >= 5 || n > 1440
-}
-
 func (a *application) openIntervalQuick(digit string) {
 	defer a.publishUI()
 	a.ivq = ivQuick{open: true, text: digit, seed: digit, seeded: time.Now()}
 }
 
-// intervalQuick is the box ivQuick opens over the charts. Digits that are
-// a stock's code (stockCode) the symbol search takes over.
+// intervalQuick is the box ivQuick opens over the charts.
 func (a *application) intervalQuick(t *ui.Theme, k palette) {
 	c := ui.Current()
 	q := &a.ivq
@@ -341,10 +329,6 @@ func (a *application) intervalQuick(t *ui.Theme, k palette) {
 				}
 				q.seed = ""
 				q.text = value
-				if query := strings.TrimSpace(value); stockCode(query) {
-					q.open = false
-					a.openSymSearch(query)
-				}
 			})
 			in.Key("iv-quick-input").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(36), mygostyle.FontSize(15), mygostyle.Background(k.field)).Label(lang.T("周期"))
 			if first {

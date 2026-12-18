@@ -281,7 +281,7 @@ func TestChanStrokeOverAShallowPullback(t *testing.T) {
 	assertStrokesSpanTheirBars(t, bars)
 }
 
-// SSE:000688's days from 09-01 to 12-14 of 2026 (#97): up from the 1132.33
+// A Shanghai index's days from 09-01 to 12-14 of 2026 (#97): up from the 1132.33
 // low of 11-03 to 1364.88 on 11-12, down to 1156.57 on 11-26, and up to
 // 1475.04 on 12-10. The 1429.61 top of 11-30 passes where the fall began
 // but is too near its bottom for a stroke; the rise from that bottom makes

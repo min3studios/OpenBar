@@ -62,11 +62,11 @@ func TestDayBars(t *testing.T) {
 		t.Fatalf("minutes missing: %d bars of %q", len(got), iv)
 	}
 
-	// Eastmoney's minutes begin at today's open, and today's auction before
+	// A feed's minutes may begin at today's open, and today's auction before
 	// it: whole.
 	open := day + 34_200_000
 	f = &pagedFeed{bars: map[string][]market.Bar{"1m": append(run(open-60_000, 1, 60_000), run(open, 240, 60_000)...)}}
-	if got, iv, _ := dayBars(ctx, f, "SSE:600519", open-600_000, open, open+86_400_000); iv != "1m" || len(got) != 241 {
+	if got, iv, _ := dayBars(ctx, f, "CFFEX:IF", open-600_000, open, open+86_400_000); iv != "1m" || len(got) != 241 {
 		t.Fatalf("today's minutes: %d bars of %q", len(got), iv)
 	}
 

@@ -2,14 +2,10 @@ package main
 
 import (
 	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
-	"time"
 
 	"candle/lang"
 	"candle/market"
@@ -179,7 +175,7 @@ func TestSymbolSearchEnglishFilters(t *testing.T) {
 	tt := newTester(testApp(), true)
 	click(t, tt, "Change symbol")
 	click(t, tt, "Choose exchange")
-	for _, label := range []string{"All exchanges", "Exchange: SHFE", "Exchange: SSE", "Exchange: HKEX"} {
+	for _, label := range []string{"All exchanges", "Exchange: SHFE"} {
 		if r := findBounds(t, tt, label); r.W <= 0 || r.H <= 0 {
 			t.Errorf("exchange filter %q is clipped", label)
 		}
@@ -192,8 +188,7 @@ func TestSymbolSearchEnglishFilters(t *testing.T) {
 }
 
 // The search goes by the Chinese names of coins, of what TradFi perpetuals
-// trade and of the US stocks they follow, and of the A shares Eastmoney
-// finds.
+// trade and of the US stocks they follow.
 func TestSearchChinese(t *testing.T) {
 	pairs := []market.Ticker{
 		{Symbol: "BTCUSDT", QuoteVolume: 9e9}, {Symbol: "BTCTRY", QuoteVolume: 1e9}, {Symbol: "BIOUSDT", QuoteVolume: 1e7},
@@ -203,11 +198,8 @@ func TestSearchChinese(t *testing.T) {
 		{Symbol: "CLUSDT.P", QuoteVolume: 1e7}, {Symbol: "ZTSTUSDT.P", QuoteVolume: 1e9},
 		{Symbol: "牛来USDT", QuoteVolume: 1e7}, {Symbol: "牛来USDT.P", QuoteVolume: 1e7}, {Symbol: "币安人生USDT", QuoteVolume: 1e7},
 	}
-	found := map[string][]market.Instrument{
-		"浦发": {{ID: "SSE:600000", Code: "600000", Alias: "浦发银行"}},
-	}
 	ids := func(q string, n int) (s []string) {
-		for _, h := range searchAll(q, pairs, market.CnFutures, found[q], n) {
+		for _, h := range searchAll(q, pairs, market.CnFutures, n) {
 			s = append(s, h.Symbol)
 		}
 		return s
@@ -229,7 +221,6 @@ func TestSearchChinese(t *testing.T) {
 		{"黄金", 10, []string{"XAUUSDT.P", "SHFE:au"}},
 		{"白银", 1, []string{"SHFE:ag"}},
 		{"腾讯", 10, []string{"HK0700USDT.P", "TENCENTUSDT.P"}},
-		{"浦发", 10, []string{"SSE:600000"}},
 		// A coin the exchange names in Chinese, by its pinyin (#74).
 		{"牛来", 10, []string{"牛来USDT", "牛来USDT.P"}},
 		{"niulai", 10, []string{"牛来USDT", "牛来USDT.P"}},
@@ -510,111 +501,6 @@ func TestSearchLeavesDrawingKeys(t *testing.T) {
 	}
 }
 
-// A query in Chinese asks Eastmoney a moment after the typing stops, once
-// a query; what it finds shows with the Chinese name. Letters are not
-// asked, and a query whose answer did not come is asked again.
-func TestSearchAsksEastmoney(t *testing.T) {
-	prevZh := searchZhDelay
-	searchZhDelay = 15 * time.Millisecond
-	t.Cleanup(func() { searchZhDelay = prevZh })
-	var mu sync.Mutex
-	var asked []string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch q := r.URL.Query().Get("input"); {
-		case strings.Contains(r.URL.Path, "/api/suggest/get"):
-			mu.Lock()
-			asked = append(asked, q)
-			mu.Unlock()
-			if q == "坏了" {
-				http.Error(w, "busy", http.StatusServiceUnavailable)
-				return
-			}
-			fmt.Fprint(w, `{"QuotationCodeTable":{"Data":[{"Code":"ZTST","Name":"测试科技","PinYin":"CSKJ","MktNum":"105","SecurityTypeName":"美股"},{"Code":"600000","Name":"浦发银行","MktNum":"1"}],"Status":0}}`)
-		default:
-			fmt.Fprint(w, `{}`)
-		}
-	}))
-	defer srv.Close()
-	asks := func() []string {
-		mu.Lock()
-		defer mu.Unlock()
-		return slices.Clone(asked)
-	}
-	queue := make(chan func(), 100)
-	a := testApp()
-	a.east = market.Eastmoney{HTTP: srv.Client(), Base: srv.URL}
-	a.spawn = func(f func()) { go f() }
-	a.post = func(f func()) { queue <- f }
-	tt := newTester(a, true)
-	until := func(what string, done func() bool) {
-		t.Helper()
-		deadline := time.After(3 * time.Second)
-		for !done() {
-			select {
-			case f := <-queue:
-				f()
-			case <-deadline:
-				t.Fatalf("waiting for %s", what)
-			}
-		}
-	}
-	wait := func(d time.Duration) {
-		for end := time.After(d); ; {
-			select {
-			case f := <-queue:
-				f()
-				continue
-			case <-end:
-			}
-			return
-		}
-	}
-	a.openSymSearch("测试")
-	tt.Frame()
-	a.setSearchQuery("测试科技")
-	tt.Frame()
-	if !tt.HasText("正在搜索「测试科技」…") {
-		t.Fatal("no word of the search")
-	}
-	until("an answer", func() bool { return a.zhFound["测试科技"] != nil })
-	wait(40 * time.Millisecond)
-	tt.Frame()
-	tt.Frame()
-	if got := asks(); !slices.Equal(got, []string{"测试科技"}) {
-		t.Fatalf("asked %q", got)
-	}
-	// The A share Eastmoney found, by what its name does not show, under its
-	// own heading; the US stock it found too is not one OpenBar has.
-	if hits := a.findings("测试科技", 5); len(hits) != 1 || hits[0].Symbol != "SSE:600000" ||
-		!tt.HasText(" 浦发银行") || !tt.HasText("A股") {
-		t.Fatalf("found %v, shown %v %v", hits, tt.HasText(" 浦发银行"), tt.HasText("A股"))
-	}
-	a.setSearchQuery("ztst")
-	tt.Frame()
-	wait(40 * time.Millisecond)
-	a.setSearchQuery("测试科技")
-	tt.Frame()
-	wait(40 * time.Millisecond)
-	if got := asks(); len(got) != 1 {
-		t.Fatalf("asked again: %q", got)
-	}
-	a.setSearchQuery("坏了")
-	tt.Frame()
-	until("the failure", func() bool { return len(asks()) == 2 && a.zhAsking == "" })
-	if a.zhFound["坏了"] != nil {
-		t.Fatal("kept a failure")
-	}
-	a.setSearchQuery("坏")
-	tt.Frame()
-	wait(30 * time.Millisecond)
-	a.setSearchQuery("坏了")
-	tt.Frame()
-	until("asking again", func() bool { return len(asks()) == 4 && a.zhAsking == "" })
-	if got := asks(); got[3] != "坏了" {
-		t.Fatalf("asked %q", got)
-	}
-}
-
 // TestSymbolSearchLook: the symbol search is large as TradingView's, its rows
 // roomy and without prices; picking a category moves none of the pills.
 func TestSymbolSearchLook(t *testing.T) {
@@ -646,7 +532,7 @@ func TestSymbolSearchLook(t *testing.T) {
 	tt.Key(0, ui.KeyBackspace)
 	tt.Key(0, ui.KeyBackspace)
 	tt.Frame()
-	cats := []string{"全部", "永续合约", "期货", "A股"}
+	cats := []string{"全部", "永续合约", "期货"}
 	where := func() []ui.Rect {
 		var out []ui.Rect
 		for _, n := range cats {

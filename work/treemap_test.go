@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-
-	"candle/market"
 )
 
 // Each rectangle takes its weight's share of the area, inside the whole and
@@ -38,33 +36,28 @@ func TestSquarify(t *testing.T) {
 	}
 }
 
-// Stocks are laid out within their sector, each sector named over them
-// when there are several; the weightless are left off.
+// Coins are laid out by their weight, the largest first, each inside the
+// whole and clear of the others; the weightless are left off.
 func TestLayoutMarketMap(t *testing.T) {
-	rows := []market.Stock{
-		{ID: "a", Sector: "能源", Cap: 100},
-		{ID: "b", Sector: "金融", Cap: 300},
-		{ID: "c", Sector: "能源", Cap: 100},
-		{ID: "d", Sector: "金融", Cap: 0},
+	rows := []mktRow{
+		{ID: "a", Amount: 100},
+		{ID: "b", Amount: 300},
+		{ID: "c", Amount: 100},
+		{ID: "d", Amount: 0},
 	}
-	cap := func(s market.Stock) float64 { return s.Cap }
-	groups, tiles := layoutMarketMap(rows, cap, ui.Rect{W: 500, H: 300})
-	if len(groups) != 2 || groups[0].name != "金融" || groups[1].name != "能源" || groups[0].head != mktHead {
-		t.Fatalf("groups %+v, want 金融 then 能源, named", groups)
+	whole := ui.Rect{W: 500, H: 300}
+	tiles := layoutMarketMap(rows, func(s mktRow) float64 { return s.Amount }, whole)
+	if len(tiles) != 3 || rows[tiles[0].i].ID != "b" {
+		t.Fatalf("tiles %+v, want b, a and c, the largest first", tiles)
 	}
-	if len(tiles) != 3 {
-		t.Fatalf("tiles %+v, want a, b and c", tiles)
-	}
+	area := 0.0
 	for _, tl := range tiles {
-		g := groups[0]
-		if rows[tl.i].Sector == "能源" {
-			g = groups[1]
+		if tl.r.X < 0 || tl.r.Y < 0 || tl.r.X+tl.r.W > whole.W+0.01 || tl.r.Y+tl.r.H > whole.H+0.01 {
+			t.Errorf("%s %+v outside the map", rows[tl.i].ID, tl.r)
 		}
-		if tl.r.Y < g.r.Y+g.head || tl.r.X < g.r.X || tl.r.X+tl.r.W > g.r.X+g.r.W+0.01 || tl.r.Y+tl.r.H > g.r.Y+g.r.H+0.01 {
-			t.Errorf("%s %+v outside its sector %+v", rows[tl.i].ID, tl.r, g)
-		}
+		area += float64(tl.r.W * tl.r.H)
 	}
-	if groups, _ := layoutMarketMap(rows[:1], cap, ui.Rect{W: 500, H: 300}); groups[0].head != 0 {
-		t.Errorf("a sector alone is named: %+v", groups)
+	if want := float64(whole.W * whole.H); math.Abs(area-want) > want*0.001 {
+		t.Errorf("tiles cover %.0f of %.0f", area, want)
 	}
 }

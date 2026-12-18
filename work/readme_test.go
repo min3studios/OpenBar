@@ -110,19 +110,19 @@ func TestReadmeShots(t *testing.T) {
 		})
 	}
 
-	// The watchlist of a TradingView user's: the index futures, the Chinese
-	// and Hong Kong indices, the metals, the coins.
+	// The watchlist of a futures trader's: China's metals and index futures,
+	// the coins.
 	a := readmeApp("ma", "ema")
 	for _, q := range []struct {
 		sym        string
 		last, move float64
 	}{
-		{"CME:MES", 7395.5, -0.0027}, {"CME:MNQ", 27348.75, -0.0078}, {"CME:NQ", 27348.75, -0.0078},
-		{"SSE:000001", 3680.15, 0.0074}, {"HKEX:HSI", 22641.39, -0.007}, {"CME:MGC", 3631.9, 0.0012}, {"CME:SI", 48.215, 0.0091},
+		{"SHFE:cu", 7395.5, -0.0027}, {"SHFE:ag", 27348.75, -0.0078}, {"SHFE:au", 27348.75, -0.0078},
+		{"CFFEX:IF", 3680.15, 0.0074}, {"SHFE:rb", 22641.39, -0.007}, {"DCE:i", 3631.9, 0.0012}, {"SHFE:zn", 48.215, 0.0091},
 	} {
 		a.quotes[q.sym] = market.Ticker{Symbol: q.sym, Open: q.last / (1 + q.move), Last: q.last}
 	}
-	a.set.Watch = []string{"CME:MES", "CME:MNQ", "CME:NQ", "SSE:000001", "HKEX:HSI", "CME:MGC", "CME:SI", "BTCUSDT", "ETHUSDT", "SOLUSDT"}
+	a.set.Watch = []string{"SHFE:cu", "SHFE:ag", "SHFE:au", "CFFEX:IF", "SHFE:rb", "DCE:i", "SHFE:zn", "BTCUSDT", "ETHUSDT", "SOLUSDT"}
 	shoot("watchlist-light", a, false, func(tt *ui.Tester) {
 		if r, ok := tt.Find("ETH/USDT"); ok {
 			tt.MoveTo(testPoint(r.X+r.W/2, r.Y+r.H/2)) // the button taking it off, on hover

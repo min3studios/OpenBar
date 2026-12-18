@@ -40,7 +40,7 @@ type derivSource interface {
 // derivatives data OpenBar reads.
 func binancePerp(sym string) bool {
 	ex, ok := market.ExchangeOf(sym)
-	return ok && ex.Prefix == "" && market.IsPerp(sym) && !market.IsEastmoney(sym)
+	return ok && ex.Prefix == "" && market.IsPerp(sym)
 }
 
 // derivFeed is what has come of a chart's perpetual's derivatives data.
