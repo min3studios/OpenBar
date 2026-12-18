@@ -86,6 +86,7 @@ func tradingTestApp() (*application, *fakeTradingAPI) {
 // Opening a query page must fetch the selected (default on open) account's
 // data without a manual refresh, and must not re-query on every frame.
 func TestTradeQueryTabsAutoRefresh(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	f.balances = []trading.Balance{{Asset: "USDT", Free: "900", Total: "1000"}}
 	f.orders = []trading.Order{{ID: "order-1", Symbol: "BTCUSDT"}}
@@ -138,6 +139,7 @@ func TestTradeQueryTabsAutoRefresh(t *testing.T) {
 // flooding win.Update / CFRunLoopWakeUp until the UI hung (seen after
 // switching between several accounts).
 func TestTradeQueryClientErrorDoesNotRepost(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.trading.Open, a.trading.Tab = true, "balances"
 	a.trading.makeClient = func(trading.Config, *http.Client) (tradingAPI, error) {
@@ -162,6 +164,7 @@ func TestTradeQueryClientErrorDoesNotRepost(t *testing.T) {
 }
 
 func TestPositionsFilterQueriesOnlySelectedSymbol(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.trading.Tab = "positions"
 	a.trading.PositionSymbol = "ETHUSDT"
@@ -176,6 +179,7 @@ func TestPositionsFilterQueriesOnlySelectedSymbol(t *testing.T) {
 }
 
 func TestOrderFilterStartsBlankAndIsIndependentOfPlaceSymbol(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.trading.Tab = "orders"
 	if a.trading.Symbol == "" {
@@ -199,6 +203,7 @@ func TestOrderFilterStartsBlankAndIsIndependentOfPlaceSymbol(t *testing.T) {
 }
 
 func TestFriendlyTradeErrorForBitgetModeMismatch(t *testing.T) {
+	enableRealTrading(t)
 	got := friendlyTradeError(&trading.APIError{Exchange: trading.Bitget, Code: "40084", Message: "You are in Classic Account mode"})
 	if !strings.Contains(got, "账户模式不匹配") || !strings.Contains(got, "Classic") {
 		t.Fatalf("unhelpful Bitget mode error: %q", got)
@@ -206,6 +211,7 @@ func TestFriendlyTradeErrorForBitgetModeMismatch(t *testing.T) {
 }
 
 func TestExchangeTradingOpensFromToolsShowsAPIKeyAndMasksSecret(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	tt := newTester(a, true)
 	click(t, tt, "工具")
@@ -254,6 +260,7 @@ func TestExchangeTradingOpensFromToolsShowsAPIKeyAndMasksSecret(t *testing.T) {
 }
 
 func TestExchangeTradingProfileIsolation(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.saveTradingProfile()
 	a.trading.Enabled = true
@@ -274,6 +281,7 @@ func TestExchangeTradingProfileIsolation(t *testing.T) {
 }
 
 func TestExchangeTradingMarketRestrictions(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.chooseTradingProfile(trading.Bybit, trading.Perpetual, false)
 	if a.trading.Config.Market != trading.Perpetual {
@@ -308,6 +316,7 @@ func TestExchangeTradingMarketRestrictions(t *testing.T) {
 }
 
 func TestExchangeTradingBitgetAccountModesKeepSeparateKeys(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.chooseTradingProfile(trading.Bitget, trading.Perpetual, false)
 	a.trading.Config.APIKey, a.trading.Config.Secret, a.trading.Config.Passphrase = "classic-key", "classic-secret", "classic-pass"
@@ -344,6 +353,7 @@ func TestExchangeTradingBitgetAccountModesKeepSeparateKeys(t *testing.T) {
 }
 
 func TestExchangeTradingKrakenGroupSharesTabButKeepsBothMarkets(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	// Kraken spot and Futures are one tab (KrakenFutures is not a separate
 	// segment) but both markets stay reachable and keep separate credentials.
@@ -387,6 +397,7 @@ func TestExchangeTradingKrakenGroupSharesTabButKeepsBothMarkets(t *testing.T) {
 }
 
 func TestExchangeTradingCoinbaseGroupSharesTabButKeepsBothMarkets(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	if coinbaseGroupExchange(trading.Spot) != trading.Coinbase || coinbaseGroupExchange(trading.Perpetual) != trading.CoinbaseInt {
 		t.Fatal("Coinbase group market mapping is wrong")
@@ -415,6 +426,7 @@ func TestExchangeTradingCoinbaseGroupSharesTabButKeepsBothMarkets(t *testing.T) 
 }
 
 func TestExchangeTradingPlaceRequiresReviewAndFrozenConfirmation(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.trading.Tab = "place"
 	a.trading.Amount = "0.01"
@@ -458,6 +470,7 @@ func TestExchangeTradingPlaceRequiresReviewAndFrozenConfirmation(t *testing.T) {
 }
 
 func TestExchangeTradingAcceptedWriteWithoutOrderIDShowsClientID(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	f.placeResult = &trading.Order{ClientID: "ob-accepted-close"}
 	a.trading.Enabled = true
@@ -469,6 +482,7 @@ func TestExchangeTradingAcceptedWriteWithoutOrderIDShowsClientID(t *testing.T) {
 }
 
 func TestExchangeTradingOrdersShowClientIDAndCancelAfterReview(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	f.orders = []trading.Order{{ID: "order-123", ClientID: "ob-client-456", Symbol: "BTCUSDT", Side: "buy", Type: "limit", Amount: "0.01", Price: "60000", Status: "open"}}
 	f.err = errors.New("conditional query unavailable")
@@ -498,6 +512,7 @@ type tradingViewTransport func(*http.Request) (*http.Response, error)
 func (f tradingViewTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestExchangeTradingSpotOrderReachesRealAdapter(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.spawn = func(fn func()) { fn() }
 	a.openTrading()
@@ -526,6 +541,7 @@ func TestExchangeTradingSpotOrderReachesRealAdapter(t *testing.T) {
 }
 
 func TestExchangeTradingCloseAndProtectionRequirePositionSnapshot(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.chooseTradingProfile(trading.Binance, trading.Perpetual, true)
 	f.positions = []trading.Position{{Symbol: "BTCUSDT", Side: "long", Amount: "0.01", MarginMode: "cross", PositionSide: "net"}}
@@ -561,6 +577,7 @@ func TestExchangeTradingCloseAndProtectionRequirePositionSnapshot(t *testing.T) 
 }
 
 func TestExchangeTradingWriteCannotBeDismissedOrRetriedWhilePending(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.trading.Enabled = true
 	a.reviewTrade(tradeAction{Kind: "place", Request: trading.OrderRequest{Symbol: "BTCUSDT", Side: "buy", Type: "market", Amount: "0.01"}})
@@ -591,6 +608,7 @@ func TestExchangeTradingWriteCannotBeDismissedOrRetriedWhilePending(t *testing.T
 }
 
 func TestExchangeTradingRejectsStaleQuery(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	f.balances = []trading.Balance{{Asset: "BTC", Total: "1"}}
 	var run func()
@@ -604,6 +622,7 @@ func TestExchangeTradingRejectsStaleQuery(t *testing.T) {
 }
 
 func TestExchangeTradingSmallWindowAndEnglish(t *testing.T) {
+	enableRealTrading(t)
 	defer lang.Set("")
 	lang.Set("en")
 	a, _ := tradingTestApp()
@@ -645,6 +664,7 @@ func TestExchangeTradingSmallWindowAndEnglish(t *testing.T) {
 }
 
 func TestNamedTradingAccountsKeepSeparateKeysAndDefault(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.trading.Config.Name = "Personal"
 	a.saveTradingProfile()
@@ -687,6 +707,7 @@ func TestNamedTradingAccountsKeepSeparateKeysAndDefault(t *testing.T) {
 }
 
 func TestDefaultTradingAccountPersistsOutsideExport(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.indDir = t.TempDir()
@@ -711,6 +732,7 @@ func TestDefaultTradingAccountPersistsOutsideExport(t *testing.T) {
 }
 
 func TestFailedTradingProfileSaveKeepsDraftIdentity(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	dir := t.TempDir()
 	a.file = filepath.Join(dir, "settings.json")
@@ -730,6 +752,7 @@ func TestFailedTradingProfileSaveKeepsDraftIdentity(t *testing.T) {
 // The order form's choices are segments that show the one chosen, in words,
 // and the tables write sides and types in words, not the exchanges' keys.
 func TestExchangeTradingShowsChoicesInWords(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.trading.Tab = "place"
 	tt := newTester(a, false)
@@ -757,6 +780,7 @@ func TestExchangeTradingShowsChoicesInWords(t *testing.T) {
 }
 
 func TestCoinbaseProfilesDefaultToUSDCSymbols(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.selectTradingProfile(trading.Config{Exchange: trading.Coinbase, Market: trading.Spot})
 	if a.trading.Symbol != "BTC-USDC" {
@@ -772,6 +796,7 @@ func TestCoinbaseProfilesDefaultToUSDCSymbols(t *testing.T) {
 // closes with the realized PnL reconstructed from the account's fill history;
 // perpetual positions show the venue's liquidation price.
 func TestExchangeTradingOrdersShowTimeAndPnL(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	f.orders = []trading.Order{
 		{ID: "entry-1234567890", Symbol: "BTC_USDT-PERP", Side: "buy", Type: "market", Amount: "0.01", Filled: "0.01", AvgPrice: "80000", Status: "filled", Time: "1765440000000"},
@@ -794,6 +819,7 @@ func TestExchangeTradingOrdersShowTimeAndPnL(t *testing.T) {
 }
 
 func TestExchangeTradingPerpPositionShowsLiquidationPrice(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.trading.Config.Market = trading.Perpetual
 	f.positions = []trading.Position{{Symbol: "BTCUSDT", Side: "long", Amount: "0.01", EntryPrice: "80000", MarkPrice: "80100", UnrealizedPnL: "1", LiquidationPrice: "61234.5", MarginMode: "cross"}}
@@ -813,6 +839,7 @@ func TestExchangeTradingPerpPositionShowsLiquidationPrice(t *testing.T) {
 // account. It must not inherit the order page's symbol filter or its history
 // checkbox: those would hide live orders or mix in fills.
 func TestOpenOrdersTabQueriesAllLiveOrders(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	f.orders = []trading.Order{{ID: "live-1", Symbol: "BTCUSDT", Side: "buy", Type: "limit", Amount: "0.01", Price: "80000", Status: "open"}}
 	// Deliberately poison the order page's filters; the open-orders page must
@@ -843,6 +870,7 @@ func TestOpenOrdersTabQueriesAllLiveOrders(t *testing.T) {
 // invalidates the open-orders snapshot, so a stale working order is not shown
 // after the cancel is submitted.
 func TestOpenOrdersTabCancelUsesReviewFlow(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	a.trading.Enabled = true
 	f.orders = []trading.Order{{ID: "live-cancel", Symbol: "BTCUSDT", Side: "sell", Type: "limit", Amount: "0.02", Price: "90000", Status: "open"}}
@@ -872,6 +900,7 @@ func TestOpenOrdersTabCancelUsesReviewFlow(t *testing.T) {
 // The open-orders page has its own snapshot: toggling the order page's history
 // filter must not wipe or overwrite it.
 func TestOpenOrdersStateIsIsolatedFromOrderPage(t *testing.T) {
+	enableRealTrading(t)
 	a, f := tradingTestApp()
 	f.orders = []trading.Order{{ID: "live-2", Symbol: "BTCUSDT"}}
 	a.trading.Tab = "openorders"
@@ -888,6 +917,7 @@ func TestOpenOrdersStateIsIsolatedFromOrderPage(t *testing.T) {
 }
 
 func TestTradeConfigViewShowsOfficialApplyLink(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.trading.Tab = "config"
 	a.trading.Config.Exchange = trading.Gate
@@ -908,6 +938,7 @@ func TestTradeConfigViewShowsOfficialApplyLink(t *testing.T) {
 }
 
 func TestTopExchangeTabPrefersSavedAccount(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.trading.Profiles = []trading.Config{
 		{ID: "binance-spot", Exchange: trading.Binance, Market: trading.Spot, Demo: false, APIKey: "binance-key", Secret: "s"},
@@ -937,6 +968,7 @@ func TestTopExchangeTabPrefersSavedAccount(t *testing.T) {
 }
 
 func TestTradeOrderRequestUsesPanelUnits(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.trading.Config = trading.Config{Exchange: trading.Gate, Market: trading.Perpetual, Demo: false, APIKey: "k", Secret: "s"}
 	a.trading.Symbol, a.trading.Side, a.trading.Kind = "BTC_USDT", "buy", "limit"
@@ -977,6 +1009,7 @@ func TestTradeOrderRequestUsesPanelUnits(t *testing.T) {
 }
 
 func TestTradeConfirmationShowsUserAmountForContractVenue(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := tradingTestApp()
 	a.trading.Enabled = true
 	a.reviewTrade(tradeAction{

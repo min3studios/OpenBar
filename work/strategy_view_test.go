@@ -393,6 +393,7 @@ func TestStrategyRangeUsesLocalDays(t *testing.T) {
 // The backtest window's picker lists every strategy even when the chart is
 // empty; choosing one adds it, reruns the report and can apply it to live.
 func TestStrategyPickerBacktestAndApply(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.bars = readmeBars(400, 3_600_000)
 	a.stratOpen = true

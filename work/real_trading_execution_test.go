@@ -8,6 +8,7 @@ import (
 )
 
 func TestManualTradeInvalidatesStrategyAccount(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	s := &a.realTrade
 	st := a.autoAccountStateFor(s.Config)
@@ -29,6 +30,7 @@ func TestManualTradeInvalidatesStrategyAccount(t *testing.T) {
 }
 
 func TestToolbarDiscardsAccountReplyFromBeforeTrade(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	s := &a.realTrade
 	var replies []func()
@@ -53,6 +55,7 @@ func TestToolbarDiscardsAccountReplyFromBeforeTrade(t *testing.T) {
 }
 
 func TestManualTradeDiscardsStrategyQueryStartedDuringWrite(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	s := &a.realTrade
 	cfg := s.Config
@@ -75,6 +78,7 @@ func TestManualTradeDiscardsStrategyQueryStartedDuringWrite(t *testing.T) {
 }
 
 func TestManualAliasTradeInvalidatesStrategyAccount(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	cfg := a.realTrade.Config
 	st := a.autoAccountStateFor(cfg)
@@ -100,6 +104,7 @@ func TestManualAliasTradeInvalidatesStrategyAccount(t *testing.T) {
 }
 
 func TestAutoAliasTradeDiscardsToolbarQuery(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	cfg := a.realTrade.Config
 	alias := cfg
@@ -131,6 +136,7 @@ func TestAutoAliasTradeDiscardsToolbarQuery(t *testing.T) {
 }
 
 func TestAliasInvalidationLeavesOtherAccountsFresh(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	cfg := a.realTrade.Config
 	cases := []struct {
@@ -162,6 +168,7 @@ func TestAliasInvalidationLeavesOtherAccountsFresh(t *testing.T) {
 // A manual confirmation arriving while a strategy order is in flight must
 // survive: the review dialog used to be cleared with no order and no message.
 func TestManualConfirmationSurvivesBusyAccount(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	cfg := trading.Config{Exchange: trading.Binance, Market: trading.Perpetual, APIKey: "key", Secret: "secret"}
 	a.trading.Profiles = []trading.Config{cfg}

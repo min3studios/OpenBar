@@ -155,6 +155,7 @@ func (a *application) toolsButton(t *ui.Theme, k palette) {
 		type toolItem struct {
 			key, label, shortcut string
 			icon                 *ui.SVG
+			trade                bool // exchange trading, hidden while realTradingEnabled is off
 			active               bool
 			count                int
 			dot                  bool
@@ -168,14 +169,17 @@ func (a *application) toolsButton(t *ui.Theme, k palette) {
 			{key: "tool-market-map", label: "市场热力图", shortcut: "Alt+H", icon: marketMapIcon, active: a.mkt.Open, do: a.openMarketMap},
 			{key: "tool-strategy", label: "策略回测", shortcut: "Alt+B", icon: strategyIcon, active: a.stratOpen, do: func() { a.openStrategyTester(0) }},
 			{key: "tool-notes", label: "交易笔记", shortcut: "Alt+N", icon: notesIcon, active: a.notesOpen, count: a.notesCount(a.symbol), do: a.openNotes},
-			{key: "tool-real-trading", label: "真实交易", icon: liveTradeIcon, active: a.realTrade.On, do: a.toggleRealTrading},
+			{key: "tool-real-trading", label: "真实交易", icon: liveTradeIcon, trade: true, active: a.realTrade.On, do: a.toggleRealTrading},
 			{key: "tool-paper", label: "模拟交易", icon: paperIcon, active: a.set.Paper.On, do: a.togglePaper},
-			{key: "tool-exchange-trading", label: "交易所 API", icon: exchangeAPIcon, active: a.trading.Open, do: a.openTrading},
+			{key: "tool-exchange-trading", label: "交易所 API", icon: exchangeAPIcon, trade: true, active: a.trading.Open, do: a.openTrading},
 			{key: "tool-csv", label: "导出 CSV 数据…", icon: csvIcon, sepBefore: true, do: func() { a.post(a.exportCSV) }},
 			{key: "tool-api", label: "本地 AI / API", icon: apiIcon, dot: a.api != nil, do: func() { a.openSettingsPage("本地接口") }},
 		}
 		ui.Column().Style(s.Width(244), s.Padding(4), s.Gap(2)).Children(func() {
 			for _, it := range items {
+				if it.trade && !realTradingEnabled {
+					continue
+				}
 				if it.sepBefore {
 					ui.Box().Style(s.Height(1), s.Margin(2, 6), s.Background(k.line))
 				}

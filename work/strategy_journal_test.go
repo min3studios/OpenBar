@@ -13,6 +13,7 @@ import (
 )
 
 func TestAutoOrderJournalFailureIsVisible(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	if err := os.WriteFile(filepath.Join(filepath.Dir(a.file), "trading"), []byte("blocked"), 0o600); err != nil {
@@ -28,6 +29,7 @@ func TestAutoOrderJournalFailureIsVisible(t *testing.T) {
 }
 
 func TestAutoOrderJournalFailedReplacementPreservesHistory(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.appendAutoOrder(autoOrderLog{Signal: "first"})
@@ -46,6 +48,7 @@ func TestAutoOrderJournalFailedReplacementPreservesHistory(t *testing.T) {
 }
 
 func TestAutoJournalErrorBlocksEntriesButAllowsExit(t *testing.T) {
+	enableRealTrading(t)
 	a, _, f := liveAuto(t)
 	run := a.autoState()
 	a.autoOrdersLoaded, a.autoOrdersErr = true, "history unavailable"
@@ -70,6 +73,7 @@ func TestAutoJournalErrorBlocksEntriesButAllowsExit(t *testing.T) {
 }
 
 func TestAutoOrderJournalCorruptionStopsEntries(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	if err := os.MkdirAll(filepath.Dir(a.autoOrdersPath()), 0o700); err != nil {
@@ -105,6 +109,7 @@ func datedAutoOrders(day string, n int) []autoOrderLog {
 // Once the active journal is full, the oldest complete day moves to a dated
 // archive instead of being silently dropped.
 func TestAutoOrdersArchiveOldestDay(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.autoOrdersLoaded = true
@@ -133,6 +138,7 @@ func TestAutoOrdersArchiveOldestDay(t *testing.T) {
 
 // A single very busy day must keep the most recent rows in the journal.
 func TestAutoArchiveSameDayKeepsRecentRows(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	all := datedAutoOrders("2026-12-08", 1005)
@@ -150,6 +156,7 @@ func TestAutoArchiveSameDayKeepsRecentRows(t *testing.T) {
 }
 
 func TestAutoArchiveMergeIsIdempotent(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	day := datedAutoOrders("2026-12-08", 3)
@@ -175,6 +182,7 @@ func TestAutoArchiveMergeIsIdempotent(t *testing.T) {
 
 // A failed archive must leave every audit row in the active journal.
 func TestAutoArchiveFailureKeepsActiveRows(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	dir := t.TempDir()
 	a.file = filepath.Join(dir, "settings.json")
@@ -195,6 +203,7 @@ func TestAutoArchiveFailureKeepsActiveRows(t *testing.T) {
 }
 
 func TestCorruptArchiveIsNotOverwritten(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	if err := os.MkdirAll(a.autoArchiveDir(), 0o700); err != nil {
@@ -220,6 +229,7 @@ func TestCorruptArchiveIsNotOverwritten(t *testing.T) {
 // The records tab exposes dated archives and switches the table to the
 // selected day without touching the active journal used by audit lookups.
 func TestAutoOrdersViewShowsDatedArchive(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.autoOrdersLoaded, a.autoOrders = true, datedAutoOrders("2026-12-09", 2)
@@ -245,6 +255,7 @@ func TestAutoOrdersViewShowsDatedArchive(t *testing.T) {
 // rows: the picker changes the model, but retained mode only rebuilds when a
 // signal it reads moves.
 func TestAutoArchiveSwitchRepaints(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.autoOrdersLoaded, a.autoOrders = true, datedAutoOrders("2026-12-09", 2)

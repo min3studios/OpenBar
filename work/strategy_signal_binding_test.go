@@ -11,6 +11,7 @@ import (
 )
 
 func TestAutoPrimarySignalsStayBoundWhenAnotherChartReusesIndicatorID(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	run := a.autoState()
@@ -42,6 +43,7 @@ func TestAutoPrimarySignalsStayBoundWhenTimeframeReusesIndicatorID(t *testing.T)
 }
 
 func TestAutoRunSyntheticSignalsDoNotChangeWhenChartLosesFocus(t *testing.T) {
+	enableRealTrading(t)
 	for _, chartType := range []string{"heikin", "renko"} {
 		t.Run(chartType, func(t *testing.T) {
 			a, _ := multiAuto(t)
@@ -61,6 +63,7 @@ func TestAutoRunSyntheticSignalsDoNotChangeWhenChartLosesFocus(t *testing.T) {
 }
 
 func TestAutoRunKeepsLiveSignalsAndBarTimesDuringChartReplay(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	run := a.autoState()
@@ -80,6 +83,7 @@ func TestAutoRunKeepsLiveSignalsAndBarTimesDuringChartReplay(t *testing.T) {
 }
 
 func TestAutoRunAmbiguousChartBindingPausesInsteadOfChoosingFirst(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	run := a.autoState()
@@ -140,6 +144,7 @@ func TestAutoRunRejectsDifferentFeedForSameAccountPosition(t *testing.T) {
 }
 
 func TestAutoRunDifferentFeedOnDistinctAccountDoesNotConflict(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	run := a.newAutoRunOn(2, "Other account", "BYBIT:BTCUSDT.P", "4h")
@@ -162,6 +167,7 @@ func TestAutoRunDifferentFeedOnDistinctAccountDoesNotConflict(t *testing.T) {
 }
 
 func TestAutoRunUnavailableFeedPausesAndResyncsWithoutBackfill(t *testing.T) {
+	enableRealTrading(t)
 	for _, state := range []string{"loading", "connecting", "reconnecting"} {
 		t.Run(state, func(t *testing.T) {
 			a, res, f := liveAuto(t)

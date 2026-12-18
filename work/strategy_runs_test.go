@@ -36,6 +36,7 @@ func queuedPoster() (func(func()), func()) {
 
 // order logs are written newest-first and survive a reload from disk.
 func TestAutoOrderLogPersistence(t *testing.T) {
+	enableRealTrading(t)
 	dir := t.TempDir()
 	a := testApp()
 	a.file = filepath.Join(dir, "settings.json")
@@ -68,6 +69,7 @@ func TestAutoOrderLogPersistence(t *testing.T) {
 
 // sortAutoOrders puts a mixed-up list in descending time order stably.
 func TestAutoOrderSortNewestFirst(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoOrders = []autoOrderLog{
 		{Time: "2026-01-01T00:00:00Z", Signal: "old"},
@@ -83,6 +85,7 @@ func TestAutoOrderSortNewestFirst(t *testing.T) {
 // armRun / stopRun drive an extra run independently. One market may only have
 // one run, so the primary is stopped before the extra on the same chart starts.
 func TestAutoExtraRunStartStop(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.stopRun(&a.autoTrade)
 	run := a.newAutoRunOn(999, "RSI 策略", a.symbol, a.interval)
@@ -108,6 +111,7 @@ func TestAutoExtraRunStartStop(t *testing.T) {
 // runSignals recomputes a run's own chart strategy, so parked runs keep
 // producing signals even though they are not the active vm result.
 func TestRunSignalsRecomputesFromChart(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	run := a.newAutoRunOn(a.set.AutoTrade.IndID, "MA", a.symbol, a.interval)
 	if got := a.runSignals(run); got == nil {
@@ -123,6 +127,7 @@ func TestRunSignalsRecomputesFromChart(t *testing.T) {
 // Starting a different strategy parks the previous primary as an extra run,
 // so both remain armed.
 func TestArmNewStrategyStopsOldOnSameSymbol(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	first := a.autoState()
 	first.IndID = a.set.AutoTrade.IndID
@@ -153,6 +158,7 @@ func TestArmNewStrategyStopsOldOnSameSymbol(t *testing.T) {
 // The manager tab renders the run list and order records without a panic,
 // and the new tab label is present.
 func TestAutoDialogManagerTab(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoState().Dialog = true
 	a.autoTab = 1
@@ -173,6 +179,7 @@ func TestAutoDialogManagerTab(t *testing.T) {
 // The manager and the records tab must read the same source: a mirrored order
 // stays in the run status even after re-arming zeros the session counters.
 func TestAutoManagerStatusUsesOrderLogAfterRearm(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.armAutoTrade()
@@ -262,6 +269,7 @@ func multiAuto(t *testing.T) (*application, *autoFakeAPI) {
 // its own exchange-native symbol and identity, even while another chart is
 // active, so their orders go to different markets on the same credentials.
 func TestAutoMultiSymbolOneAccount(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	btcRun := a.autoState()
 	a.armAutoTrade()
@@ -297,6 +305,7 @@ func TestAutoMultiSymbolOneAccount(t *testing.T) {
 // chart's, and each mirrored order is recorded with its strategy, symbol and
 // interval. A later exit closes the same market.
 func TestAutoMultiSymbolOrdersAndHistory(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.armAutoTrade()
 	ethCand := a.newAutoRunOn(a.cells[1].indicators[0].ID, "ETH MA", "ETHUSDT.P", "4h")
@@ -354,6 +363,7 @@ func TestAutoMultiSymbolOrdersAndHistory(t *testing.T) {
 // A failed signal on one run leaves the other free to trade: readiness and
 // errors are per-run while the account lock still serializes each order.
 func TestAutoMultiSymbolIsolation(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.armAutoTrade()
 	ethCand := a.newAutoRunOn(a.cells[1].indicators[0].ID, "ETH MA", "ETHUSDT.P", "4h")
@@ -381,6 +391,7 @@ func TestAutoMultiSymbolIsolation(t *testing.T) {
 // settings dialog afterwards must not change an already-live run, nor leak one
 // run's quantity or protection price into another market's order.
 func TestAutoRunsUseTheirOwnConfig(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.armAutoTrade()
 	btc := a.autoState()
@@ -419,6 +430,7 @@ func TestAutoRunsUseTheirOwnConfig(t *testing.T) {
 // either close would flatten the other's share, so the second must be refused
 // with an explicit reason naming the account.
 func TestAutoRunRejectsDuplicateSymbol(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	if !a.autoTrade.On {
@@ -436,6 +448,7 @@ func TestAutoRunRejectsDuplicateSymbol(t *testing.T) {
 // Changing the toolbar's account must not silently retarget a live run: it
 // keeps trading with the credentials captured when it was armed.
 func TestAutoRunKeepsItsAccountAfterToolbarSwitch(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.armAutoTrade()
 	run := a.autoState()
@@ -473,6 +486,7 @@ func TestAutoRunKeepsItsAccountAfterToolbarSwitch(t *testing.T) {
 // The manager finds strategies on every chart, including those not active,
 // so a user can bind a different strategy/market/interval from one place.
 func TestAutoCandidatesAcrossCharts(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	cands := a.autoCandidates()
 	if len(cands) != 2 {
@@ -496,6 +510,7 @@ func TestAutoCandidatesAcrossCharts(t *testing.T) {
 
 // autoOrderPnL signs realized PnL by the position side and rejects missing prices.
 func TestAutoOrderPnL(t *testing.T) {
+	enableRealTrading(t)
 	if pnl, ok := autoOrderPnL(100, 110, 2, "long"); !ok || math.Abs(pnl-20) > 1e-9 {
 		t.Fatalf("long PnL = %v, ok=%v, want 20", pnl, ok)
 	}
@@ -515,6 +530,7 @@ func TestAutoOrderPnL(t *testing.T) {
 
 // autoOrderFee charges 万分之五 on both the entry and the exit notional.
 func TestAutoOrderFee(t *testing.T) {
+	enableRealTrading(t)
 	// entry 100, exit 110, qty 2 → (100+110)*2*0.0005 = 0.21
 	if fee := autoOrderFee(100, 110, 2); math.Abs(fee-0.21) > 1e-9 {
 		t.Fatalf("fee = %v, want 0.21", fee)
@@ -528,6 +544,7 @@ func TestAutoOrderFee(t *testing.T) {
 // newest-first rows walk from the oldest tail forward, so the newest row
 // carries the grand total and rows without an estimate contribute nothing.
 func TestSignedAmountNoUnit(t *testing.T) {
+	enableRealTrading(t)
 	cases := []struct {
 		v    float64
 		want string
@@ -546,6 +563,7 @@ func TestSignedAmountNoUnit(t *testing.T) {
 }
 
 func TestAutoOrderCumulativePnL(t *testing.T) {
+	enableRealTrading(t)
 	rows := []autoOrderLog{
 		{Time: "2026-01-03T00:00:00Z", PnL: 2, Fee: 0.2, HasPnL: true},    // newest, net 1.8
 		{Time: "2026-01-02T00:00:00Z", Action: "买入"},                      // no estimate
@@ -566,6 +584,7 @@ func TestAutoOrderCumulativePnL(t *testing.T) {
 
 // exportAutoOrdersCSV writes a header and every record, with PnL only on closes.
 func TestExportAutoOrdersCSV(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.autoOrders = []autoOrderLog{
@@ -610,6 +629,7 @@ func TestExportAutoOrdersCSV(t *testing.T) {
 
 // The trade-log tab renders a table header and a close row's PnL value.
 func TestAutoDialogTradeLogTab(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoState().Dialog = true
 	a.autoTab = 2
@@ -643,6 +663,7 @@ func TestAutoDialogTradeLogTab(t *testing.T) {
 // it reveals their full text in a tooltip, including the strategy, signal,
 // account and parameters that would not otherwise fit.
 func TestAutoDialogTradeLogRowHoverShowsFullText(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	a.autoState().Dialog = true
 	a.autoTab = 2
@@ -693,6 +714,7 @@ func TestAutoDialogTradeLogRowHoverShowsFullText(t *testing.T) {
 // A direct API order still pushes the configured signal webhook: an alert
 // follows the signal, not the execution channel.
 func TestAutoOrderSignalWebhookStatus(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	var body string
@@ -737,6 +759,7 @@ func TestAutoOrderSignalWebhookStatus(t *testing.T) {
 
 // With the signal webhook off, an order says so and no push is recorded.
 func TestAutoOrderSignalWebhookDisabled(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.armAutoTrade()
@@ -763,6 +786,7 @@ func TestAutoOrderSignalWebhookDisabled(t *testing.T) {
 
 // A standalone signal webhook records delivery failures without API orders.
 func TestAutoStandaloneSignalWebhookFailure(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -802,6 +826,7 @@ func TestAutoStandaloneSignalWebhookFailure(t *testing.T) {
 // sent. This is the "webhook arrived, records tab empty" case: the chart frame
 // alerts independently of the run, so it must journal the signal itself.
 func TestSignalWebhookCreatesAuditRecordWithoutOrder(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -841,6 +866,7 @@ func TestSignalWebhookCreatesAuditRecordWithoutOrder(t *testing.T) {
 
 // Hook results survive a restart and are matched back to their signal id.
 func TestAutoHookLogPersistence(t *testing.T) {
+	enableRealTrading(t)
 	dir := t.TempDir()
 	a := testApp()
 	a.file = filepath.Join(dir, "settings.json")
@@ -868,6 +894,7 @@ func TestAutoHookLogPersistence(t *testing.T) {
 // Restarting a run must replace the stale "已停止" label with "已启动", for
 // both the primary run and an extra run.
 func TestAutoRunStatusRestart(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.armAutoTrade()
 	if got := a.autoRunStatus(&a.autoTrade); got != "已启动" {
@@ -901,6 +928,7 @@ func TestAutoRunStatusRestart(t *testing.T) {
 
 // The manager's start/stop buttons must toggle the run and its status text.
 func TestAutoManagerStartStopButtons(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	// Keep only one run in the manager so the buttons are unambiguous.
 	a.autoTrade.On, a.autoTrade.Key, a.autoTrade.Strategy = false, "", ""
@@ -939,6 +967,7 @@ func TestAutoManagerStartStopButtons(t *testing.T) {
 // Starting a saved row must arm that row's own market, even when the active
 // chart is another market with a strategy of the same indicator number.
 func TestAutoManagerStartKeepsRowBinding(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.armAutoTrade()
 	btcKey := a.autoTrade.Key
@@ -973,6 +1002,7 @@ func TestAutoManagerStartKeepsRowBinding(t *testing.T) {
 // When the bound chart's interval disappears, the manager must say the run is
 // paused rather than showing a healthy "已启动" that never trades.
 func TestAutoRunStatusReflectsIntervalSwitch(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.stopRun(&a.autoTrade)
 	a.open("BTCUSDT.P", "1m")
@@ -1005,6 +1035,7 @@ func TestAutoRunStatusReflectsIntervalSwitch(t *testing.T) {
 // Run bindings survive a settings round trip: both the primary and the extra
 // come back stopped, with their binding and order history but no live state.
 func TestAutoRunStateRoundTrip(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.armAutoTrade()
 	a.autoTrade.Orders = 3
@@ -1049,6 +1080,7 @@ func TestAutoRunStateRoundTrip(t *testing.T) {
 // A restored run is never armed: even with real trading open, the next poll
 // places nothing until the user starts it again.
 func TestRestoredRunWaitsForRearm(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.armAutoTrade()
 	post, flush := queuedPoster()
@@ -1066,6 +1098,7 @@ func TestRestoredRunWaitsForRearm(t *testing.T) {
 // Run states survive writing and reading the actual settings file, without
 // leaking credentials into it.
 func TestAutoRunStateFileRoundTrip(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.armAutoTrade()
 	a.file = filepath.Join(t.TempDir(), "settings.json")
@@ -1105,6 +1138,7 @@ func TestAutoRunStateFileRoundTrip(t *testing.T) {
 // up the run's own cell across every tab instead of the visible a.cells, so
 // switching tabs cannot pause a live strategy or drop its signals.
 func TestAutoRunSurvivesTabSwitch(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	run := a.autoState()
@@ -1147,6 +1181,7 @@ func TestAutoRunSurvivesTabSwitch(t *testing.T) {
 // of that market: otherwise the first chart's missing script yields no signal
 // even though the run's strategy is on the second.
 func TestAutoRunPicksChartByIndicator(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	// A second BTC 1h chart with a different indicator id, placed first.
 	dup := newCell(a.cells[0].saved(), a.set.Chart)
@@ -1186,6 +1221,7 @@ func TestAutoRunPicksChartByIndicator(t *testing.T) {
 // balances reply can put the old free balance back and make the next signal
 // size against money that is already committed.
 func TestStaleAutoAccountSnapshotDiscardedAfterOrder(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	cfg := a.autoState().Cfg.Account
@@ -1216,6 +1252,7 @@ func TestStaleAutoAccountSnapshotDiscardedAfterOrder(t *testing.T) {
 // freeze it into that new run; restarting an existing run must not re-read the
 // dialog. A stale entry counter would silently block every entry.
 func TestArmRunAppliesCapAndResetsEntries(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	cand := a.newAutoRunOn(a.cells[1].indicators[0].ID, "ETH MA", "ETHUSDT.P", "4h")
@@ -1242,6 +1279,7 @@ func TestArmRunAppliesCapAndResetsEntries(t *testing.T) {
 // Restarting a saved run from the manager must keep that run's market,
 // interval and strategy. Only creating a new run may read the active chart.
 func TestManagerRestartKeepsExistingBinding(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	key, indID := a.autoTrade.Key, a.autoTrade.IndID
@@ -1270,6 +1308,7 @@ func TestManagerRestartKeepsExistingBinding(t *testing.T) {
 // A per-run cap must survive a manager restart even when the settings dialog's
 // global input buffer still holds another value.
 func TestManagerRestartKeepsRunMaxOrders(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	settings := a.autoSettingsFor(&a.autoTrade)
@@ -1294,6 +1333,7 @@ func TestManagerRestartKeepsRunMaxOrders(t *testing.T) {
 // An edited run must use its own parameters on the next arm, not the global
 // dialog values, and must pick up a second edit after it is re-armed.
 func TestEditedRunUsesNewSettingsOnRearm(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	cand := a.newAutoRunOn(a.cells[1].indicators[0].ID, "ETH MA", "ETHUSDT.P", "4h")
 	a.addCandidate(*cand)
@@ -1330,6 +1370,7 @@ func TestEditedRunUsesNewSettingsOnRearm(t *testing.T) {
 // Edit settings and deletions survive a settings round-trip; a run that is
 // still armed cannot be removed from the manager.
 func TestRunEditPersistsAndDeleteRequiresStop(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	cand := a.newAutoRunOn(a.cells[1].indicators[0].ID, "ETH MA", "ETHUSDT.P", "4h")
 	a.addCandidate(*cand)
@@ -1361,6 +1402,7 @@ func TestRunEditPersistsAndDeleteRequiresStop(t *testing.T) {
 // "Apply to live" used to change the bound indicator id without stopping an
 // armed run, so the old run silently switched to the new script's signals.
 func TestApplyToLiveStopsArmedRun(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := armedAuto(t)
 	a.addIndicator(kindOfMust(t, "strat_ma_cross"))
 	second := a.indicators[len(a.indicators)-1].ID
@@ -1383,6 +1425,7 @@ func TestApplyToLiveStopsArmedRun(t *testing.T) {
 // leaving a background run armed while the dialog says "stopped" would keep
 // placing real orders.
 func TestDisarmStopsAllRuns(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.armAutoTrade()
 	cand := a.newAutoRunOn(a.cells[1].indicators[0].ID, "ETH MA", "ETHUSDT.P", "4h")
@@ -1399,6 +1442,7 @@ func TestDisarmStopsAllRuns(t *testing.T) {
 // A rejected order stays in the records tab for audit, but the manager must
 // not show it as a filled trade in the run's count or last-activity message.
 func TestAutoRunActivityIgnoresRejectedOrders(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.file = filepath.Join(t.TempDir(), "settings.json")
 	a.armAutoTrade()
@@ -1437,6 +1481,7 @@ func TestAutoRunActivityIgnoresRejectedOrders(t *testing.T) {
 // A run's edited notification and signal-alert settings must be frozen at
 // arm time and used by its own alerts, even after the global dialog changes.
 func TestRunEditFreezesNotificationAndSignalAlerts(t *testing.T) {
+	enableRealTrading(t)
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits++
@@ -1489,6 +1534,7 @@ func TestRunEditFreezesNotificationAndSignalAlerts(t *testing.T) {
 // Runs are isolated by API account: the same chart strategy can be armed on
 // two accounts at once, and a second run on either account is refused.
 func TestAutoRunSameSymbolOnDistinctAccounts(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	other := trading.Config{ID: "second", Name: "second", Exchange: trading.Binance,
 		Market: trading.Perpetual, APIKey: "key-2", Secret: "secret-2"}
@@ -1524,6 +1570,7 @@ func TestAutoRunSameSymbolOnDistinctAccounts(t *testing.T) {
 // Switching an edited run to an account already trading its market must be
 // rejected before the new account and key are saved.
 func TestAutoRunAccountSwitchChecksConflict(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	other := trading.Config{ID: "second", Name: "second", Exchange: trading.Binance,
 		Market: trading.Perpetual, APIKey: "key-2", Secret: "secret-2"}
@@ -1564,6 +1611,7 @@ func TestAutoRunAccountSwitchChecksConflict(t *testing.T) {
 // A saved run with no account selection is pinned to the default API account
 // and its old chart-only key is upgraded to an account-scoped key.
 func TestAutoRunLegacyKeyMigratesToDefaultAccount(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.set.AutoTrade.AccountID = ""
 	a.set.AutoTrade.Runs = []autoRunState{{
@@ -1590,6 +1638,7 @@ func TestAutoRunLegacyKeyMigratesToDefaultAccount(t *testing.T) {
 // The add-strategy pane is split like the exchange API page: accounts on the
 // left, that account's strategies on the right, with an explicit selection.
 func TestAddStrategyPaneSplitByAccount(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	cfgB := a.trading.Profiles[0]
 	cfgB.ID, cfgB.Name, cfgB.APIKey = "acct-b", "Second account", "key-b"
@@ -1616,6 +1665,7 @@ func TestAddStrategyPaneSplitByAccount(t *testing.T) {
 // Clicking an account in the add pane must repaint both cards and the right
 // list. The retained-mode view only rebuilds when the click publishes.
 func TestAddStrategyAccountClickRepaints(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	cfgB := a.trading.Profiles[0]
 	cfgB.ID, cfgB.Name, cfgB.APIKey = "acct-b", "Second account", "key-b"
@@ -1641,6 +1691,7 @@ func TestAddStrategyAccountClickRepaints(t *testing.T) {
 // The inline run editor's Save and Cancel close the editor. Without a publish
 // the model changes but the dialog keeps showing the old editor.
 func TestAutoRunEditorSaveAndCancelRepaint(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	run := &a.autoTrade
 	run.IndID = a.set.AutoTrade.IndID
@@ -1706,6 +1757,7 @@ func TestAutoRunEditorSaveAndCancelRepaint(t *testing.T) {
 // Switching the API account in the inline editor must repaint the menu button
 // and, once saved, the account shown in the running-strategy row.
 func TestAutoRunEditorAccountSwitchRepaints(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	cfgB := a.trading.Profiles[0]
 	cfgB.ID, cfgB.Name, cfgB.APIKey = "acct-b", "Second account", "key-b"
@@ -1750,6 +1802,7 @@ func TestAutoRunEditorAccountSwitchRepaints(t *testing.T) {
 
 // Adding a candidate must immediately create a row in the running list.
 func TestAddCandidateAppearsInRunList(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	a.autoState().Dialog = true
 	a.autoTab = 1
@@ -1773,6 +1826,7 @@ func TestAddCandidateAppearsInRunList(t *testing.T) {
 // having to scroll up. With enough runs to overflow the dialog body, scroll
 // down, add one, and assert the body snapped back to the top.
 func TestAddCandidateScrollsManagerToTop(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	names := []string{"策略甲", "策略乙", "策略丙", "策略丁", "策略戊", "策略己", "策略庚", "策略辛"}
 	syms := []string{"AAAUSDT.P", "BBBUSDT.P", "CCCUSDT.P", "DDDUSDT.P", "EEEUSDT.P", "FFFUSDT.P", "GGGUSDT.P", "HHHUSDT.P"}
@@ -1813,6 +1867,7 @@ func TestAddCandidateScrollsManagerToTop(t *testing.T) {
 // The add-strategy pane filters its right-hand list by chart period, so a
 // busy account with many charts can be narrowed to one timeframe.
 func TestAddStrategyIntervalFilter(t *testing.T) {
+	enableRealTrading(t)
 	a, _ := multiAuto(t)
 	cfgB := a.trading.Profiles[0]
 	cfgB.ID, cfgB.Name, cfgB.APIKey = "acct-b", "Second account", "key-b"

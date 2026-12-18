@@ -41,6 +41,7 @@ func TestAuditPendingClearedOnClientFailure(t *testing.T) {
 // A market entry has no limit price in its request. The log must record the
 // run's quoted price so the manager shows a meaningful fill reference.
 func TestAuditMarketEntryLogPrice(t *testing.T) {
+	enableRealTrading(t)
 	a, _, _ := liveAuto(t)
 	at := a.autoState()
 	bars := a.cells[0].live()
@@ -58,6 +59,7 @@ func TestAuditMarketEntryLogPrice(t *testing.T) {
 // orders must be refreshed into s.Orders so autoExit can cancel them on close;
 // the UI still filters by the active symbol for display.
 func TestAuditBackgroundProtectionOrdersVisible(t *testing.T) {
+	enableRealTrading(t)
 	a, f := multiAuto(t)
 	// A run on ETH while the active chart/account symbol is BTC.
 	ethCand := a.newAutoRunOn(a.cells[1].indicators[0].ID, "ETH MA", "ETHUSDT.P", "4h")

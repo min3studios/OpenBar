@@ -678,6 +678,7 @@ func TestSyncFolderUnusable(t *testing.T) {
 // The order confirmations under 启用下单确认 follow it: off, they take no
 // clicks. 恢复默认 puts the chart's style back, so it shows on its pages only.
 func TestSettingsConfirmsFollowTheirSwitch(t *testing.T) {
+	enableRealTrading(t)
 	a := testApp()
 	tt := newTester(a, true)
 	openSettings(t, tt, "交易")

@@ -746,19 +746,8 @@ func (a *application) syncFolderControls(t *ui.Theme, k palette) {
 // tradePage configures live trading's review dialogs and the strategy
 // signal webhook. Both are kept in this machine's settings.
 func (a *application) tradePage(t *ui.Theme, k palette) {
-	section(t, "下单确认")
-	sectionNote(t, "关闭后对应操作不再显示核对对话框，点击即直接提交；总开关关闭时全部跳过。")
-	enabled := ui.NewSignal(a.confirmAll)
-	a.checkRow(&a.confirmAll, "启用下单确认", nil, func() { enabled.Set(a.confirmAll) })
-	// Each action's own, under the switch that skips them all.
-	for _, it := range []struct {
-		on   *bool
-		name string
-	}{{&a.confirmBuy, "买入确认"}, {&a.confirmSell, "卖出确认"}, {&a.confirmClose, "平仓确认"}, {&a.confirmStop, "止盈止损确认"}, {&a.confirmCancel, "撤单确认"}} {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(34), s.Padding(0, 0, 0, checkW), s.Align(s.Center)).Children(func() {
-			onValue := ui.NewSignal(*it.on)
-			ui.Checkbox(onValue, lang.T(it.name)).OnChange(func() { *it.on = onValue.Peek() }).Key("check-" + it.name).Disabled(func() bool { return !enabled.Get() })
-		})
+	if realTradingEnabled {
+		a.orderConfirmSection(t)
 	}
 
 	section(t, "策略信号通知")
@@ -784,4 +773,23 @@ func (a *application) tradePage(t *ui.Theme, k palette) {
 				Style(s.FontSize(10.5), s.TextColor(t.TextMuted), s.MinWidth(0))
 		})
 	})
+}
+
+// orderConfirmSection is the exchange order review switches; the page shows
+// it only while realTradingEnabled is on.
+func (a *application) orderConfirmSection(t *ui.Theme) {
+	section(t, "下单确认")
+	sectionNote(t, "关闭后对应操作不再显示核对对话框，点击即直接提交；总开关关闭时全部跳过。")
+	enabled := ui.NewSignal(a.confirmAll)
+	a.checkRow(&a.confirmAll, "启用下单确认", nil, func() { enabled.Set(a.confirmAll) })
+	// Each action's own, under the switch that skips them all.
+	for _, it := range []struct {
+		on   *bool
+		name string
+	}{{&a.confirmBuy, "买入确认"}, {&a.confirmSell, "卖出确认"}, {&a.confirmClose, "平仓确认"}, {&a.confirmStop, "止盈止损确认"}, {&a.confirmCancel, "撤单确认"}} {
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(34), s.Padding(0, 0, 0, checkW), s.Align(s.Center)).Children(func() {
+			onValue := ui.NewSignal(*it.on)
+			ui.Checkbox(onValue, lang.T(it.name)).OnChange(func() { *it.on = onValue.Peek() }).Key("check-" + it.name).Disabled(func() bool { return !enabled.Get() })
+		})
+	}
 }

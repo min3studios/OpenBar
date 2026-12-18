@@ -157,6 +157,10 @@ func (a *application) armAutoTrade() {
 	defer a.publishUI()
 	at := a.autoState()
 	global := &a.set.AutoTrade
+	if !realTradingEnabled {
+		at.Error = errRealTradingOff().Error()
+		return
+	}
 	e, ok := a.autoStrategy()
 	if !ok || !a.realTrade.On {
 		at.Error = lang.T("请先选择策略，并打开真实交易工具栏")
@@ -333,6 +337,9 @@ func newBarSignals(signals []pine.StrategySignal, cursor, closed, prev int64) []
 // is polled; the account's Writing/Pending lock serializes their orders so a
 // signal from one strategy never overlaps another's.
 func (a *application) pollAutoTrade() {
+	if !realTradingEnabled {
+		return
+	}
 	a.loadAutoOrders()
 	a.refreshAutoAccounts()
 	a.autoReconcileHalted()
@@ -740,6 +747,9 @@ func (a *application) requeueAutoSignal(at *autoTradeRuntime, sig pine.StrategyS
 // autoEntry mirrors a strategy's entry. Protection prices come from the
 // script's strategy.exit when available, else from the configured overrides.
 func (a *application) autoEntry(at *autoTradeRuntime, sig pine.StrategySignal) {
+	if !realTradingEnabled {
+		return
+	}
 	s, cfg := &a.realTrade, &at.Cfg
 	a.loadAutoOrders()
 	action := autoEntryAction(sig.Side)
@@ -1132,6 +1142,9 @@ func positionSideInt(p trading.Position, fallback int) int {
 // account have diverged, a single actual position on this symbol is closed
 // instead of claiming there is no exposure.
 func (a *application) autoExit(at *autoTradeRuntime, sig pine.StrategySignal) {
+	if !realTradingEnabled {
+		return
+	}
 	s := &a.realTrade
 	id, err := a.autoIdentityFor(at)
 	if err != nil {
