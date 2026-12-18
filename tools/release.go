@@ -44,8 +44,8 @@ import (
 const (
 	mygoCLIVersion   = "v1.0.0-beta.11"
 	winresVersion    = "v0.3.3"
-	defaultKeyRel    = "Library/Application Support/mygo/update-keys/Candle/mygo-update.key"
-	defaultRepo      = "margbug01/OpenBar"
+	defaultKeyRel    = ".config/mygo/update-keys/OpenBar-min3studios/mygo-update.key"
+	defaultRepo      = "min3studios/OpenBar"
 	defaultPlatforms = "darwin/arm64,windows/amd64"
 )
 
@@ -386,7 +386,7 @@ func cmdBuild(args []string) error {
 	fs := flag.NewFlagSet("build", flag.ExitOnError)
 	platformsFlag := fs.String("platform", defaultPlatforms, "comma-separated platforms (darwin/arm64,windows/amd64)")
 	outFlag := fs.String("out", "outputs", "output base directory")
-	keyFlag := fs.String("key", "", "path to mygo-update.key (falls back to MYGO_UPDATER_PRIVATE_KEY or default macOS key path)")
+	keyFlag := fs.String("key", "", "path to mygo-update.key (falls back to MYGO_UPDATER_PRIVATE_KEY or ~/.config/mygo/update-keys/OpenBar-min3studios)")
 	allowUnsigned := fs.Bool("allow-unsigned", false, "allow building without updater signing key (for PR previews)")
 	if err := fs.Parse(args); err != nil {
 		return err
