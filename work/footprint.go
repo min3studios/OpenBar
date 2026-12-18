@@ -18,6 +18,7 @@ import (
 
 	"candle/lang"
 	"candle/market"
+	"candle/of"
 )
 
 // tradeFeed is a feed that has a market's every trade, which the footprint
@@ -58,18 +59,14 @@ var (
 type fpRow struct{ Bid, Ask float64 }
 
 // fpBar is a bar's trades by price, rows keyed by price/step floored, and
-// in all, and its oldest trade. It is the bar's order flow too: how many
-// trades, Σ price×qty and Σ price²×qty (for the VWAP), and the largest
-// trade bought and sold, the zero Trade for none.
+// in all, and its oldest trade. It is the bar's order flow too (of.BarFlow):
+// bought and sold, how many trades, Σ price×qty and Σ price²×qty (for the
+// VWAP), and the largest trade bought and sold.
 type fpBar struct {
-	rows      map[int64]fpRow // unordered trades in the bar currently filling
-	cells     []fpCell        // sealed rows, sorted by price
-	Buy, Sell float64
-	N         int
-	PQ, P2Q   float64
-	bigBuy    market.Trade
-	bigSell   market.Trade
-	first     market.Trade
+	rows  map[int64]fpRow // unordered trades in the bar currently filling
+	cells []fpCell        // sealed rows, sorted by price
+	of.BarFlow
+	first market.Trade
 }
 
 type fpCell struct {
@@ -301,25 +298,15 @@ func (fp *footprint) count(t market.Trade, open int64) {
 	}
 	if t.Buy {
 		r.Ask += t.Qty
-		b.Buy += t.Qty
-		if t.Qty > b.bigBuy.Qty {
-			b.bigBuy = t
-		}
 	} else {
 		r.Bid += t.Qty
-		b.Sell += t.Qty
-		if t.Qty > b.bigSell.Qty {
-			b.bigSell = t
-		}
 	}
+	b.Add(t)
 	if b.rows != nil {
 		b.rows[key] = r
 	} else {
 		b.cells[idx].fpRow = r
 	}
-	b.N++
-	b.PQ += t.Price * t.Qty
-	b.P2Q += t.Price * t.Price * t.Qty
 	if b.first.ID == 0 || t.ID < b.first.ID {
 		b.first = t
 	}

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"candle/market"
+	"candle/of"
 )
 
 // fpCacheDays is how many UTC days of a market's footprint the cache keeps,
@@ -74,12 +75,12 @@ func readFootprintCache(file string, ivMs int64, step float64) (fpIsland, map[in
 			return fpIsland{}, nil, false
 		}
 		b := &fpBar{cells: make([]fpCell, 0, len(cb.Rows)), first: market.Trade{ID: cb.First[0], T: cb.First[1]},
-			N: cb.N, PQ: cb.PQ[0], P2Q: cb.PQ[1]}
+			BarFlow: of.BarFlow{N: cb.N, PQ: cb.PQ[0], P2Q: cb.PQ[1]}}
 		if big := cb.Big[0]; big[2] > 0 {
-			b.bigBuy = market.Trade{T: int64(big[0]), Price: big[1], Qty: big[2], Buy: true}
+			b.BigBuy = market.Trade{T: int64(big[0]), Price: big[1], Qty: big[2], Buy: true}
 		}
 		if big := cb.Big[1]; big[2] > 0 {
-			b.bigSell = market.Trade{T: int64(big[0]), Price: big[1], Qty: big[2]}
+			b.BigSell = market.Trade{T: int64(big[0]), Price: big[1], Qty: big[2]}
 		}
 		for _, r := range cb.Rows {
 			b.cells = append(b.cells, fpCell{int64(r[0]), fpRow{Bid: r[1], Ask: r[2]}})
@@ -146,7 +147,7 @@ func (a *application) saveFootprint(fp *footprint) {
 		b.seal()
 		cb := fpCacheBar{T: t, First: [2]int64{b.first.ID, b.first.T}, Rows: make([][3]float64, 0, len(b.cells)),
 			N: b.N, PQ: [2]float64{b.PQ, b.P2Q}, Big: [2][3]float64{
-				{float64(b.bigBuy.T), b.bigBuy.Price, b.bigBuy.Qty}, {float64(b.bigSell.T), b.bigSell.Price, b.bigSell.Qty}}}
+				{float64(b.BigBuy.T), b.BigBuy.Price, b.BigBuy.Qty}, {float64(b.BigSell.T), b.BigSell.Price, b.BigSell.Qty}}}
 		for _, r := range b.cells {
 			cb.Rows = append(cb.Rows, [3]float64{float64(r.key), r.Bid, r.Ask})
 		}

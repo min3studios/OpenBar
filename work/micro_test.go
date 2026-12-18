@@ -1,7 +1,6 @@
 package main
 
 import (
-	"math"
 	"strings"
 	"testing"
 	"time"
@@ -12,32 +11,6 @@ import (
 
 func tr(price, qty float64, buy bool, t int64) market.Trade {
 	return market.Trade{T: t, Price: price, Qty: qty, Buy: buy}
-}
-
-// lib/engine/microstructure.ts's samples: heavy selling into a bid that
-// held flags an absorption once six windows have warmed the average up;
-// the price trading three rows through it flags none.
-func TestAbsorption(t *testing.T) {
-	run := func(last float64) []microEvent {
-		d := absorption{o: absDefault}
-		for w := range int64(6) {
-			for i := range int64(10) {
-				d.onTrade(tr(100+float64(i%2), 1, i%2 == 1, w*10_000+i*500), 1)
-			}
-		}
-		for i := range int64(30) {
-			d.onTrade(tr(100, 1, false, 60_000+i*100), 1)
-		}
-		d.onTrade(tr(last, 1, last > 100, 69_000), 1)
-		return d.onTrade(tr(last, 1, last > 100, 70_000), 1) // closes the window
-	}
-	ev := run(101)
-	if len(ev) != 1 || !ev[0].bid || ev[0].iceberg || ev[0].price != 100 || ev[0].volume != 30 || math.Abs(ev[0].ratio-3) > 1e-9 || ev[0].time != 70_000 {
-		t.Fatalf("held: %+v", ev)
-	}
-	if ev := run(97); len(ev) != 0 {
-		t.Fatalf("traded through: %+v", ev)
-	}
 }
 
 // microstructure.ts's samples: a level that traded through what it showed

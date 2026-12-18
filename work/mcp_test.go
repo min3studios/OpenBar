@@ -14,6 +14,7 @@ import (
 
 	"candle/deriv"
 	"candle/market"
+	"candle/of"
 )
 
 // mcpClient speaks MCP's Streamable HTTP to url as a client does: JSON-RPC
@@ -183,7 +184,7 @@ func TestMCP(t *testing.T) {
 		cl := a.activeCell()
 		barT = cl.bars[len(cl.bars)-1].T
 		fp := newFootprint(cl.gen, 10)
-		fp.bars[barT] = &fpBar{rows: map[int64]fpRow{8000: {Bid: 1, Ask: 4}, 8001: {Bid: 2, Ask: 1}, 7999: {Bid: 0.5, Ask: 0}}, Buy: 5, Sell: 3.5}
+		fp.bars[barT] = &fpBar{rows: map[int64]fpRow{8000: {Bid: 1, Ask: 4}, 8001: {Bid: 2, Ask: 1}, 7999: {Bid: 0.5, Ask: 0}}, BarFlow: of.BarFlow{Buy: 5, Sell: 3.5}}
 		cl.fp = fp
 	})
 	fpr, bad, text := c.tool("footprint", map[string]any{"time": barT})
