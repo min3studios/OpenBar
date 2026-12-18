@@ -59,15 +59,12 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 | **Crypto Spot** | `BTCUSDT`, `BYBIT:ETHUSDT`, `MEXC:SOLUSDT` | Binance (`data-api.binance.vision`), Bybit v5, MEXC | Real-time WebSocket, 1,300+ Binance spot pairs, configurable daily open anchor |
 | **USDT Perpetuals** | `BTCUSDT.P`, `BYBIT:BTCUSDT.P`, `MEXC:ETHUSDT.P` | Binance (`fapi.binance.com`), Bybit, MEXC | Real-time stream with mark price, funding rate, and settlement countdown |
 | **China Futures** | `SHFE:au`, `DCE:i`, `CZCE:SA`, `CFFEX:IF`, `INE:sc`, `GFEX:si`; months like `SHFE:au2606` | Shinnytech market data (TqSdk's DIFF) | Real time, 77 products of all six exchanges with their night sessions; needs a free Shinnytech (快期) account, entered in Settings › Data source |
-| **China A-Shares & Indices** | `SSE:600795`, `SSE:000001`, `SZSE:399006` | **Eastmoney primary + automatic Tencent failover** | Forward-adjusted prices, per-host cooldown gates, seamless backup when throttled |
-| **Hong Kong Equities** | `HKEX:00700`, `HKEX:HSI`, `HKEX:HSTECH` | **Eastmoney primary + automatic Tencent failover** | Forward-adjusted prices aligned to HKEX trading sessions |
 
 <details>
 <summary>Expand data source notes, proxy handling, and local storage paths</summary>
 
 - **System proxy support**: OpenBar automatically picks up OS system proxy settings (Windows Network Proxy / macOS System Settings › Proxy) and `HTTPS_PROXY` / `HTTP_PROXY` environment variables without restarting.
-- **Logos**: stock-perpetual icons load once from Financial Modeling Prep public logos; crypto icons cache locally from Binance public assets.
-- **China & HK dual-source failover**: Eastmoney `push2` (quotes) and `push2his` (K-lines) use independent host-level cooldown gates. Whenever Eastmoney rejects connections or enters cooldown, OpenBar transparently switches to Tencent (`web.ifzq.gtimg.cn` / `ifzq.gtimg.cn` / `qt.gtimg.cn`) for K-lines, live polling, quotes, and symbol metadata, and switches back once Eastmoney recovers.
+- **Icons**: crypto icons cache locally from Binance public assets; stock perpetuals show their ticker's first letter.
 - **China futures**: OpenBar logs in to Shinnytech's market data with your free [Shinnytech account](https://www.shinnytech.com/register-intro/) (Settings › Data source), as their TqSdk does. `SHFE:au` follows the main contract as it rolls over (`KQ.m@SHFE.au`); `SHFE:au2606` is that month. The account is kept in `settings.json` as typed.
 - **Local storage paths**:
   - Settings, watchlists, drawings, alerts, layouts: Windows `%APPDATA%\OpenBar\settings.json`, macOS `~/Library/Application Support/OpenBar/settings.json`.
@@ -81,14 +78,14 @@ OpenBar combines **the asset classes below** in one instant symbol search (<kbd>
 
 ### 1. 8 Chart Types, 12 Timeframes, Multi-Symbol Compare & Intraday Drill-Down
 - **8 chart types**: Switch between Candles, Hollow candles, Heikin Ashi, Renko (automatic ATR(14) or custom box size with volume conservation), Bars, Line, Area, and Baseline from the top bar or Settings.
-- **All 12 timeframes plus custom ones**: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `12h`, `1d`, `1w`, and `1M` in one top-bar menu with starred favorites on top. Type a number or `3h`, `2D`, `2W`, `3M` over the chart to switch to any interval (minutes 1–1440, hours 1–24, days 1–365, weeks 1–52, months 1–12). An interval the menu lacks joins it on Enter and can be removed with its ×. Digits starting with 0, five or more digits, or numbers over 1440 (such as `6007`) open Symbol Search.
-- **Multi-symbol normalized percentage compare**: Overlay one or more symbols from any of the 10 asset classes on top of the main chart, normalized to percentage return from the first visible bar. Compare series stream live updates, backfill history as you pan left, and restore the previous price scale automatically when cleared.
+- **All 12 timeframes plus custom ones**: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `12h`, `1d`, `1w`, and `1M` in one top-bar menu with starred favorites on top. Type a number or `3h`, `2D`, `2W`, `3M` over the chart to switch to any interval (minutes 1–1440, hours 1–24, days 1–365, weeks 1–52, months 1–12). An interval the menu lacks joins it on Enter and can be removed with its ×.
+- **Multi-symbol normalized percentage compare**: Overlay one or more symbols from any market on top of the main chart, normalized to percentage return from the first visible bar. Compare series stream live updates, backfill history as you pan left, and restore the previous price scale automatically when cleared.
 - **Narrow windows stay tidy**: As the window narrows, the top bar folds by measured width (button words, the stream label, undo/redo, the market's long name), always keeping empty room to drag the window.
 - **Global UI zoom, CSV export & quick navigation bars**: Scale the entire desktop interface with <kbd>⌘=</kbd>, <kbd>⌘-</kbd>, <kbd>⌘0</kbd>, the View menu, or live preview in Settings. Bottom controls cover range presets (`1D 5D 1M 3M 6M YTD 1Y All`), Go to Date (<kbd>Alt+G</kbd>), and a timezone clock switcher. Top controls include drawing undo/redo, one-click **2× PNG snapshots** (copy or save), and one-click **OHLCV CSV export**.
 - **Multi-day intraday chart**: Double-click any daily bar column (or single-click if enabled in Settings) to open an intraday overlay with VWAP, previous close, price/percent axes, <kbd>PageUp</kbd>/<kbd>PageDown</kbd> day stepping, and wheel-expanded multi-day stitching (up to 10 days). Visible range high/low prices label directly beside their wicks.
 
 ### 2. Watchlist, Technical Screener, Live L2 Order Book & Global Search
-- **Resizable watchlist & symbol details panel**: Defaults to 380px with drag resizing (280–640px), dockable on the right, multi-column below the chart, or hidden. Includes 4-column click sorting (Symbol / Last price / Change / Change %), thousands commas, remove with <kbd>Delete</kbd> after clicking a row or from the right-click menu (nothing covers the numbers on hover), 22px asset badges, CN/HK badges, and a collapsible bottom symbol details card.
+- **Resizable watchlist & symbol details panel**: Defaults to 380px with drag resizing (280–640px), dockable on the right, multi-column below the chart, or hidden. Includes 4-column click sorting (Symbol / Last price / Change / Change %), thousands commas, remove with <kbd>Delete</kbd> after clicking a row or from the right-click menu (nothing covers the numbers on hover), 22px asset badges, and a collapsible bottom symbol details card.
 - **5-color flags, custom watchlists & global search**: Flag rows in red, blue, green, orange, or purple and filter from the header. Copy the default list or create multiple custom watchlists with named sections and drag reordering, step through symbols with <kbd>Space</kbd>/<kbd>↓</kbd> and <kbd>Shift+Space</kbd>/<kbd>↑</kbd>, or press <kbd>⌘K</kbd> (or type letters on the chart) to open global symbol search.
 - **Watchlist technical screener** (<kbd>Alt+S</kbd> or Tools menu): Scans every symbol in the active watchlist in parallel on the chosen timeframe, computing Wilder RSI(14), MACD(12,26,9) histogram and recent crossover, EMA(20/50) trend, relative volume (RVOL), Bollinger(20,2) %B, and a composite Buy/Sell rating, with filtering, column sorting, and one-click chart switching.
 - **Live crypto L2 order book** (<kbd>Alt+D</kbd> or Tools menu): Opens a real-time L2 depth sidebar and cumulative depth curve for Binance Spot, Binance USD-M Perpetuals, Bybit Spot, and Bybit Linear Perpetuals. Shows spread, bid/ask imbalance ratio, and creates a price alert when you click any book price level.
@@ -216,7 +213,7 @@ Place `.pine` files in `%APPDATA%\OpenBar\indicators` (Windows) or `~/Library/Ap
 ## Known Limitations
 
 - **Trading scope**: OpenBar is an analysis tool today. It places no real orders: Bar Replay paper trading and Pine backtests are local simulations. An exchange integration of our own is planned for a later release and is not documented here until it ships.
-- **Feed caps**: China futures need a free Shinnytech account. China/HK intraday history depth is bounded by Eastmoney (~1.5 months) or Tencent failover windows (320–800 bars / 5 HK trading days).
+- **Feed caps**: China futures need a free Shinnytech account.
 - **Platform coverage**: Prebuilt macOS releases target Apple Silicon (arm64) only; Intel Macs are not packaged.
 
 ---
@@ -256,14 +253,14 @@ Recursive indicators (EMA, RSI, MACD) depend on warmup depth and converge as mor
 <details>
 <summary><b>How are custom intervals (6m, 90m, 2D) made?</b></summary>
 
-From the longest bar size the exchange has that divides them: Binance's 6 minutes from its 3, 7 minutes from its 1. Crypto minutes and hours restart at midnight UTC each day, the day's last bar shorter where they do not divide a day (7m, 5h); stocks and futures count from the start of each trading session. Multi-day bars: calendar days for crypto, trading days for stocks and futures (a 2D bar is two sessions, one short over a holiday); weeks count from Monday, months from January. How far back they go is how far back their source goes: CN/HK 1- and 5-minute bars cover days to about six weeks. Binance's 8h, 3D and 6h bars built this way match Binance's own bar for bar, OHLC and volume.
+From the longest bar size the exchange has that divides them: Binance's 6 minutes from its 3, 7 minutes from its 1. Crypto minutes and hours restart at midnight UTC each day, the day's last bar shorter where they do not divide a day (7m, 5h); futures count from the start of each trading session. Multi-day bars: calendar days for crypto, trading days for futures (a 2D bar is two sessions, one short over a holiday); weeks count from Monday, months from January. How far back they go is how far back their source goes. Binance's 8h, 3D and 6h bars built this way match Binance's own bar for bar, OHLC and volume.
 
 </details>
 
 ## Development, Testing & Release
 
 - **Headless UI tests**: `cd work && go test ./...` drives real clicks and drags via MyGo `ui.Tester` offline.
-- **Live feed tests**: `CANDLE_LIVE=1 go test -run TestLive .`, `TestExchangesLive`, and `TestTencentLive` in `./market`.
+- **Live feed tests**: `CANDLE_LIVE=1 go test -run TestLive .`, and `TestExchangesLive` in `./market`.
 - **Refresh screenshots**:
   ```sh
   # English screenshots -> docs/screenshots/en
@@ -281,7 +278,7 @@ From the longest bar size the exchange has that divides them: Binance's 6 minute
 
 ## Acknowledgments & License
 
-Built with [MyGo](https://github.com/egoist/mygo) and [coder/websocket](https://github.com/coder/websocket), using public market endpoints from Binance, Bybit, MEXC, Eastmoney, and Tencent. Released under the [MIT License](LICENSE); third-party license notices are bundled in [`licenses/`](licenses/).
+Built with [MyGo](https://github.com/egoist/mygo) and [coder/websocket](https://github.com/coder/websocket), using public market endpoints from Binance, Bybit, MEXC and the other sources listed in [DATA_SOURCES.md](DATA_SOURCES.md). Released under the [MIT License](LICENSE); third-party license notices are bundled in [`licenses/`](licenses/).
 
 Pine Script is a trademark of TradingView, Inc. OpenBar is an independent project and is not affiliated with or endorsed by TradingView. OpenBar also has no affiliation with Binance, OKX, Bitget, Bybit, or MEXC.
 

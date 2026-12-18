@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>OpenBar — Free, Open-Source Native Desktop Charting App | Windows &amp; macOS</title>
-  <meta name="description" content="Free, open-source native desktop charting app for Windows &amp; macOS built in Go + MyGo, with no login: crypto, futures and China A-share/HK markets, 8 chart types, VPVR, Pine Script v5/v6 &amp; strategy() backtesting, screener, L2 order book, and bar replay.">
+  <meta name="description" content="Free, open-source native desktop charting app for Windows &amp; macOS built in Go + MyGo, with no login: crypto and China futures markets, 8 chart types, VPVR, Pine Script v5/v6 &amp; strategy() backtesting, screener, L2 order book, and bar replay.">
   <link rel="canonical" href="https://margbug01.github.io/OpenBar/">
   <link rel="alternate" hreflang="en" href="https://margbug01.github.io/OpenBar/">
   <link rel="alternate" hreflang="zh-CN" href="https://margbug01.github.io/OpenBar/zh.html">
@@ -16,14 +16,14 @@
   <meta property="og:site_name" content="OpenBar">
   <meta property="og:url" content="https://margbug01.github.io/OpenBar/">
   <meta property="og:title" content="OpenBar — Free, Open-Source Native Desktop Charting App">
-  <meta property="og:description" content="Free native Go + MyGo desktop charting app with no Electron, login, or subscription: crypto, futures and China A-share/HK markets, 8 chart types, VPVR, Pine Script v5/v6 &amp; strategy() backtesting, screener, L2 order book, 41 layouts, price alerts, and bar replay.">
+  <meta property="og:description" content="Free native Go + MyGo desktop charting app with no Electron, login, or subscription: crypto and China futures markets, 8 chart types, VPVR, Pine Script v5/v6 &amp; strategy() backtesting, screener, L2 order book, 41 layouts, price alerts, and bar replay.">
   <meta property="og:image" content="https://margbug01.github.io/OpenBar/screenshots/en/hero.webp">
   <meta property="og:image:width" content="1800">
   <meta property="og:image:height" content="1119">
   <meta property="og:image:alt" content="OpenBar v0.10.0 English light and dark desktop interface showing BTC/USDT candlesticks, indicators, alerts, bar replay, and watchlist">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="OpenBar — Free, Open-Source Native Desktop Charting App">
-  <meta name="twitter:description" content="Native Go + MyGo desktop charting app for crypto, futures and China A-share/HK markets with 8 chart types, VPVR, Pine Script v5/v6 strategy() backtesting, screener, live L2 order book, desktop alerts, and bar replay.">
+  <meta name="twitter:description" content="Native Go + MyGo desktop charting app for crypto and China futures markets with 8 chart types, VPVR, Pine Script v5/v6 strategy() backtesting, screener, live L2 order book, desktop alerts, and bar replay.">
   <meta name="twitter:image" content="https://margbug01.github.io/OpenBar/screenshots/en/hero.webp">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
@@ -62,11 +62,11 @@
         "sameAs": [
           "https://github.com/margbug01/OpenBar"
         ],
-        "description": "OpenBar is a free, open-source native desktop charting app for Windows and macOS, built with Go and MyGo. It requires no account, subscription, or exchange API key and ships crypto, futures and China A-share/HK markets, 8 chart types (including Heikin Ashi, Renko, and Baseline), 36 built-in indicators and strategies (including VPVR, SMC, Candlestick Patterns, RSI Divergence, and Linear Regression Channel), Pine Script v5/v6 indicators and strategy() backtesting, 17 drawing tools (including Anchored VWAP), multi-symbol normalized compare, 41 multi-chart layouts, desktop price alerts, Bar Replay with paper trading, a watchlist technical screener, live crypto L2 order book depth, per-symbol notes, CSV export, and an opt-in 127.0.0.1 HTTP JSON API.",
+        "description": "OpenBar is a free, open-source native desktop charting app for Windows and macOS, built with Go and MyGo. It requires no account, subscription, or exchange API key and ships crypto and China futures markets, 8 chart types (including Heikin Ashi, Renko, and Baseline), 36 built-in indicators and strategies (including VPVR, SMC, Candlestick Patterns, RSI Divergence, and Linear Regression Channel), Pine Script v5/v6 indicators and strategy() backtesting, 17 drawing tools (including Anchored VWAP), multi-symbol normalized compare, 41 multi-chart layouts, desktop price alerts, Bar Replay with paper trading, a watchlist technical screener, live crypto L2 order book depth, per-symbol notes, CSV export, and an opt-in 127.0.0.1 HTTP JSON API.",
         "featureList": [
           "Native Go + MyGo desktop rendering with zero Electron or WebView shell (5.5 MB macOS DMG, 7.2 MB Windows ZIP)",
           "Free open-source desktop charting app with no paywalls on multi-chart layouts, indicators, backtesting, bar replay, or alerts",
-          "Binance, Bybit, MEXC spot & perpetuals, China futures (SHFE, DCE, CZCE, CFFEX, INE, GFEX), China A-shares & Hong Kong equities (Eastmoney + Tencent failover)",
+          "Binance, Bybit, MEXC spot & perpetuals, China futures (SHFE, DCE, CZCE, CFFEX, INE, GFEX)",
           "8 chart types (Candles, Hollow candles, Heikin Ashi, Renko, Bars, Line, Area, Baseline), 12 timeframes (1m to 1M) plus custom intervals, and multi-symbol normalized percentage compare",
           "36 built-in indicators and strategies (8 native Go including VPVR with POC/VAH/VAL, plus 28 embedded Pine scripts including SMC, Candlestick Patterns, RSI Divergence, Linear Regression Channel, and 2 strategies)",
           "Pine Script v5/v6 indicators and strategy() backtesting engine (Alt+B) with no-lookahead fills, O(1) live-tick snapshots, dual-pane equity/drawdown curves, and local folder hot-reload",
@@ -100,7 +100,7 @@
             "name": "Which markets and exchanges does OpenBar support?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "OpenBar supports Binance, Bybit, and MEXC spot and USDT perpetual markets; China futures of all six exchanges (with a free Shinnytech account); and China A-shares and Hong Kong equities (with Eastmoney primary feeds and automatic Tencent failover)."
+              "text": "OpenBar supports Binance, Bybit, and MEXC spot and USDT perpetual markets, and China futures of all six exchanges (with a free Shinnytech account)."
             }
           },
           {
@@ -203,8 +203,8 @@
             <span class="spec-label">28 built-in indicators over 3,000 bars compute in ~9 ms (~5 µs per live tick)</span>
           </li>
           <li class="spec-card">
-            <span class="spec-value">Crypto, Futures &amp; A/HK</span>
-            <span class="spec-label">Binance, Bybit, MEXC spot &amp; perps, China futures, China A-shares &amp; HK</span>
+            <span class="spec-value">Crypto &amp; Futures</span>
+            <span class="spec-label">Binance, Bybit, MEXC spot &amp; perps, China futures</span>
           </li>
           <li class="spec-card">
             <span class="spec-value">36 + Pine</span>
@@ -229,7 +229,7 @@
     <section class="section" id="markets">
       <div class="wrap">
         <h2>Supported markets and public data feeds</h2>
-        <p class="section-lead">OpenBar brings crypto, futures and China A-share/HK markets into one instant symbol search (<kbd>⌘K</kbd> or start typing anywhere) and one organized watchlist.</p>
+        <p class="section-lead">OpenBar brings crypto and China futures markets into one instant symbol search (<kbd>⌘K</kbd> or start typing anywhere) and one organized watchlist.</p>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="markets-caption">
           <table style="--col-2:'Symbol format:';--col-3:'Data source:';--col-4:'Latency & notes:';">
@@ -260,18 +260,6 @@
                 <td><code>SHFE:au</code>, <code>DCE:i</code>, <code>CZCE:SA</code>, <code>CFFEX:IF</code>; months like <code>SHFE:au2606</code></td>
                 <td>Shinnytech market data (TqSdk's DIFF protocol)</td>
                 <td>Real time, 77 products of six exchanges with their night sessions; needs a free Shinnytech account</td>
-              </tr>
-              <tr>
-                <th scope="row">China A-Shares &amp; Indices</th>
-                <td><code>SSE:600795</code>, <code>SSE:000001</code>, <code>SZSE:399006</code></td>
-                <td>Eastmoney primary + automatic Tencent failover</td>
-                <td>Forward-adjusted prices, per-host cooldown gates, seamless backup on throttling</td>
-              </tr>
-              <tr>
-                <th scope="row">Hong Kong Equities</th>
-                <td><code>HKEX:00700</code>, <code>HKEX:HSI</code>, <code>HKEX:HSTECH</code></td>
-                <td>Eastmoney primary + automatic Tencent failover</td>
-                <td>Forward-adjusted prices aligned to HKEX trading sessions</td>
               </tr>
             </tbody>
           </table>
@@ -374,7 +362,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
             <h3>Known limitations</h3>
             <ul>
               <li><strong>Analysis only</strong>: OpenBar is not a live trading execution terminal and does not connect to brokers or provide investment advice (Bar Replay paper trading and Pine <code>strategy()</code> backtests are local offline simulations).</li>
-              <li><strong>Public feed delays</strong>: China futures need a free Shinnytech account. China/HK intraday history depth is bounded by public provider windows.</li>
+              <li><strong>Public feed delays</strong>: China futures need a free Shinnytech account.</li>
               <li><strong>Pine Script scope</strong>: Does not yet support cross-symbol or lower-timeframe <code>request.security</code>, <code>map</code>/<code>matrix</code>, string arrays, <code>enum</code>, or <code>table</code>/<code>polyline</code>.</li>
               <li><strong>Platform coverage</strong>: macOS builds target Apple Silicon (arm64) only; Intel Macs are not packaged.</li>
             </ul>
@@ -404,7 +392,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -skip-dmg</code></pre>
           <details>
             <summary>Which markets and exchanges does OpenBar support?</summary>
             <div class="faq-body">
-              <p>OpenBar supports Binance, Bybit, and MEXC spot and USDT perpetual markets; China futures of all six exchanges (with a free Shinnytech account); and China A-shares and Hong Kong equities (with Eastmoney primary feeds and automatic Tencent failover).</p>
+              <p>OpenBar supports Binance, Bybit, and MEXC spot and USDT perpetual markets, and China futures of all six exchanges (with a free Shinnytech account).</p>
             </div>
           </details>
           <details>
