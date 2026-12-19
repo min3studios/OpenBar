@@ -143,3 +143,12 @@ func TestChatChoiceStartsNewChats(t *testing.T) {
 		t.Errorf("reopening a chat shows %q %q", cs.model, cs.effort)
 	}
 }
+
+// Providers are named as people write them.
+func TestChatGroupName(t *testing.T) {
+	for id, want := range map[string]string{"opencode-go": "OpenCode Go", "openai": "OpenAI", "moonshot-ai": "Moonshot Ai", "kimi_for_coding": "Kimi For Coding", "": ""} {
+		if got := chatGroupName(id); got != want {
+			t.Errorf("chatGroupName(%q) = %q, want %q", id, got, want)
+		}
+	}
+}

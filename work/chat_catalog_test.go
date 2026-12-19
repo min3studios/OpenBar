@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -23,6 +24,44 @@ func fakeClaudeList() []agentcli.Model {
 		{ID: "sonnet", Name: "Sonnet 5.5", Description: "Most efficient for simpler tasks", Efforts: all},
 		{ID: "claude-opus-4-6", Name: "Opus 4.6", Description: "For complex work and everyday tasks", Efforts: []string{"low", "medium", "high", "max"}, Legacy: true},
 		{ID: "claude-haiku-4-5-20251001", Name: "Haiku 4.5", Description: "Fastest for quick answers", Legacy: true},
+	}
+}
+
+// fakeCodexList is what Codex 0.177.1 listed for the account (see agentcli's
+// testdata).
+func fakeCodexList() []agentcli.Model {
+	efforts := []string{"low", "medium", "high", "xhigh", "max"}
+	return []agentcli.Model{
+		{ID: "gpt-6-luna", Name: "GPT-6-Luna", Description: "Fast and affordable model for easier tasks.", Efforts: efforts},
+		{ID: "gpt-5.6-luna", Name: "GPT-5.6-Luna", Description: "Legacy fast model for simpler tasks.", Efforts: efforts, Legacy: true},
+	}
+}
+
+// fakeOpenCodeList is a few of the 120 models `opencode models --verbose`
+// listed for two providers.
+func fakeOpenCodeList() []agentcli.Model {
+	var out []agentcli.Model
+	for i, name := range []string{"Big Pickle", "Claude Fable 5.2", "Claude Opus 5.5", "Claude Sonnet 5.5", "DeepSeek V4 Pro", "Gemini 3.8 Flash", "GLM-5.3", "GPT-5.5", "GPT-5.6 Sol", "GPT-6 Astra", "Qwen4 Coder", "Kimi K3"} {
+		id := "opencode/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
+		m := agentcli.Model{ID: id, Name: name, Group: "opencode", Efforts: []string{"low", "medium", "high"}}
+		if i == 0 {
+			m.Efforts = nil
+		}
+		out = append(out, m)
+	}
+	for _, name := range []string{"Claude Haiku 5.5", "DeepSeek V4 Pro", "Kimi K3", "MiniMax M3"} {
+		out = append(out, agentcli.Model{ID: "opencode-go/" + strings.ToLower(strings.ReplaceAll(name, " ", "-")), Name: name, Group: "opencode-go", Efforts: []string{"high", "max"}})
+	}
+	return out
+}
+
+// serve makes each CLI of the rig answer with its list in lists.
+func (r *fakeRig) serve(lists map[string][]agentcli.Model) {
+	r.cs.listModels = func(_ context.Context, name, _ string) ([]agentcli.Model, error) {
+		if l := lists[name]; l != nil {
+			return l, nil
+		}
+		return nil, errors.New("the CLI timed out")
 	}
 }
 
