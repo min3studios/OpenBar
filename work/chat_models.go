@@ -153,3 +153,22 @@ func (c chatCatalog) legacyHas(id string) bool {
 	m, ok := c.find(id)
 	return ok && m.Legacy
 }
+
+// chatGroupNames are the providers OpenCode fronts, as people write them;
+// one not here is made of its id.
+var chatGroupNames = map[string]string{
+	"opencode": "OpenCode", "opencode-go": "OpenCode Go", "openai": "OpenAI", "anthropic": "Anthropic", "google": "Google",
+	"github-copilot": "GitHub Copilot", "openrouter": "OpenRouter", "xai": "xAI", "deepseek": "DeepSeek", "ollama": "Ollama",
+}
+
+// chatGroupName is a provider's id, said as its name: "opencode-go" is "OpenCode Go".
+func chatGroupName(id string) string {
+	if n, ok := chatGroupNames[id]; ok {
+		return n
+	}
+	words := strings.FieldsFunc(id, func(r rune) bool { return r == '-' || r == '_' })
+	for i, w := range words {
+		words[i] = strings.ToUpper(w[:1]) + w[1:]
+	}
+	return strings.Join(words, " ")
+}
