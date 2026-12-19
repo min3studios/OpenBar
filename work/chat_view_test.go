@@ -59,6 +59,59 @@ func TestChatDialogTranscript(t *testing.T) {
 	}
 }
 
+// The list shows the saved chats; a click opens one, New chat starts an
+// empty one, and the trash and the pencil delete and rename.
+func TestChatDialogChatList(t *testing.T) {
+	r := newFakeRig(t, chatToolTurn("first answer"), chatToolTurn("second answer"))
+	tt := openChatDialog(t, r.chatRig)
+	cs := r.cs
+	cs.send("one")
+	r.settle(t, "turn one", func() bool { return !cs.busy })
+	first := cs.live.ID
+	click(t, tt, "新对话")
+	cs.send("two")
+	r.settle(t, "turn two", func() bool { return !cs.busy })
+	second := cs.live.ID
+	r.settle(t, "two chats listed", func() bool { return len(cs.list) == 2 })
+	settleFrames(tt, r.chatRig)
+	if !tt.HasText("second answer") || tt.HasText("first answer") {
+		t.Fatalf("shows the wrong chat: %v", tt.Texts())
+	}
+	click(t, tt, "one")
+	if cs.live.ID != first || !tt.HasText("first answer") || tt.HasText("second answer") {
+		t.Fatalf("clicking the list did not open the first chat: %v", tt.Texts())
+	}
+	click(t, tt, "重命名对话")
+	typeText(t, tt, "对话名称", "Notes review")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	tt.Frame()
+	if saved, _ := cs.store.Load(first); saved.Title != "Notes review" || !tt.HasText("Notes review") {
+		t.Errorf("rename: saved %q", saved.Title)
+	}
+	settleFrames(tt, r.chatRig)
+	click(t, tt, "删除对话 Notes review")
+	r.settle(t, "one chat listed", func() bool { return len(cs.list) == 1 })
+	settleFrames(tt, r.chatRig)
+	if cs.live.ID == first || cs.live.ID == second || len(cs.shown.Messages) != 0 {
+		t.Errorf("deleting the shown chat should leave an empty new one, got %q with %d messages", cs.live.ID, len(cs.shown.Messages))
+	}
+	click(t, tt, "two")
+	if !tt.HasText("second answer") {
+		t.Error("the other chat was lost")
+	}
+}
+
+// typeText focuses the field and types.
+func typeText(t *testing.T, tt *ui.Tester, field, text string) {
+	t.Helper()
+	if err := tt.Focus(field); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type(text)
+	tt.Frame()
+}
+
 // A long turn follows its newest row, unless the user scrolled up.
 func TestChatDialogFollowsTheNewest(t *testing.T) {
 	var events []agentcli.Event
