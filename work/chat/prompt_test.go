@@ -35,7 +35,8 @@ func TestSystemPromptGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != string(want) {
+	// Windows checkouts may convert the golden to CRLF.
+	if got != strings.ReplaceAll(string(want), "\r\n", "\n") {
 		t.Errorf("system prompt changed; rerun with -update if intended:\n%s", got)
 	}
 	for _, must := range []string{"read-only", "never", "<flow-context>", "missing"} {
