@@ -283,6 +283,9 @@ type application struct {
 	notesFocus bool
 	noteID     int64
 
+	// The AI chat screen: see chat_session.go.
+	chat chatState
+
 	// Loopback-only local AI / agent HTTP JSON bridge: see agent_api.go.
 	api     *localAPIServer
 	apiErr  string
@@ -401,6 +404,7 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 	a.cell = a.activeCell()
 	a.restoreAutoRuns()
 	a.post = func(fn func()) { post(func() { fn(); a.publishUI() }) }
+	a.chat.a = a
 	return a
 }
 
@@ -521,6 +525,7 @@ func (a *application) shutdown() {
 	a.stopLocalAPI()
 	a.stopTrading()
 	a.shutdownRealTrading()
+	a.chat.shutdown()
 }
 
 // refreshQuoteContext follows the markets whose session opens.
