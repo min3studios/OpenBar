@@ -64,10 +64,12 @@ func TestChatSignedOutCard(t *testing.T) {
 	}
 }
 
-// Alt+C and the Tools menu open the screen, and while it is open the chart's
-// letter keys do not start a symbol search.
+// Where the watchlist is folded or in the band there is no panel to put the
+// chat in: Alt+C and the Tools menu open the window, and while it is open the
+// chart's letter keys do not start a symbol search.
 func TestChatEntryPoints(t *testing.T) {
 	r := newFakeRig(t)
+	r.a.set.Chart.Watchlist = "bottom"
 	tt := newTester(r.a, true)
 	press(tt, ui.Alt, ui.KeyC)
 	r.drain()

@@ -15,7 +15,7 @@ import (
 func openChatDialog(t *testing.T, r *chatRig) *ui.Tester {
 	t.Helper()
 	tt := newTester(r.a, true)
-	r.a.openChat()
+	r.a.openChatDialog()
 	r.drain()
 	tt.Frame()
 	tt.Frame()

@@ -136,7 +136,7 @@ func (a *application) toolsButton(t *ui.Theme, k palette) {
 		Label(lang.T("工具")).Tooltip(lang.T("工具：盘口深度、技术扫描器、市场热力图、策略回测、交易笔记"))
 	open := a.popup(&a.toolsMenu)
 	active := modelValue(a, func() bool {
-		return a.set.OrderBook || a.set.GEX || a.scr.Open || a.mkt.Open || a.stratOpen || a.notesOpen || a.chat.open || a.set.Paper.On || a.trading.Open || a.realTrade.On
+		return a.set.OrderBook || a.set.GEX || a.scr.Open || a.mkt.Open || a.stratOpen || a.notesOpen || a.chat.open || a.aiTab() || a.set.Paper.On || a.trading.Open || a.realTrade.On
 	})
 	selected := func() bool { return open.Get() || active.Get() }
 	b.Style(popupButtonStyle(k, selected))
@@ -169,7 +169,7 @@ func (a *application) toolsButton(t *ui.Theme, k palette) {
 			{key: "tool-market-map", label: "市场热力图", shortcut: "Alt+H", icon: marketMapIcon, active: a.mkt.Open, do: a.openMarketMap},
 			{key: "tool-strategy", label: "策略回测", shortcut: "Alt+B", icon: strategyIcon, active: a.stratOpen, do: func() { a.openStrategyTester(0) }},
 			{key: "tool-notes", label: "交易笔记", shortcut: "Alt+N", icon: notesIcon, active: a.notesOpen, count: a.notesCount(a.symbol), do: a.openNotes},
-			{key: "tool-chat", label: "AI 助手", shortcut: "Alt+C", icon: chatIcon, active: a.chat.open, do: a.openChat},
+			{key: "tool-chat", label: "AI 助手", shortcut: "Alt+C", icon: chatIcon, active: a.chat.open || a.aiTab(), do: a.openChat},
 			{key: "tool-real-trading", label: "真实交易", icon: liveTradeIcon, trade: true, active: a.realTrade.On, do: a.toggleRealTrading},
 			{key: "tool-paper", label: "模拟交易", icon: paperIcon, active: a.set.Paper.On, do: a.togglePaper},
 			{key: "tool-exchange-trading", label: "交易所 API", icon: exchangeAPIcon, trade: true, active: a.trading.Open, do: a.openTrading},
