@@ -20,6 +20,7 @@ const (
 	EvToolResult EventKind = "tool_result"
 	EvSession    EventKind = "session"
 	EvError      EventKind = "error"
+	EvCost       EventKind = "cost"
 	EvDone       EventKind = "done"
 )
 
@@ -35,23 +36,33 @@ type Event struct {
 	Result    string
 	SessionID string
 	Err       string  // error; failure on tool_result and done
-	CostUSD   float64 // done
+	CostUSD   float64 // cost, done
 	Stopped   bool    // done: the user stopped the turn, Err is not a failure
 }
 
 // FromAgent converts a CLI event. It reports false for kinds that change
-// nothing in a thread (usage, and any kind added later), so callers can ignore
+// nothing in a thread (usage without a cost, and any kind added later), so callers can ignore
 // what they do not know.
 func FromAgent(ev agentcli.Event) (Event, bool) {
 	switch ev.Kind {
 	case agentcli.KindText:
-		return Event{Kind: EvText, Text: ev.Text}, true
+		return Event{Kind: EvText, Text: ev.Text, Delta: ev.Delta}, true
 	case agentcli.KindThinking:
 		return Event{Kind: EvStatus, Text: ev.Text}, true
 	case agentcli.KindToolCall:
 		return Event{Kind: EvToolCall, Tool: ev.Tool, ToolID: ev.ToolID, Args: ev.Args}, true
 	case agentcli.KindToolResult:
 		return Event{Kind: EvToolResult, Tool: ev.Tool, ToolID: ev.ToolID, Result: ev.Result, Err: ev.Err}, true
+	case agentcli.KindStatus:
+		return Event{Kind: EvStatus, Text: ev.Text}, true
+	case agentcli.KindPermissionDenied:
+		// Kept as a finished, failed tool row so the denial stays visible
+		// after the turn ends (status lines are dropped on done).
+		return Event{Kind: EvToolResult, Tool: ev.Tool, Err: "permission denied"}, true
+	case agentcli.KindUsage:
+		if ev.CostUSD > 0 {
+			return Event{Kind: EvCost, CostUSD: ev.CostUSD}, true
+		}
 	case agentcli.KindSession:
 		return Event{Kind: EvSession, SessionID: ev.SessionID}, true
 	case agentcli.KindError:
@@ -170,6 +181,8 @@ func (t *Thread) Apply(ev Event) {
 		m.endTool(ev)
 	case EvError:
 		m.addErr(ev.Err)
+	case EvCost:
+		m.Cost += ev.CostUSD
 	case EvDone:
 		t.setSession(ev.SessionID)
 		m.finish(ev)
