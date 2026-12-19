@@ -201,6 +201,9 @@ func TestFromAgent(t *testing.T) {
 		{agentcli.Event{Kind: agentcli.KindError}, EvError, true},
 		{agentcli.Event{Kind: agentcli.KindDone}, EvDone, true},
 		{agentcli.Event{Kind: agentcli.KindUsage}, "", false},
+		{agentcli.Event{Kind: agentcli.KindUsage, CostUSD: 0.02}, EvCost, true},
+		{agentcli.Event{Kind: agentcli.KindStatus, Text: "retrying"}, EvStatus, true},
+		{agentcli.Event{Kind: agentcli.KindPermissionDenied, Tool: "Bash"}, EvToolResult, true},
 		{agentcli.Event{Kind: "from_the_future"}, "", false},
 	} {
 		if got, ok := FromAgent(tc.in); ok != tc.ok || got.Kind != tc.want {
@@ -226,5 +229,38 @@ func TestToolCallNeverStoresSecrets(t *testing.T) {
 	tc := asst(th).Parts[0].Tool
 	if strings.Contains(tc.ArgsJSON+tc.Summary, "s3cr3t") {
 		t.Errorf("secret leaked: %+v", tc)
+	}
+}
+
+func TestAgentDeltaCostAndDenial(t *testing.T) {
+	th := NewThread("claude", "", "")
+	th.BeginTurn("q", nil)
+	for _, in := range []agentcli.Event{
+		{Kind: agentcli.KindText, Text: "Hel", Delta: true},
+		{Kind: agentcli.KindText, Text: "lo", Delta: true},
+		{Kind: agentcli.KindText, Text: "Hello"},
+		{Kind: agentcli.KindPermissionDenied, Tool: "Bash"},
+		{Kind: agentcli.KindUsage, CostUSD: 0.03},
+		{Kind: agentcli.KindDone},
+	} {
+		if ev, ok := FromAgent(in); ok {
+			th.Apply(ev)
+		}
+	}
+	m := th.Messages[len(th.Messages)-1]
+	if m.Cost != 0.03 {
+		t.Errorf("cost = %v", m.Cost)
+	}
+	var texts, denied int
+	for _, p := range m.Parts {
+		if p.Kind == PartText && p.Text == "Hello" {
+			texts++
+		}
+		if p.Tool != nil && p.Tool.Name == "Bash" && p.Tool.State == ToolError {
+			denied++
+		}
+	}
+	if texts != 1 || denied != 1 {
+		t.Errorf("text once = %d, denied row = %d, parts %+v", texts, denied, m.Parts)
 	}
 }
