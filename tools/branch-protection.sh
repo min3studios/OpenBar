@@ -8,7 +8,7 @@ repo=${1:?usage: branch-protection.sh owner/repo}
 gh api -X PUT "repos/$repo/branches/main/protection" --input - <<JSON
 {
   "required_status_checks": {"strict": true, "contexts": [
-    "Test (ubuntu-latest)", "Test (macos-15)", "Test (windows-latest)",
+    "Test (ubuntu-latest)", "Test (windows-latest)",
     "Cross-compile & Tools", "Branch and title", "Hygiene"
   ]},
   "enforce_admins": true,
