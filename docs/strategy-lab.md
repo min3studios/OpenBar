@@ -315,6 +315,19 @@ The agent is the user’s own coding CLI (Claude Code, Codex, Grok or similar), 
 
 Windows and macOS are the targets; the pty layer is written per platform (ConPTY on Windows) and is not exercised on Linux development machines.
 
+### Claude Code and sign-in
+
+Claude Code is the first agent the chat panel drives. The design follows Anthropic’s legal and compliance pages for Claude Code:
+
+- **Own binary.** Flow starts the user’s own, unmodified `claude` in print mode (`claude -p --output-format stream-json`). It never bundles, patches or re-distributes it.
+- **Anthropic’s own sign-in.** The user signs in with `claude auth login`, which Flow opens in the user’s own terminal window. Flow has no login form of its own and never offers `claude setup-token`. Whether the user is signed in comes from `claude auth status`.
+- **No credential handling.** Flow never reads, copies, logs, stores or displays a token, key or credential file, and it neither sets nor strips `ANTHROPIC_*` or `CLAUDE_CODE_*` variables: `claude` inherits the environment unchanged. Flow routes no requests through anyone’s subscription.
+- **Contained runs.** Each run passes `--strict-mcp-config` with only Flow’s loopback MCP server, uses `--permission-mode default` (read-only) or `acceptEdits`, never `bypassPermissions`, and removes `Bash` for read-only runs.
+- **Names.** No Anthropic or Claude marks in the product name or logo; the UI says “Claude Code” only to name the tool the user already has.
+- **Before shipping.** We will ask Anthropic to confirm this design.
+
+**Open question for the owner.** Anthropic’s pages say a product that runs Claude Code on behalf of its users may need Anthropic’s Commercial Terms rather than the consumer terms. We have not resolved whether Flow, which only launches the user’s own installed binary, falls under that. This needs a decision, and ideally Anthropic’s written answer, before Claude Code is enabled in a release.
+
 ## MVP scope and milestones
 
 The MVP proves the loop on two of your own setups, on Binance perpetuals, before anything else is added.
