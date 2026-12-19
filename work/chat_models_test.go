@@ -9,44 +9,40 @@ import (
 	"candle/lang"
 )
 
-// The efforts and models offered are the ones the CLIs' own --help and
-// catalogs name; OpenCode's variants differ by model, so it offers none.
+// The built-in defaults are the ones the CLIs' own --help and bundled
+// catalogs name; OpenCode's variants differ by model, so it has none.
 func TestChatCatalogData(t *testing.T) {
-	ids := func(c chatCatalog) (out []string) {
-		for _, e := range c.efforts {
-			out = append(out, e.id)
-		}
-		return
-	}
-	if got := ids(chatCatalogOf("claude")); !slices.Equal(got, []string{"low", "medium", "high", "xhigh", "max"}) {
+	cs := &testApp().chat
+	if got := cs.catalog("claude").effortsOf("claude", "opus"); !slices.Equal(got, []string{"low", "medium", "high", "xhigh", "max"}) {
 		t.Errorf("claude efforts %v", got)
 	}
-	if got := ids(chatCatalogOf("codex")); !slices.Equal(got, []string{"low", "medium", "high", "xhigh"}) {
+	if got := cs.catalog("codex").effortsOf("codex", "gpt-6.2-sol"); !slices.Equal(got, []string{"low", "medium", "high", "xhigh"}) {
 		t.Errorf("codex efforts %v", got)
 	}
-	if len(chatCatalogOf("opencode").efforts) != 0 || chatCatalogOf("opencode").takesEffort("high") {
-		t.Error("opencode takes no effort in the picker")
+	if c := cs.catalog("opencode"); len(c.models) != 0 || c.takesEffort("opencode", "x/y", "high") {
+		t.Error("opencode has no built-in models and takes no effort")
 	}
 	for _, p := range chatProviders {
-		if _, ok := chatCatalogs[p.name]; !ok {
-			t.Errorf("no catalog for %s", p.name)
+		if _, ok := defaultCatalogs[p.name]; !ok || !knownProvider(p.name) {
+			t.Errorf("no defaults for %s", p.name)
 		}
 	}
 }
 
-// Every word the catalog shows has an English one.
+// Every word the defaults show has an English one.
 func TestChatCatalogEnglish(t *testing.T) {
 	lang.Set("en")
 	t.Cleanup(func() { lang.Set("") })
-	for name, c := range chatCatalogs {
+	cs := &testApp().chat
+	for name, models := range defaultCatalogs {
 		var texts []string
-		for _, m := range c.models {
-			texts = append(texts, m.name, lang.T(m.note))
+		for _, m := range models {
+			texts = append(texts, m.Name, lang.T(m.Description))
 		}
-		for _, e := range c.efforts {
-			texts = append(texts, lang.T(e.label))
+		for id := range chatEffortLabels {
+			texts = append(texts, chatEffortLabel(id))
 		}
-		texts = append(texts, chatChoice(name, "", ""), c.effortLabel(""))
+		texts = append(texts, cs.choice(name, "", ""), chatEffortLabel(""))
 		for _, s := range texts {
 			for _, r := range s {
 				if unicode.Is(unicode.Han, r) {
@@ -59,14 +55,15 @@ func TestChatCatalogEnglish(t *testing.T) {
 }
 
 func TestChatChoiceLabel(t *testing.T) {
+	cs := &testApp().chat
 	for _, c := range []struct{ provider, model, effort, want string }{
 		{"claude", "opus", "high", "Claude Code · Opus · 高档"},
 		{"claude", "", "", "Claude Code · 默认"},
-		{"claude", "my-model", "", "Claude Code · my-model"},
+		{"claude", "my-model", "", "Claude Code · my-model"},          // saved by an older run, not in the list
 		{"opencode", "anthropic/x", "high", "OpenCode · anthropic/x"}, // an effort it cannot take is not shown
 	} {
-		if got := chatChoice(c.provider, c.model, c.effort); got != c.want {
-			t.Errorf("chatChoice(%q, %q, %q) = %q, want %q", c.provider, c.model, c.effort, got, c.want)
+		if got := cs.choice(c.provider, c.model, c.effort); got != c.want {
+			t.Errorf("choice(%q, %q, %q) = %q, want %q", c.provider, c.model, c.effort, got, c.want)
 		}
 	}
 }

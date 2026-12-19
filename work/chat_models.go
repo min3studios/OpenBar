@@ -4,60 +4,77 @@ import (
 	"slices"
 	"strings"
 
+	"candle/agentcli"
 	"candle/lang"
 )
 
-// What each CLI is offered in the chat's picker: the models worth a button
-// and the reasoning efforts it takes. It is data, checked against the CLIs
-// themselves, because none of them is asked over the network.
+// What each CLI is offered in the chat's picker: the models it lists itself
+// (see chat_catalog.go) and, for each, the reasoning efforts it takes. The
+// tables below are only the built-in "defaults", shown until a CLI has been
+// asked and when it cannot be, so the picker is never empty. They are checked
+// against the CLIs themselves:
 //
 //   - Claude Code 2.1.346, `claude --help`:
 //     --model <model>  "Use an alias for the latest model (e.g. 'fable', 'opus', or 'sonnet') or a model's full name"
 //     --effort <level> "(low, medium, high, xhigh, max)"
-//   - Codex 0.177.1, `codex exec --help`: -m, --model <MODEL>; the effort is
-//     the config key model_reasoning_effort (named there, under --remote),
-//     and `codex debug models --bundled` (offline) lists gpt-6.2-astra,
+//   - Codex 0.177.1, `codex debug models --bundled` (offline): gpt-6.2-astra,
 //     gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna and gpt-5.5, each taking low,
-//     medium, high and xhigh (some also max and ultra, which are left out).
-//   - OpenCode 1.18.1, `opencode run --help`: -m provider/model, and
-//     --variant, "provider-specific reasoning effort". The variants differ
-//     by model, so no effort is offered; the adapter still passes one.
+//     medium, high and xhigh (some also max and ultra).
+//   - OpenCode 1.18.1: the models depend on the providers the user set up,
+//     and the variants differ by model, so there are none built in.
 
-// chatModel is one model a CLI is offered by name.
-type chatModel struct {
-	id, name, note string // note is a line of lang text; empty has none
-	more           bool   // listed under "More models"
-}
+// catalogState is where a catalog came from.
+type catalogState int
 
-// chatEffort is one reasoning effort.
-type chatEffort struct{ id, label string }
+const (
+	catalogDefaults catalogState = iota // the built-in table
+	catalogSaved                        // the list saved on disk by an earlier run
+	catalogLive                         // the CLI's answer, this run
+)
 
-// chatCatalog is what one CLI offers. A CLI with no efforts takes none.
+// chatCatalog is what one CLI offers.
 type chatCatalog struct {
-	models  []chatModel
-	efforts []chatEffort
+	models []agentcli.Model // an entry with an empty ID describes the CLI's own default
+	state  catalogState
 }
 
-var chatCatalogs = map[string]chatCatalog{
+// The built-in tables. Descriptions are lang text; a CLI's own are not, and
+// lang.T leaves them as they are.
+var defaultCatalogs = map[string][]agentcli.Model{
 	"claude": {
-		models: []chatModel{
-			{id: "fable", name: "Fable", note: "最强的模型，适合复杂的任务"},
-			{id: "opus", name: "Opus", note: "深度推理，适合长时间的复杂工作"},
-			{id: "sonnet", name: "Sonnet", note: "速度与能力均衡，适合日常使用"},
-		},
-		efforts: []chatEffort{{"low", "低档"}, {"medium", "中档"}, {"high", "高档"}, {"xhigh", "超高档"}, {"max", "最高档"}},
+		{ID: "fable", Name: "Fable", Description: "最强的模型，适合复杂的任务"},
+		{ID: "opus", Name: "Opus", Description: "深度推理，适合长时间的复杂工作"},
+		{ID: "sonnet", Name: "Sonnet", Description: "速度与能力均衡，适合日常使用"},
 	},
 	"codex": {
-		models: []chatModel{
-			{id: "gpt-6.2-astra", name: "GPT-6.2 Astra", note: "最强的模型，适合复杂的编程和专业工作"},
-			{id: "gpt-6.2-sol", name: "GPT-6.2 Sol", note: "快速的主力模型，适合编程和日常工作"},
-			{id: "gpt-6.1-terra", name: "GPT-6.1 Terra", note: "高效，擅长看图和操作电脑"},
-			{id: "gpt-6-luna", name: "GPT-6 Luna", note: "快速又便宜，适合较简单的任务"},
-			{id: "gpt-5.5", name: "GPT-5.5", note: "旧版模型", more: true},
-		},
-		efforts: []chatEffort{{"low", "低档"}, {"medium", "中档"}, {"high", "高档"}, {"xhigh", "超高档"}},
+		{ID: "gpt-6.2-astra", Name: "GPT-6.2 Astra", Description: "最强的模型，适合复杂的编程和专业工作"},
+		{ID: "gpt-6.2-sol", Name: "GPT-6.2 Sol", Description: "快速的主力模型，适合编程和日常工作"},
+		{ID: "gpt-6.1-terra", Name: "GPT-6.1 Terra", Description: "高效，擅长看图和操作电脑"},
+		{ID: "gpt-6-luna", Name: "GPT-6 Luna", Description: "快速又便宜，适合较简单的任务"},
+		{ID: "gpt-5.5", Name: "GPT-5.5", Description: "旧版模型", Legacy: true},
 	},
-	"opencode": {},
+	"opencode": nil,
+}
+
+// defaultEfforts are what a CLI is taken to accept for a model its list does
+// not describe (the default model, one saved by an older run).
+var defaultEfforts = map[string][]string{
+	"claude":   {"low", "medium", "high", "xhigh", "max"},
+	"codex":    {"low", "medium", "high", "xhigh"},
+	"opencode": nil,
+}
+
+func init() { // the built-in models take the CLI's usual efforts
+	for name, ms := range defaultCatalogs {
+		for i := range ms {
+			ms[i].Efforts = defaultEfforts[name]
+		}
+	}
+}
+
+// chatEffortLabels name the efforts the CLIs report; one not here is shown as it is.
+var chatEffortLabels = map[string]string{
+	"none": "关闭推理", "minimal": "极低档", "low": "低档", "medium": "中档", "high": "高档", "xhigh": "超高档", "max": "最高档", "ultra": "极限档",
 }
 
 // chatPrefs are the provider, model and effort last chosen in the picker:
@@ -69,41 +86,75 @@ type chatPrefs struct {
 	Effort   string `json:",omitempty"`
 }
 
-// catalog is what the named provider offers.
-func chatCatalogOf(provider string) chatCatalog { return chatCatalogs[provider] }
+// knownProvider is whether this version of Flow can drive the CLI.
+func knownProvider(name string) bool {
+	return slices.ContainsFunc(chatProviders, func(p chatProvider) bool { return p.name == name })
+}
 
 // effortLabel is how the picker names an effort; "" is the CLI's own.
-func (c chatCatalog) effortLabel(id string) string {
-	if i := slices.IndexFunc(c.efforts, func(e chatEffort) bool { return e.id == id }); i >= 0 {
-		return lang.T(c.efforts[i].label)
-	}
-	return lang.T("默认")
-}
-
-// takesEffort is whether the provider can be asked for id: "" always.
-func (c chatCatalog) takesEffort(id string) bool {
-	return id == "" || slices.ContainsFunc(c.efforts, func(e chatEffort) bool { return e.id == id })
-}
-
-// modelName is how the picker names a model: its own name when the catalog
-// has it, the typed name otherwise, "Default" for none.
-func (c chatCatalog) modelName(id string) string {
+func chatEffortLabel(id string) string {
 	if id == "" {
 		return lang.T("默认")
 	}
-	if i := slices.IndexFunc(c.models, func(m chatModel) bool { return m.id == id }); i >= 0 {
-		return c.models[i].name
+	if l, ok := chatEffortLabels[id]; ok {
+		return lang.T(l)
 	}
 	return id
 }
 
-// chatChoice is what the picker's button says: provider, model and, when
-// one is set, the effort.
-func chatChoice(provider, model, effort string) string {
-	c := chatCatalogOf(provider)
+// find is the catalog's entry for a model id.
+func (c chatCatalog) find(id string) (agentcli.Model, bool) {
+	i := slices.IndexFunc(c.models, func(m agentcli.Model) bool { return m.ID == id })
+	if i < 0 {
+		return agentcli.Model{}, false
+	}
+	return c.models[i], true
+}
+
+// effortsOf are the efforts the model takes: its own list, or the CLI's usual
+// ones for a model the list does not describe.
+func (c chatCatalog) effortsOf(provider, model string) []string {
+	if m, ok := c.find(model); ok {
+		return m.Efforts
+	}
+	return defaultEfforts[provider]
+}
+
+// takesEffort is whether the model can be asked for effort: "" always.
+func (c chatCatalog) takesEffort(provider, model, effort string) bool {
+	return effort == "" || slices.Contains(c.effortsOf(provider, model), effort)
+}
+
+// modelName is how the picker names a model: the CLI's name for it, the id
+// when the list lacks it (a model saved by an earlier run), "Default" for none.
+func (c chatCatalog) modelName(id string) string {
+	if id == "" {
+		return lang.T("默认")
+	}
+	if m, ok := c.find(id); ok {
+		return m.Name
+	}
+	return id
+}
+
+// choice is what the picker's button says: provider, model and, when one is
+// set, the effort.
+func (cs *chatState) choice(provider, model, effort string) string {
+	c := cs.catalog(provider)
 	parts := []string{chatProviderOf(provider).label, c.modelName(model)}
-	if effort != "" && c.takesEffort(effort) {
-		parts = append(parts, c.effortLabel(effort))
+	if effort != "" && c.takesEffort(provider, model, effort) {
+		parts = append(parts, chatEffortLabel(effort))
 	}
 	return strings.Join(parts, " · ")
+}
+
+// legacyHas is whether id is one of the catalog's older models.
+func (c chatCatalog) legacyHas(id string) bool {
+	m, ok := c.find(id)
+	return ok && m.Legacy
+}
+
+// catalog is what the named CLI is offered now.
+func (cs *chatState) catalog(provider string) chatCatalog {
+	return chatCatalog{models: defaultCatalogs[provider]}
 }

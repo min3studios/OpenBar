@@ -72,6 +72,9 @@ func init() {
 		"高档":                "High",
 		"超高档":               "Extra high",
 		"最高档":               "Max",
+		"极限档":               "Ultra",
+		"极低档":               "Minimal",
+		"关闭推理":              "Off",
 	} {
 		en[zh] = enText
 	}

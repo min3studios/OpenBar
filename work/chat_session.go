@@ -148,10 +148,10 @@ func (cs *chatState) wire() {
 // version does not know.
 func (cs *chatState) preferred() (provider, model, effort string) {
 	p := cs.a.set.Chat
-	if _, ok := chatCatalogs[p.Provider]; !ok {
+	if !knownProvider(p.Provider) {
 		return chatProviders[0].name, "", ""
 	}
-	if !chatCatalogOf(p.Provider).takesEffort(p.Effort) {
+	if !cs.catalog(p.Provider).takesEffort(p.Provider, p.Model, p.Effort) {
 		p.Effort = ""
 	}
 	return p.Provider, p.Model, p.Effort
@@ -313,10 +313,10 @@ func (cs *chatState) choose(provider, model, effort string) {
 	if cs.live == nil || cs.busy || (provider != cs.provider && !cs.canEdit()) {
 		return
 	}
-	if _, ok := chatCatalogs[provider]; !ok {
+	if !knownProvider(provider) {
 		return
 	}
-	if !chatCatalogOf(provider).takesEffort(effort) {
+	if !cs.catalog(provider).takesEffort(provider, model, effort) {
 		effort = ""
 	}
 	if provider == cs.provider && model == cs.model && effort == cs.effort {

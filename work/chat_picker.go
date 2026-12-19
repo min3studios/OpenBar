@@ -6,6 +6,7 @@ import (
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"candle/agentcli"
 	"candle/lang"
 )
 
@@ -33,7 +34,7 @@ func chatPicker(t *ui.Theme, k palette, cs *chatState) {
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Children(func() {
 		ui.Row().Style(mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.MinWidth(0)).Children(func() {
-			ui.Text(func() string { c := key.Get(); return chatChoice(c.provider, c.model, c.effort) }).Style(mygostyle.FontSize(12), mygostyle.FontWeight(500), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true), mygostyle.MinWidth(0), mygostyle.Shrink(1))
+			ui.Text(func() string { c := key.Get(); return cs.choice(c.provider, c.model, c.effort) }).Style(mygostyle.FontSize(12), mygostyle.FontWeight(500), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true), mygostyle.MinWidth(0), mygostyle.Shrink(1))
 			ui.Icon(chevronIcon).Style(mygostyle.Width(9), mygostyle.Height(9), mygostyle.NoShrink(true), mygostyle.TextColor(t.TextMuted), mygostyle.Rotate(90))
 		})
 	}).OnClick(func() { open.Set(!open.Peek()) })
@@ -60,9 +61,18 @@ func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool
 	a := cs.a
 	browsing := ui.NewSignal(cs.provider)
 	pending := ui.NewSignal("") // an effort picked before the model of another CLI
-	takes := ui.NewMemo(func() bool { return len(chatCatalogOf(browsing.Get()).efforts) > 0 })
-	listed := func(m chatModel) bool { return !m.more }
-	moreOpen := ui.NewSignal(slices.ContainsFunc(chatCatalogOf(cs.provider).models, func(m chatModel) bool { return m.more && m.id == cs.model }) || cs.model != "" && !slices.ContainsFunc(chatCatalogOf(cs.provider).models, func(m chatModel) bool { return m.id == cs.model }))
+	takes := ui.NewMemo(func() bool {
+		name := browsing.Get()
+		model := ""
+		if name == cs.provider {
+			model = cs.model
+		}
+		return len(cs.catalog(name).effortsOf(name, model)) > 0
+	})
+	listed := func(m agentcli.Model) bool { return !m.Legacy }
+	cur := cs.catalog(cs.provider)
+	_, known := cur.find(cs.model)
+	moreOpen := ui.NewSignal(cur.legacyHas(cs.model) || cs.model != "" && !known)
 
 	ui.Column().Style(mygostyle.Width(352)).Children(func() {
 		ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.MaxHeight(380), mygostyle.Align(mygostyle.Stretch)).Children(func() {
@@ -89,7 +99,7 @@ func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool
 			ui.ScrollView().Key("chat-models").Style(mygostyle.Grow(1), mygostyle.MinWidth(0)).Children(func() {
 				ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(6), mygostyle.Gap(2)).Children(func() {
 					ui.DynamicOn(func() string { return browsing.Get() }, func(name string) {
-						c := chatCatalogOf(name)
+						c := cs.catalog(name)
 						state, ink := cs.stateText(name)
 						ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(4, 8, 6, 8), mygostyle.Align(mygostyle.Center)).Children(func() {
 							ui.Text(chatProviderOf(name).label).Style(mygostyle.FontSize(11.5), mygostyle.FontWeight(600), mygostyle.TextColor(t.TextMuted), mygostyle.Grow(1), mygostyle.SingleLine(true))
@@ -123,12 +133,12 @@ func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool
 						}
 						row("chat-model-default", "", lang.T("默认模型"), lang.T("由命令行自己选择"))
 						for _, m := range c.models {
-							if listed(m) {
-								row("chat-model-"+m.id, m.id, m.name, lang.T(m.note))
+							if m.ID != "" && listed(m) {
+								row("chat-model-"+m.ID, m.ID, m.Name, lang.T(m.Description))
 							}
 						}
 						// More models: the rest of the catalog, and any name typed.
-						more := slices.DeleteFunc(slices.Clone(c.models), listed)
+						more := slices.DeleteFunc(slices.Clone(c.models), func(m agentcli.Model) bool { return m.ID == "" || listed(m) })
 						heading := lang.T("自定义模型")
 						if len(more) > 0 {
 							heading = lang.F("更多模型 (%d)", len(more))
@@ -148,10 +158,10 @@ func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool
 						}).OnClick(func() { moreOpen.Set(!moreOpen.Peek()) })
 						ui.Show(moreOpen.Get, func() {
 							for _, m := range more {
-								row("chat-model-"+m.id, m.id, m.name, lang.T(m.note))
+								row("chat-model-"+m.ID, m.ID, m.Name, lang.T(m.Description))
 							}
 							var shown string // a model typed before stays in the field
-							if name == cs.provider && !slices.ContainsFunc(c.models, func(m chatModel) bool { return m.id == cs.model }) {
+							if name == cs.provider && !known {
 								shown = cs.model
 							}
 							typed := ui.NewSignal(shown)
@@ -168,7 +178,13 @@ func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool
 				ui.Text(lang.T("推理强度")).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.NoShrink(true))
 				ui.Row().Style(mygostyle.Grow(1), mygostyle.Gap(2), mygostyle.Justify(mygostyle.End), mygostyle.Wrap(true)).Children(func() {
 					ui.DynamicOn(func() string { return browsing.Get() }, func(name string) {
-						c := chatCatalogOf(name)
+						c := cs.catalog(name)
+						model := func() string {
+							if name == cs.provider {
+								return cs.model
+							}
+							return ""
+						}
 						current := func() string {
 							if name == cs.provider {
 								return cs.effort
@@ -202,8 +218,8 @@ func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool
 							})
 						}
 						chip("", lang.T("默认"))
-						for _, e := range c.efforts {
-							chip(e.id, lang.T(e.label))
+						for _, e := range c.effortsOf(name, model()) {
+							chip(e, chatEffortLabel(e))
 						}
 					})
 				})
