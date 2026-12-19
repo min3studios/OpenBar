@@ -64,6 +64,7 @@ type chatState struct {
 
 	provider, model string // for the next new chat
 	draft           string
+	fills           int // bumps when the draft is set from outside the composer
 
 	status   map[string]providerStatus
 	probed   bool
@@ -268,11 +269,12 @@ func (cs *chatState) setModel(model string) {
 	}
 }
 
-// send starts a turn of the shown thread with text.
-func (cs *chatState) send(text string) {
+// send starts a turn of the shown thread with text and reports whether it
+// did; the thread, or a CLI that is not ready, may refuse.
+func (cs *chatState) send(text string) bool {
 	text = strings.TrimSpace(text)
 	if text == "" || cs.live == nil || cs.busy || cs.gate(cs.live.Provider) != gateReady {
-		return
+		return false
 	}
 	cs.notice, cs.stick = "", true
 	err := cs.ctl.Send(context.Background(), cs.live, text, nil, chat.SendOptions{
@@ -284,6 +286,13 @@ func (cs *chatState) send(text string) {
 	}
 	cs.syncShown()
 	cs.refreshList()
+	return err == nil
+}
+
+// fill puts text in the composer, for the user to finish and send.
+func (cs *chatState) fill(text string) {
+	cs.draft = text
+	cs.fills++
 }
 
 // stop ends the turn of the shown thread, keeping what it said.

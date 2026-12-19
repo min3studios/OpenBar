@@ -86,7 +86,6 @@ func chatThreadView(t *ui.Theme, k palette, cs *chatState) {
 	ids := ui.NewMemoFunc(func() []string { idsRev.Get(); return cs.ids }, slices.Equal)
 	busy := modelValue(a, func() bool { return cs.busy })
 	status := modelValue(a, cs.statusText)
-	notice := modelValue(a, func() string { return cs.notice })
 	scroll := ui.NewScrollState()
 	ui.Watch(rev.Get, func(int, int) {
 		if cs.stick || scroll.MaxY()-scroll.Y() < 48 {
@@ -99,9 +98,6 @@ func chatThreadView(t *ui.Theme, k palette, cs *chatState) {
 			ui.For(ids.Get, func(id string) string { return id }, func(id string) { chatMessage(t, k, cs, id) })
 			ui.Show(busy.Get, func() {
 				ui.Text(func() string { return "● " + status.Get() }).Key("chat-status").Style(mygostyle.FontSize(12.5), mygostyle.TextColor(t.TextMuted))
-			})
-			ui.Show(func() bool { return notice.Get() != "" }, func() {
-				chatErrorRow(t, k, notice.Get)
 			})
 		})
 	})
