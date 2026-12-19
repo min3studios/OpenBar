@@ -12,28 +12,42 @@ import (
 // The box a message is written in, and what the screen shows before the
 // first one. Like chatThreadView they take (theme, palette, state) alone.
 
-var chatSendIcon = svg("<path d='M8 13V3M3.5 7.5 8 3l4.5 4.5'/>")
+var chatIcon = svg("<path d='M3 3h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7.5L4.5 13.5V11H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z'/>")
 
 // chatSuggestions are the prompts the empty chat offers; a click puts one in
 // the composer.
 var chatSuggestions = []string{"解释这个指标的作用", "写一个 Pine Script 的 RSI 背离指标", "检查我的策略是否过拟合"}
 
+// chatGateKey is what the composer is made of: it is made anew when the
+// provider's readiness or the provider changes.
+type chatGateKey struct {
+	gate     chatGate
+	provider string
+}
+
 // chatComposer is the field under the transcript while the provider is
 // ready, and what stands in for it while it is not.
 func chatComposer(t *ui.Theme, k palette, cs *chatState) {
 	a := cs.a
-	gate := modelValue(a, func() chatGate {
+	gate := modelValue(a, func() chatGateKey {
 		if cs.live == nil {
-			return gateChecking
+			return chatGateKey{}
 		}
-		return cs.gate(cs.live.Provider)
+		return chatGateKey{cs.gate(cs.live.Provider), cs.live.Provider}
 	})
 	notice := modelValue(a, func() string { return cs.notice })
 	ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(0, 16, 14, 16), mygostyle.Gap(8)).Children(func() {
 		ui.Show(func() bool { return notice.Get() != "" }, func() { chatErrorRow(t, k, notice.Get) })
-		ui.DynamicOn(gate.Get, func(g chatGate) {
-			if g == gateReady {
+		ui.DynamicOn(gate.Get, func(g chatGateKey) {
+			switch g.gate {
+			case gateReady:
 				chatInput(t, k, cs)
+			case gateChecking:
+				ui.Text(lang.T("正在检查这台电脑上的 AI 命令行…")).Key("chat-checking").Style(mygostyle.FontSize(12.5), mygostyle.TextColor(t.TextMuted), mygostyle.Padding(8, 0))
+			case gateNotInstalled:
+				chatInstallCard(t, k, cs)
+			case gateSignedOut:
+				chatSignInCard(t, k, cs)
 			}
 		})
 	})
@@ -100,4 +114,62 @@ func chatEmptyState(t *ui.Theme, k palette, cs *chatState) {
 			})
 		})
 	})
+}
+
+// chatCard is a notice that stands in for the composer: a title, what to do,
+// and its buttons.
+func chatCard(t *ui.Theme, k palette, key, title, body string, extra, buttons func()) {
+	ui.Column().Key(key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(14, 16), mygostyle.Gap(8), mygostyle.Radius(10), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).Children(func() {
+		ui.Text(title).Style(mygostyle.FontSize(14), mygostyle.FontWeight(600), mygostyle.TextColor(t.Text))
+		ui.Text(body).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(t.TextMuted), mygostyle.Width(mygostyle.Fill))
+		if extra != nil {
+			extra()
+		}
+		ui.Row().Style(mygostyle.Gap(8), mygostyle.Margin(4, 0, 0, 0)).Children(buttons)
+	})
+}
+
+// chatRecheck is the button that probes the CLIs again; it is the way out of
+// every card, once the user has done what the card says. While it runs the
+// button is off and says so.
+func chatRecheck(cs *chatState, primary bool) {
+	checking := modelValue(cs.a, func() bool { return cs.checking })
+	label := func() string {
+		if checking.Get() {
+			return lang.T("正在检查…")
+		}
+		return lang.T("重新检查")
+	}
+	var b ui.Element
+	if primary {
+		b = ui.PrimaryButton(label)
+	} else {
+		b = ui.Button(label)
+	}
+	b.Key("chat-recheck").Label(lang.T("重新检查")).Disabled(checking.Get).OnClick(func() { cs.checkProviders(); cs.a.publishUI() })
+}
+
+// chatInstallCard says the CLI is not on this machine and how to install it.
+func chatInstallCard(t *ui.Theme, k palette, cs *chatState) {
+	p := chatProviderOf(cs.live.Provider)
+	chatCard(t, k, "chat-card-install", lang.F("没有找到 %s", p.label),
+		lang.T("安装后点“重新检查”。Flow 只会用你自己安装的命令行工具，不会替你安装。"),
+		func() {
+			if p.install != "" {
+				ui.Text(p.install).Style(mygostyle.FontSize(12.5), mygostyle.Padding(6, 10), mygostyle.Radius(6), mygostyle.Background(k.bg), mygostyle.TextColor(t.Text), mygostyle.Width(mygostyle.Fill)).Selectable()
+			}
+		},
+		func() { chatRecheck(cs, true) })
+}
+
+// chatSignInCard sends the user to Claude Code's own sign-in, in their own
+// terminal window: Flow never asks for or sees a credential.
+func chatSignInCard(t *ui.Theme, k palette, cs *chatState) {
+	a := cs.a
+	chatCard(t, k, "chat-card-signin", lang.T("登录你的 Claude 账户"),
+		lang.T("登录在 Claude Code 自己的终端窗口里完成，Flow 不会看到你的账号凭据。登录好后点“重新检查”。"), nil,
+		func() {
+			ui.PrimaryButton(lang.T("打开终端登录")).Key("chat-signin").Label(lang.T("打开终端登录")).OnClick(func() { cs.signIn(); a.publishUI() })
+			chatRecheck(cs, false)
+		})
 }

@@ -545,6 +545,7 @@ func (a *application) navShortcuts() {
 		}
 		ui.Shortcut(ui.Alt, ui.KeyA, func() { a.openAlerts(0) })
 		ui.Shortcut(ui.Alt, ui.KeyB, func() { a.openStrategyTester(0) })
+		ui.Shortcut(ui.Alt, ui.KeyC, a.openChat)
 		ui.Shortcut(ui.Alt, ui.KeyD, a.toggleOrderBook)
 		ui.Shortcut(ui.Alt, ui.KeyG, a.openGoto)
 		ui.Shortcut(ui.Alt, ui.KeyN, a.openNotes)
