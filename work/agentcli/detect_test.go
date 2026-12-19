@@ -83,3 +83,34 @@ func TestSetupHint(t *testing.T) {
 		}
 	}
 }
+
+func TestDetectWithAuthFillsOnlyClaude(t *testing.T) {
+	t.Cleanup(func(old []string) func() { return func() { systemDirs = old } }(systemDirs))
+	systemDirs = nil
+	bin := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PATH", bin)
+	script := "#!/bin/sh\ncase \"$1\" in --version) echo 'claude 2.1.0';; auth) echo '{\"authMethod\":\"claude.ai\"}';; esac\n"
+	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fakeCLI(t, bin, "codex", "codex-cli 1.0.0")
+
+	plain := Detect(context.Background())
+	got := DetectWithAuth(context.Background())
+	if len(got) != 2 || plain[0].Auth != nil || plain[1].Auth != nil {
+		t.Fatalf("plain = %+v, got = %+v", plain, got)
+	}
+	for _, info := range got {
+		switch info.Name {
+		case "claude":
+			if info.Auth == nil || *info.Auth != (AuthState{SignedIn: true, Method: "claude.ai"}) {
+				t.Errorf("claude auth = %+v", info.Auth)
+			}
+		default:
+			if info.Auth != nil {
+				t.Errorf("%s has auth %+v", info.Name, info.Auth)
+			}
+		}
+	}
+}
