@@ -227,7 +227,12 @@ func chatModelField(t *ui.Theme, k palette, cs *chatState) {
 			model.Set(v)
 		}
 	})
-	ui.TextInput(model).OnChange(func() { cs.setModel(model.Peek()) }).Placeholder(lang.T("默认模型")).
+	apply := func() { cs.setModel(model.Peek()); a.publishUI() } // kept in the settings: not at every key
+	ui.TextInput(model).Placeholder(lang.T("默认模型")).OnSubmit(apply).OnFocus(func(on bool) {
+		if !on {
+			apply()
+		}
+	}).
 		Key("chat-model").Style(mygostyle.Width(140), mygostyle.Height(28), mygostyle.FontSize(12.5), mygostyle.Background(k.field)).Label(lang.T("模型"))
 }
 

@@ -108,6 +108,18 @@ func checkMCPURL(raw string) error {
 	return errors.New("agentcli: MCP URL must be loopback (127.0.0.1), got " + u.Hostname())
 }
 
+var effortPattern = regexp.MustCompile(`^[a-z]{1,16}$`)
+
+// checkEffort accepts a reasoning effort as the CLIs spell it (low, high,
+// xhigh...): lower-case letters only, so it cannot be read as a flag or
+// break the TOML a CLI parses it from.
+func checkEffort(e string) error {
+	if !effortPattern.MatchString(e) {
+		return fmt.Errorf("agentcli: invalid reasoning effort %q", e)
+	}
+	return nil
+}
+
 // newCmd builds the process: no shell, the working dir, the inherited
 // environment plus extras. HOME and the CLI's own config are left alone.
 func newCmd(path string, args []string, req Request, extraEnv ...string) *exec.Cmd {

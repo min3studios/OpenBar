@@ -62,6 +62,13 @@ func (o OpenCode) Command(req Request) (*exec.Cmd, error) {
 	if req.Model != "" {
 		args = append(args, "-m", req.Model)
 	}
+	if req.Effort != "" {
+		if err := checkEffort(req.Effort); err != nil {
+			return nil, err
+		}
+		// `opencode run --help`: --variant, "provider-specific reasoning effort".
+		args = append(args, "--variant", req.Effort)
+	}
 	args = append(args, prompt)
 	return newCmd(path, args, req, "OPENCODE_CONFIG_CONTENT="+string(inline)), nil
 }

@@ -134,13 +134,13 @@ func TestSendStreamsIntoThreadAndSaves(t *testing.T) {
 	}})
 	th := NewThread("fake", "", "")
 	attach := []Attachment{{Kind: "symbol", Label: "BTCUSDT.P", Data: map[string]any{"interval": "5m"}}}
-	opt := SendOptions{Dir: "/w", MCPURL: "http://127.0.0.1:1/mcp", Model: "m1", Policy: agentcli.PolicyEdit}
+	opt := SendOptions{Dir: "/w", MCPURL: "http://127.0.0.1:1/mcp", Model: "m1", Effort: "high", Policy: agentcli.PolicyEdit}
 	if err := h.c.Send(context.Background(), th, "Why?", attach, opt); err != nil {
 		t.Fatal(err)
 	}
 	wait(t, h.c, th.ID)
 
-	if th.CLISession != "S1" || th.Model != "m1" || th.Dir != "/w" || th.Title != "Why?" {
+	if th.CLISession != "S1" || th.Model != "m1" || th.Effort != "high" || th.Dir != "/w" || th.Title != "Why?" {
 		t.Errorf("thread = %+v", th)
 	}
 	m := th.Messages[1]
@@ -149,12 +149,12 @@ func TestSendStreamsIntoThreadAndSaves(t *testing.T) {
 	}
 	req := h.f.requests()[0]
 	if !strings.HasPrefix(req.Prompt, "Why?\n\n<flow-context>\n- symbol: BTCUSDT.P {\"interval\":\"5m\"}\n</flow-context>") ||
-		req.Dir != "/w" || req.MCPURL != opt.MCPURL || req.Model != "m1" || req.Policy != agentcli.PolicyEdit ||
+		req.Dir != "/w" || req.MCPURL != opt.MCPURL || req.Model != "m1" || req.Effort != "high" || req.Policy != agentcli.PolicyEdit ||
 		req.SystemPrompt != SystemPrompt() || req.SessionID != "" {
 		t.Errorf("request = %+v", req)
 	}
 	got, err := h.store.Load(th.ID)
-	if err != nil || got.CLISession != "S1" || got.Messages[1].Streaming || len(got.Messages[1].Parts) != 2 {
+	if err != nil || got.CLISession != "S1" || got.Effort != "high" || got.Messages[1].Streaming || len(got.Messages[1].Parts) != 2 {
 		t.Errorf("stored = %+v, %v", got, err)
 	}
 	h.mu.Lock()

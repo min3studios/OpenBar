@@ -41,6 +41,7 @@ type Thread struct {
 	Title      string    `json:"title"`
 	Provider   string    `json:"provider"` // agentcli adapter name
 	Model      string    `json:"model,omitempty"`
+	Effort     string    `json:"effort,omitempty"`     // reasoning effort the CLI is asked for; empty is its default
 	Dir        string    `json:"dir,omitempty"`        // the CLI's working directory
 	CLISession string    `json:"cliSession,omitempty"` // the CLI's own session id, for resume
 	Created    int64     `json:"created"`              // unix ms

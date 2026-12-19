@@ -71,6 +71,12 @@ func (c Claude) Command(req Request) (*exec.Cmd, error) {
 	if req.Model != "" {
 		args = append(args, "--model", req.Model)
 	}
+	if req.Effort != "" {
+		if err := checkEffort(req.Effort); err != nil {
+			return nil, err
+		}
+		args = append(args, "--effort", req.Effort) // `claude --help`: --effort <level> (low, medium, high, xhigh, max)
+	}
 	if req.SystemPrompt != "" {
 		args = append(args, "--append-system-prompt", req.SystemPrompt)
 	}

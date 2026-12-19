@@ -62,9 +62,11 @@ type chatState struct {
 	busy    bool                    // a turn of the shown thread runs
 	stick   bool                    // scroll to the newest content at the next change
 
-	provider, model string // for the next new chat
-	draft           string
-	fills           int // bumps when the draft is set from outside the composer
+	// What the shown thread asks of its CLI: the picker's choice. Opening
+	// a thread sets them from it; a new thread starts from the settings'.
+	provider, model, effort string
+	draft                   string
+	fills                   int // bumps when the draft is set from outside the composer
 
 	status   map[string]providerStatus
 	probed   bool
@@ -123,9 +125,27 @@ func (cs *chatState) wire() {
 	cs.loaded = map[string]*chat.Thread{}
 	cs.ver, cs.shapes, cs.byID, cs.tools = map[string]int{}, map[string]string{}, map[string]int{}, map[string]bool{}
 	cs.status = map[string]providerStatus{}
-	if cs.provider == "" {
-		cs.provider = chatProviders[0].name
+	cs.provider, cs.model, cs.effort = cs.preferred()
+}
+
+// preferred is where a new chat starts: the choice last made in the picker,
+// or the first CLI's own defaults when the settings hold none, or one this
+// version does not know.
+func (cs *chatState) preferred() (provider, model, effort string) {
+	p := cs.a.set.Chat
+	if _, ok := chatCatalogs[p.Provider]; !ok {
+		return chatProviders[0].name, "", ""
 	}
+	if !chatCatalogOf(p.Provider).takesEffort(p.Effort) {
+		p.Effort = ""
+	}
+	return p.Provider, p.Model, p.Effort
+}
+
+// remember keeps the choice for new chats, in the settings.
+func (cs *chatState) remember() {
+	cs.a.set.Chat = chatPrefs{Provider: cs.provider, Model: cs.model, Effort: cs.effort}
+	cs.a.save()
 }
 
 func (cs *chatState) run(f func()) {
@@ -184,13 +204,22 @@ func (cs *chatState) newChat() {
 		cs.stick = true
 		return // the empty chat shown is the new one
 	}
-	cs.use(chat.NewThread(cs.provider, cs.model, cs.workspace()))
+	provider, model, effort := cs.preferred()
+	if !cs.status[provider].Installed {
+		if found := cs.detected(); len(found) > 0 {
+			provider, model, effort = found[0].name, "", ""
+		}
+	}
+	t := chat.NewThread(provider, model, cs.workspace())
+	t.Effort = effort
+	cs.use(t)
 }
 
 // use shows t.
 func (cs *chatState) use(t *chat.Thread) {
 	cs.loaded[t.ID] = t
 	cs.live, cs.shown = t, nil
+	cs.provider, cs.model, cs.effort = t.Provider, t.Model, t.Effort
 	cs.notice, cs.stick = "", true
 	cs.syncShown()
 }
@@ -210,7 +239,6 @@ func (cs *chatState) openThread(id string) {
 	if t == nil {
 		return
 	}
-	cs.provider, cs.model = t.Provider, t.Model
 	cs.use(t)
 }
 
@@ -254,19 +282,40 @@ func (cs *chatState) rename(title string) {
 	cs.refreshList()
 }
 
+// setProvider chooses which CLI answers a chat with no messages yet. The
+// model and effort of another CLI mean nothing to it, so they go back to its
+// defaults.
 func (cs *chatState) setProvider(name string) {
-	cs.provider = name
-	if cs.canEdit() {
-		cs.live.Provider = name
-		cs.syncShown()
+	if !cs.canEdit() || name == cs.provider {
+		return
 	}
+	cs.provider, cs.model, cs.effort = name, "", ""
+	cs.live.Provider, cs.live.Model, cs.live.Effort = name, "", ""
+	cs.syncShown()
+	cs.remember()
 }
 
+// setModel asks for another model from the next message on; "" is the CLI's
+// own.
 func (cs *chatState) setModel(model string) {
-	cs.model = strings.TrimSpace(model)
-	if cs.canEdit() {
-		cs.live.Model = cs.model
+	model = strings.TrimSpace(model)
+	if cs.live == nil || cs.busy || model == cs.model {
+		return
 	}
+	cs.model = model
+	cs.live.Model = model
+	cs.remember()
+}
+
+// setEffort asks for another reasoning effort from the next message on; ""
+// is the CLI's own.
+func (cs *chatState) setEffort(effort string) {
+	if cs.live == nil || cs.busy || effort == cs.effort || !chatCatalogOf(cs.provider).takesEffort(effort) {
+		return
+	}
+	cs.effort = effort
+	cs.live.Effort = effort
+	cs.remember()
 }
 
 // send starts a turn of the shown thread with text and reports whether it
@@ -278,7 +327,7 @@ func (cs *chatState) send(text string) bool {
 	}
 	cs.notice, cs.stick = "", true
 	err := cs.ctl.Send(context.Background(), cs.live, text, nil, chat.SendOptions{
-		Dir: cs.workspace(), Model: cs.model, Timeout: chatTurnTimeout, // read-only, no MCP: the zero values
+		Dir: cs.workspace(), Model: cs.model, Effort: cs.effort, Timeout: chatTurnTimeout, // read-only, no MCP: the zero values
 	})
 	cs.draft = ""
 	if err != nil {
