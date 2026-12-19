@@ -1,0 +1,163 @@
+opencode/amazon-ergo-1.0
+{
+  "id": "amazon-ergo-1.0",
+  "providerID": "opencode",
+  "name": "Amazon Ergo 1.0",
+  "family": "ergo",
+  "status": "deprecated",
+  "release_date": "2026-12-01",
+  "variants": {
+    "low": {
+      "reasoningEffort": "low"
+    },
+    "medium": {
+      "reasoningEffort": "medium"
+    },
+    "high": {
+      "reasoningEffort": "high"
+    },
+    "xhigh": {
+      "reasoningEffort": "xhigh"
+    },
+    "max": {
+      "reasoningEffort": "max"
+    }
+  }
+}
+opencode/big-pickle
+{
+  "id": "big-pickle",
+  "providerID": "opencode",
+  "name": "Big Pickle",
+  "family": "big-pickle",
+  "status": "active",
+  "release_date": "2025-10-17",
+  "variants": {}
+}
+opencode/claude-fable-5-2
+{
+  "id": "claude-fable-5-2",
+  "providerID": "opencode",
+  "name": "Claude Fable 5.2",
+  "family": "claude-fable",
+  "status": "active",
+  "release_date": "2026-11-09",
+  "variants": {
+    "low": {
+      "thinking": {
+        "type": "adaptive",
+        "display": "summarized"
+      },
+      "effort": "low"
+    },
+    "medium": {
+      "thinking": {
+        "type": "adaptive",
+        "display": "summarized"
+      },
+      "effort": "medium"
+    },
+    "high": {
+      "thinking": {
+        "type": "adaptive",
+        "display": "summarized"
+      },
+      "effort": "high"
+    },
+    "xhigh": {
+      "thinking": {
+        "type": "adaptive",
+        "display": "summarized"
+      },
+      "effort": "xhigh"
+    },
+    "max": {
+      "thinking": {
+        "type": "adaptive",
+        "display": "summarized"
+      },
+      "effort": "max"
+    }
+  }
+}
+opencode/subq-savant-1.4-free
+{
+  "id": "subq-savant-1.4-free",
+  "providerID": "opencode",
+  "name": "SubQ Savant 1.4 Free",
+  "family": "subq-savant",
+  "status": "beta",
+  "release_date": "2026-12-04",
+  "variants": {
+    "low": {
+      "reasoningEffort": "low",
+      "reasoningSummary": "auto",
+      "include": [
+        "reasoning.encrypted_content"
+      ]
+    },
+    "high": {
+      "reasoningEffort": "high",
+      "reasoningSummary": "auto",
+      "include": [
+        "reasoning.encrypted_content"
+      ]
+    },
+    "max": {
+      "reasoningEffort": "max",
+      "reasoningSummary": "auto",
+      "include": [
+        "reasoning.encrypted_content"
+      ]
+    }
+  }
+}
+opencode-go/beam-contributor
+{
+  "id": "beam-contributor",
+  "providerID": "opencode-go",
+  "name": "Beam Contributor",
+  "family": "beam",
+  "status": "active",
+  "release_date": "2026-12-01",
+  "variants": {
+    "low": {
+      "reasoningEffort": "low"
+    },
+    "medium": {
+      "reasoningEffort": "medium"
+    },
+    "high": {
+      "reasoningEffort": "high"
+    },
+    "xhigh": {
+      "reasoningEffort": "xhigh"
+    },
+    "max": {
+      "reasoningEffort": "max"
+    }
+  }
+}
+opencode-go/claude-haiku-5-5
+{
+  "id": "claude-haiku-5-5",
+  "providerID": "opencode-go",
+  "name": "Claude Haiku 5.5",
+  "family": "claude-haiku",
+  "status": "active",
+  "release_date": "2026-10-07",
+  "variants": {
+    "high": {
+      "thinking": {
+        "type": "enabled",
+        "budgetTokens": 16000
+      }
+    },
+    "max": {
+      "thinking": {
+        "type": "enabled",
+        "budgetTokens": 31999
+      }
+    }
+  }
+}

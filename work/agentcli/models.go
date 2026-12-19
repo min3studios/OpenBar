@@ -1,8 +1,13 @@
 package agentcli
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"fmt"
+	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -70,4 +75,69 @@ func allDigits(s string) bool {
 		}
 	}
 	return s != ""
+}
+
+// sortEfforts puts efforts in effortOrder; unknown ones follow, in the order given.
+func sortEfforts(efforts []string) []string {
+	rank := func(e string) int {
+		for i, o := range effortOrder {
+			if o == e {
+				return i
+			}
+		}
+		return len(effortOrder)
+	}
+	out := append([]string(nil), efforts...)
+	slices.SortStableFunc(out, func(a, b string) int { return rank(a) - rank(b) })
+	return out
+}
+
+// outputLimit caps what a listing may print: far more than any catalog.
+const outputLimit = 16 << 20
+
+// runForOutput runs a CLI to completion for its stdout, in its own process
+// group, within modelsTimeout.
+func runForOutput(ctx context.Context, path string, args []string, dir string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, modelsTimeout)
+	defer cancel()
+	cmd := newCmd(path, args, Request{Dir: dir})
+	cmd.WaitDelay = killGrace
+	setProcAttr(cmd)
+	stderr := &tailBuffer{max: stderrCap}
+	cmd.Stderr = stderr
+	var out bytes.Buffer
+	cmd.Stdout = &limitedWriter{w: &out, left: outputLimit}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	finished := make(chan struct{})
+	defer close(finished)
+	go func() { // stop the whole group on timeout, as the runner does
+		select {
+		case <-ctx.Done():
+			killGroup(cmd)
+		case <-finished:
+		}
+	}()
+	if err := cmd.Wait(); err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	return out.Bytes(), nil
+}
+
+// limitedWriter fails once more than left bytes are written.
+type limitedWriter struct {
+	w    io.Writer
+	left int
+}
+
+func (l *limitedWriter) Write(p []byte) (int, error) {
+	if len(p) > l.left {
+		return 0, errors.New("output too long")
+	}
+	l.left -= len(p)
+	return l.w.Write(p)
 }
