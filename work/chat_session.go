@@ -35,9 +35,10 @@ type chatState struct {
 	dir          string                                     // where chats and the workspace live; the settings' folder when empty
 	adapter      func(name string) (agentcli.Adapter, bool) // finds a CLI's adapter
 	probe        func(ctx context.Context) map[string]providerStatus
-	openTerminal func(argv []string) error // opens the user's own terminal window
-	signInArgv   func() []string           // what signs Claude Code in
-	async        func(func())              // runs work off the main thread; the app's spawn when nil
+	openTerminal func(argv []string) error                                             // opens the user's own terminal window
+	signInArgv   func() []string                                                       // what signs Claude Code in
+	listModels   func(ctx context.Context, name, dir string) ([]agentcli.Model, error) // asks a CLI for its models; the adapter's when nil
+	async        func(func())                                                          // runs work off the main thread; the app's spawn when nil
 
 	wired bool
 	store *chat.Store // nil without a folder to keep chats in
@@ -69,6 +70,9 @@ type chatState struct {
 	fills                   int  // bumps when the draft is set from outside the composer
 	asks                    int  // bumps when the composer is asked to take the cursor
 	focused                 bool // the cursor is in the composer
+
+	lists     map[string]*chatListState // each CLI's model list
+	modelsRev int                       // bumps whenever a list or its state changes
 
 	status   map[string]providerStatus
 	probed   bool
@@ -140,6 +144,7 @@ func (cs *chatState) wire() {
 	cs.loaded = map[string]*chat.Thread{}
 	cs.ver, cs.shapes, cs.byID, cs.tools = map[string]int{}, map[string]string{}, map[string]int{}, map[string]bool{}
 	cs.status = map[string]providerStatus{}
+	cs.lists = map[string]*chatListState{}
 	cs.provider, cs.model, cs.effort = cs.preferred()
 }
 

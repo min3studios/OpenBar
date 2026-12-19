@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -36,6 +37,9 @@ func newChatRig(t *testing.T) *chatRig {
 	r.cs.adapter = func(string) (agentcli.Adapter, bool) { // never the real CLI
 		t.Error("a CLI was asked for")
 		return nil, false
+	}
+	r.cs.listModels = func(context.Context, string, string) ([]agentcli.Model, error) { // never the real CLI
+		return nil, errors.New("no list in this test")
 	}
 	r.cs.probe = func(context.Context) map[string]providerStatus { return r.status }
 	r.cs.async = func(f func()) { f() }
