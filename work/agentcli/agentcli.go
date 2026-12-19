@@ -26,15 +26,26 @@ const (
 	KindToolCall   Kind = "tool_call"   // the agent started a tool
 	KindToolResult Kind = "tool_result" // a tool finished
 	KindSession    Kind = "session"     // the CLI's session id, for resume
-	KindUsage      Kind = "usage"       // token counts
+	KindUsage      Kind = "usage"       // token counts, and cost where the CLI reports it
 	KindError      Kind = "error"       // CLI, model or process error
-	KindDone       Kind = "done"        // emitted once by the Runner when the process ends
+	KindStatus     Kind = "status"      // progress worth showing, e.g. "retrying (attempt 2 of 5)"
+	// KindPermissionDenied means the CLI refused a tool call because the policy
+	// does not allow it (Tool names it). Nothing was run.
+	KindPermissionDenied Kind = "permission_denied"
+	KindDone             Kind = "done" // emitted once by the Runner when the process ends
 )
+
+// MCPStatus is one MCP server's connection state as the CLI reports it.
+type MCPStatus struct {
+	Name   string
+	Status string // "connected" when usable; anything else means its tools are missing
+}
 
 // Event is one normalized item from a CLI's output stream.
 type Event struct {
 	Kind      Kind
-	Text      string // text, thinking
+	Text      string // text, thinking, status
+	Delta     bool   // text is a partial chunk of a message still being written
 	Tool      string // tool name, for tool_call and tool_result
 	ToolID    string // correlates a tool_call with its tool_result when the CLI gives an id
 	Args      string // tool arguments as JSON or the command line
@@ -42,8 +53,16 @@ type Event struct {
 	SessionID string // session
 	Err       string // error; also set on a failed tool_result and on a done that ended in failure
 
-	InputTokens  int // usage
-	OutputTokens int // usage
+	InputTokens  int     // usage
+	OutputTokens int     // usage
+	CostUSD      float64 // usage, when the CLI reports a cost
+
+	// Auth is set on an error that looks like "not signed in". It is a text
+	// heuristic; the authoritative check is the CLI's own status command.
+	Auth bool
+
+	MCP       []MCPStatus // session: MCP servers the CLI connected, when it says
+	MCPErrors []string    // session: why servers failed, when it says
 
 	Raw []byte // the source line, kept for debugging
 }
@@ -69,6 +88,7 @@ type Request struct {
 	SystemPrompt string   // extra instructions, where the CLI supports them
 	Policy       Policy   // zero value is read-only
 	AllowedTools []string // extra tool allow-list entries, where the CLI supports them (Claude Code)
+	MaxTurns     int      // cap on agent turns, where the CLI supports it (Claude Code); 0 leaves it unset
 	Env          []string // extra KEY=VALUE entries appended to the inherited environment
 	Timeout      time.Duration
 }
