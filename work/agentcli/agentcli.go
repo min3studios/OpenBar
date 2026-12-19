@@ -85,6 +85,7 @@ type Request struct {
 	MCPURL       string   // Flow's loopback MCP endpoint, e.g. http://127.0.0.1:19836/mcp
 	SessionID    string   // resume this session when set
 	Model        string   // CLI-specific model name; empty means the CLI's default
+	Effort       string   // reasoning effort ("low", "high"...); empty means the CLI's default
 	SystemPrompt string   // extra instructions, where the CLI supports them
 	Policy       Policy   // zero value is read-only
 	AllowedTools []string // extra tool allow-list entries, where the CLI supports them (Claude Code)

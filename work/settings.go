@@ -73,6 +73,8 @@ type settings struct {
 	NotesAll     bool    `json:",omitempty"`
 	AlertsEvery  bool    `json:",omitempty"`
 	ReplaySpeed  float64 `json:",omitempty"`
+	// Chat is the provider, model and effort picked last in the AI chat.
+	Chat chatPrefs `json:",omitzero"`
 	// WatchCols are the watchlist's columns of numbers as set from its
 	// header, nil as they start: see watchcols.go.
 	WatchCols []watchColPref `json:",omitempty"`

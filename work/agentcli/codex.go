@@ -39,6 +39,13 @@ func (c Codex) Command(req Request) (*exec.Cmd, error) {
 	if req.Model != "" {
 		args = append(args, "-m", req.Model)
 	}
+	if req.Effort != "" {
+		if err := checkEffort(req.Effort); err != nil {
+			return nil, err
+		}
+		// `codex exec --help` names this key in --remote: "-c model_reasoning_effort".
+		args = append(args, "-c", "model_reasoning_effort="+strconv.Quote(req.Effort))
+	}
 	if req.MCPURL != "" {
 		if err := checkMCPURL(req.MCPURL); err != nil {
 			return nil, err

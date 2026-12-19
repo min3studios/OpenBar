@@ -99,9 +99,11 @@ func (cs *chatState) checkProviders() {
 				return
 			}
 			cs.status, cs.probed, cs.checking = st, true, false
-			if !st[cs.provider].Installed {
+			if !st[cs.provider].Installed && cs.canEdit() { // not remembered: only the user's pick is
 				if found := cs.detected(); len(found) > 0 {
-					cs.setProvider(found[0].name)
+					cs.provider, cs.model, cs.effort = found[0].name, "", ""
+					cs.live.Provider, cs.live.Model, cs.live.Effort = cs.provider, "", ""
+					cs.syncShown()
 				}
 			}
 		})

@@ -46,7 +46,20 @@ func init() {
 		"安装后点“重新检查”。Flow 只会用你自己安装的命令行工具，不会替你安装。": "After installing, click Check again. Flow only uses command-line tools you installed yourself and never installs one for you.",
 		"登录你的 Claude 账户": "Sign in to your Claude account",
 		"登录在 Claude Code 自己的终端窗口里完成，Flow 不会看到你的账号凭据。登录好后点“重新检查”。": "Sign-in happens in Claude Code's own terminal window; Flow never sees your credentials. When you are signed in, click Check again.",
-		"打开终端登录": "Open a terminal to sign in",
+		"打开终端登录":             "Open a terminal to sign in",
+		"最强的模型，适合复杂的任务":      "Most capable, for hard problems",
+		"深度推理，适合长时间的复杂工作":    "Deep reasoning for long, complex work",
+		"速度与能力均衡，适合日常使用":     "Balanced speed and capability for everyday use",
+		"最强的模型，适合复杂的编程和专业工作": "Most capable, for complex coding and professional work",
+		"快速的主力模型，适合编程和日常工作":  "Fast, go-to model for coding and everyday work",
+		"高效，擅长看图和操作电脑":       "Efficient, strong at images and computer use",
+		"快速又便宜，适合较简单的任务":     "Fast and affordable, for easier tasks",
+		"旧版模型": "Older model",
+		"低强度":  "Low",
+		"中强度":  "Medium",
+		"高强度":  "High",
+		"超高强度": "Extra high",
+		"最高强度": "Max",
 	} {
 		en[zh] = enText
 	}

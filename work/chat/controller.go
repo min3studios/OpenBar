@@ -23,6 +23,7 @@ type SendOptions struct {
 	Dir          string // the CLI's working directory; empty keeps the thread's
 	MCPURL       string // Flow's loopback MCP endpoint
 	Model        string // empty keeps the thread's
+	Effort       string // empty keeps the thread's
 	SystemPrompt string // empty means SystemPrompt()
 	Policy       agentcli.Policy
 	AllowedTools []string
@@ -101,11 +102,14 @@ func (c *Controller) Send(ctx context.Context, t *Thread, prompt string, attach 
 	if opt.Model != "" {
 		t.Model = opt.Model
 	}
+	if opt.Effort != "" {
+		t.Effort = opt.Effort
+	}
 	if opt.Dir != "" {
 		t.Dir = opt.Dir
 	}
 	req := agentcli.Request{
-		Prompt: BuildPrompt(prompt, attach), Dir: t.Dir, MCPURL: opt.MCPURL, SessionID: t.CLISession, Model: t.Model,
+		Prompt: BuildPrompt(prompt, attach), Dir: t.Dir, MCPURL: opt.MCPURL, SessionID: t.CLISession, Model: t.Model, Effort: t.Effort,
 		SystemPrompt: cmpOr(opt.SystemPrompt, SystemPrompt()), Policy: opt.Policy, AllowedTools: opt.AllowedTools, Timeout: opt.Timeout,
 	}
 	t.BeginTurn(prompt, attach)

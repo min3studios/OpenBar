@@ -79,6 +79,7 @@ type syncOffer struct {
 func machineOwn(s, from settings) settings {
 	s.TqUser, s.TqPass = from.TqUser, from.TqPass
 	s.Oanda = from.Oanda
+	s.Chat = from.Chat // which CLIs this machine has
 	s.LocalAPI, s.LocalAPIPort = from.LocalAPI, from.LocalAPIPort
 	s.SyncDir, s.SyncAt = from.SyncDir, from.SyncAt
 	s.TradeNotify.Webhook = from.TradeNotify.Webhook
