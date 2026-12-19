@@ -151,11 +151,14 @@ func chatEmptyState(t *ui.Theme, k palette, cs *chatState) {
 	})
 }
 
-// chatCard is a notice that stands in for the composer: a title, what to do,
-// and its buttons.
-func chatCard(t *ui.Theme, k palette, key, title, body string, extra, buttons func()) {
+// chatCard is a notice that stands in for the composer: the mark of the CLI
+// it is about, a title, what to do, and its buttons.
+func chatCard(t *ui.Theme, k palette, key, provider, title, body string, extra, buttons func()) {
 	ui.Column().Key(key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(14, 16), mygostyle.Gap(8), mygostyle.Radius(10), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).Children(func() {
-		ui.Text(title).Style(mygostyle.FontSize(14), mygostyle.FontWeight(600), mygostyle.TextColor(t.Text))
+		ui.Row().Style(mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
+			chatMark(t, provider, 18, false)
+			ui.Text(title).Style(mygostyle.FontSize(14), mygostyle.FontWeight(600), mygostyle.TextColor(t.Text))
+		})
 		ui.Text(body).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(t.TextMuted), mygostyle.Width(mygostyle.Fill))
 		if extra != nil {
 			extra()
@@ -187,7 +190,7 @@ func chatRecheck(cs *chatState, primary bool) {
 // chatInstallCard says the CLI is not on this machine and how to install it.
 func chatInstallCard(t *ui.Theme, k palette, cs *chatState) {
 	p := chatProviderOf(cs.live.Provider)
-	chatCard(t, k, "chat-card-install", lang.F("没有找到 %s", p.label),
+	chatCard(t, k, "chat-card-install", p.name, lang.F("没有找到 %s", p.label),
 		lang.T("安装后点“重新检查”。Flow 只会用你自己安装的命令行工具，不会替你安装。"),
 		func() {
 			if p.install != "" {
@@ -201,7 +204,7 @@ func chatInstallCard(t *ui.Theme, k palette, cs *chatState) {
 // terminal window: Flow never asks for or sees a credential.
 func chatSignInCard(t *ui.Theme, k palette, cs *chatState) {
 	a := cs.a
-	chatCard(t, k, "chat-card-signin", lang.T("登录你的 Claude 账户"),
+	chatCard(t, k, "chat-card-signin", "claude", lang.T("登录你的 Claude 账户"),
 		lang.T("登录在 Claude Code 自己的终端窗口里完成，Flow 不会看到你的账号凭据。登录好后点“重新检查”。"), nil,
 		func() {
 			ui.PrimaryButton(lang.T("打开终端登录")).Key("chat-signin").Label(lang.T("打开终端登录")).OnClick(func() { cs.signIn(); a.publishUI() })
