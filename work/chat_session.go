@@ -48,14 +48,19 @@ type chatState struct {
 	listSeq  int // the list asked for last, and the one shown
 	listShow int
 
-	live   *chat.Thread            // the thread shown; owned by the controller while its turn runs
-	loaded map[string]*chat.Thread // every thread opened or started, so a turn running in one stays reachable
-	shown  *chat.Thread            // a copy of live that only the screen reads
-	ids    []string                // shown's message ids
-	ver    map[string]int          // by message id, bumps when its content changes
-	rev    int                     // bumps whenever what is shown changes
-	busy   bool                    // a turn of the shown thread runs
-	stick  bool                    // scroll to the newest content at the next change
+	live    *chat.Thread            // the thread shown; owned by the controller while its turn runs
+	loaded  map[string]*chat.Thread // every thread opened or started, so a turn running in one stays reachable
+	shown   *chat.Thread            // a copy of live that only the screen reads
+	ids     []string                // shown's message ids
+	idsRev  int                     // bumps when ids change
+	byID    map[string]int          // a message's place in shown
+	ver     map[string]int          // by message id, bumps when its content changes
+	shapes  map[string]string       // by message id, what its rows are made of: they are made anew when it changes
+	rev     int                     // bumps whenever what is shown changes
+	listRev int                     // bumps whenever list changes
+	tools   map[string]bool         // tool rows the user opened, by tool call id
+	busy    bool                    // a turn of the shown thread runs
+	stick   bool                    // scroll to the newest content at the next change
 
 	provider, model string // for the next new chat
 	draft           string
@@ -115,7 +120,7 @@ func (cs *chatState) wire() {
 		},
 	}
 	cs.loaded = map[string]*chat.Thread{}
-	cs.ver = map[string]int{}
+	cs.ver, cs.shapes, cs.byID, cs.tools = map[string]int{}, map[string]string{}, map[string]int{}, map[string]bool{}
 	cs.status = map[string]providerStatus{}
 	if cs.provider == "" {
 		cs.provider = chatProviders[0].name
@@ -184,7 +189,7 @@ func (cs *chatState) newChat() {
 // use shows t.
 func (cs *chatState) use(t *chat.Thread) {
 	cs.loaded[t.ID] = t
-	cs.live, cs.shown, cs.ids = t, nil, nil
+	cs.live, cs.shown = t, nil
 	cs.notice, cs.stick = "", true
 	cs.syncShown()
 }
@@ -221,6 +226,7 @@ func (cs *chatState) deleteThread(id string) {
 	}
 	delete(cs.loaded, id)
 	cs.list = slices.DeleteFunc(slices.Clone(cs.list), func(s chat.Summary) bool { return s.ID == id })
+	cs.listRev++
 	if cs.live != nil && cs.live.ID == id {
 		cs.live, cs.shown = nil, nil
 		cs.newChat()
@@ -311,16 +317,22 @@ func (cs *chatState) syncShown() {
 	}
 	old := cs.shown
 	cs.shown = snap
-	cs.ids = cs.ids[:0:0]
+	ids := make([]string, len(snap.Messages))
+	clear(cs.byID)
 	for i, m := range snap.Messages {
-		cs.ids = append(cs.ids, m.ID)
+		ids[i], cs.byID[m.ID] = m.ID, i
 		// A finished message never changes again; compare the rest.
 		if old != nil && i < len(old.Messages) && old.Messages[i].ID == m.ID && !old.Messages[i].Streaming && !m.Streaming {
 			continue
 		}
 		if old == nil || i >= len(old.Messages) || !reflect.DeepEqual(old.Messages[i], m) {
 			cs.ver[m.ID]++
+			cs.shapes[m.ID] = chatShape(m)
 		}
+	}
+	if !slices.Equal(ids, cs.ids) {
+		cs.ids = ids
+		cs.idsRev++
 	}
 	cs.rev++
 }
@@ -337,6 +349,7 @@ func (cs *chatState) refreshList() {
 		cs.a.post(func() {
 			if seq > cs.listShow {
 				cs.list, cs.listShow = list, seq
+				cs.listRev++
 			}
 		})
 	})

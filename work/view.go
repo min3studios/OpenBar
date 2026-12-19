@@ -251,6 +251,7 @@ func (a *application) render() {
 			{func() bool { return a.scr.Open }, a.screenerDialog},
 			{func() bool { return a.mkt.Open }, a.marketMapDialog},
 			{func() bool { return a.notesOpen }, a.notesDialog},
+			{func() bool { return a.chat.open }, a.chatDialog},
 			{func() bool { return realTradingEnabled && a.trading.Open }, a.tradingDialog},
 			{func() bool {
 				return realTradingEnabled && (a.realTrade.Pending != nil || a.realTrade.Editing != nil || a.realTrade.ReportOpen)
