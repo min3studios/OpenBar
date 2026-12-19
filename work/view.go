@@ -1304,9 +1304,16 @@ func (a *application) watchlist(t *ui.Theme, k palette, w *ui.Signal[float32]) {
 	}
 	panel(ui.Column().Key("watch-column"), k).Style(mygostyle.Width(w), mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true)).Children(func() {
 		ui.Box().Style(mygostyle.Height(6), mygostyle.NoShrink(true))
-		a.watchBar(t, k)
-		a.watchTable(t, k, w.Get, false)
-		a.watchDetail(t, k)
+		a.watchTabs(t, k)
+		ui.DynamicOn(modelValue(a, a.aiTab).Get, func(chat bool) {
+			if chat {
+				a.chatPanel(t, k)
+				return
+			}
+			a.watchBar(t, k)
+			a.watchTable(t, k, w.Get, false)
+			a.watchDetail(t, k)
+		})
 		a.watchSplitter(k, w)
 	})
 }
@@ -1350,7 +1357,7 @@ func (a *application) foldWatch(folded bool) {
 // watchWidth is the watchlist's column as wide as the settings have it, but
 // narrower where the window would leave the charts less than chartMinW.
 func (a *application) watchWidth() float32 {
-	return min(max(float32(cmp.Or(a.set.Chart.WatchW, watchW)), watchMinW), a.watchMaxWidth())
+	return min(max(float32(cmp.Or(a.set.Chart.WatchW, watchW)), a.watchLowestW()), a.watchMaxWidth())
 }
 
 func (a *application) watchMaxWidth() float32 {
@@ -1379,7 +1386,7 @@ func (a *application) watchSplitter(k palette, w *ui.Signal[float32]) {
 		}
 	})
 	onHandleDrag(grip, func(dx, _ float32) {
-		next := min(max(w.Peek()-dx, watchMinW), a.watchMaxWidth())
+		next := min(max(w.Peek()-dx, a.watchLowestW()), a.watchMaxWidth())
 		a.set.Chart.WatchW = float64(next)
 		w.Set(next)
 	}, a.save, nil)

@@ -27,7 +27,7 @@ type chatGateKey struct {
 
 // chatComposer is the field under the transcript while the provider is
 // ready, and what stands in for it while it is not.
-func chatComposer(t *ui.Theme, k palette, cs *chatState) {
+func chatComposer(t *ui.Theme, k palette, cs *chatState, focus bool) {
 	a := cs.a
 	gate := modelValue(a, func() chatGateKey {
 		if cs.live == nil {
@@ -41,7 +41,7 @@ func chatComposer(t *ui.Theme, k palette, cs *chatState) {
 		ui.DynamicOn(gate.Get, func(g chatGateKey) {
 			switch g.gate {
 			case gateReady:
-				chatInput(t, k, cs)
+				chatInput(t, k, cs, focus)
 			case gateChecking:
 				ui.Text(lang.T("正在检查这台电脑上的 AI 命令行…")).Key("chat-checking").Style(mygostyle.FontSize(12.5), mygostyle.TextColor(t.TextMuted), mygostyle.Padding(8, 0))
 			case gateNotInstalled:
@@ -55,7 +55,7 @@ func chatComposer(t *ui.Theme, k palette, cs *chatState) {
 
 // chatInput is the multi-line field, Enter sending and Shift+Enter a new
 // line, with Send, which is Stop while a turn runs.
-func chatInput(t *ui.Theme, k palette, cs *chatState) {
+func chatInput(t *ui.Theme, k palette, cs *chatState, focus bool) {
 	a := cs.a
 	draft := ui.NewSignal(cs.draft)
 	ui.Watch(draft.Get, func(v, _ string) { cs.draft = v })
@@ -76,10 +76,22 @@ func chatInput(t *ui.Theme, k palette, cs *chatState) {
 		return true
 	})
 	field.Key("chat-input").Style(mygostyle.Width(mygostyle.Fill), mygostyle.FontSize(13.5), mygostyle.MinHeight(0), mygostyle.Background(k.field)).Label(lang.T("消息"))
-	field.Focus()
-	ui.Watch(fills.Get, func(int, int) {
-		draft.Set(cs.draft)
+	// The chart's keys stay quiet while the cursor is here.
+	field.OnFocus(func(on bool) { cs.focused = on; a.publishUI() })
+	ui.OnCleanup(func() { cs.focused = false })
+	if focus {
 		field.Focus()
+	}
+	// The cursor goes to the composer when a prompt is put in it or Alt+C asks
+	// for it, not as the panel is made.
+	asks := modelValue(a, func() int { return cs.asks })
+	made := false
+	ui.Watch(func() [2]int { return [2]int{fills.Get(), asks.Get()} }, func(_, _ [2]int) {
+		if made {
+			draft.Set(cs.draft)
+			field.Focus()
+		}
+		made = true
 	})
 	ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
 		ui.Text(lang.T("Enter 发送，Shift+Enter 换行")).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.Grow(1), mygostyle.SingleLine(true))
@@ -102,13 +114,15 @@ func chatEmptyState(t *ui.Theme, k palette, cs *chatState) {
 		ui.Text(lang.T("向 AI 助手提问")).Style(mygostyle.FontSize(18), mygostyle.FontWeight(600), mygostyle.TextColor(t.Text))
 		ui.Text(lang.T("助手由你电脑上已登录的 AI 命令行提供。它在 Flow 专用的空文件夹里以只读方式运行，暂时看不到你的图表和账户。")).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(t.TextMuted), mygostyle.TextAlign(mygostyle.Center), mygostyle.MaxWidth(460))
 		ui.Show(ready.Get, func() {
-			ui.Row().Style(mygostyle.Gap(8), mygostyle.Margin(8, 0, 0, 0)).Children(func() {
+			// A short list of prompts to start from, as plain rows: they fit the
+			// side panel as they do the window.
+			ui.Column().Key("chat-suggestions").Style(mygostyle.Width(mygostyle.Fill), mygostyle.MaxWidth(420), mygostyle.Margin(8, 0, 0, 0), mygostyle.Gap(2)).Children(func() {
 				for _, s := range chatSuggestions {
 					text := lang.T(s)
-					b := ui.ButtonBase().Key("chat-suggest-"+s).Style(mygostyle.Height(30), mygostyle.Padding(0, 12), mygostyle.Radius(15), mygostyle.Align(mygostyle.Center), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Cursor(mygostyle.CursorPointer)).Label(text)
+					b := ui.ButtonBase().Key("chat-suggest-"+s).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8, 10), mygostyle.Radius(8), mygostyle.Cursor(mygostyle.CursorPointer)).Label(text)
 					b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 					b.Children(func() {
-						ui.Text(text).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(t.Text), mygostyle.SingleLine(true))
+						ui.Text(text).Style(mygostyle.FontSize(13), mygostyle.TextColor(t.TextMuted), mygostyle.Width(mygostyle.Fill))
 					}).OnClick(func() { cs.fill(text); a.publishUI() })
 				}
 			})

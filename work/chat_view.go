@@ -38,13 +38,20 @@ func (a *application) chatDialog(t *ui.Theme, k palette) {
 }
 
 // chatConversation is the shown chat: its name and provider, the messages
-// (or the empty state) and the composer. A side panel can mount it as is.
+// (or the empty state) and the composer.
 func chatConversation(t *ui.Theme, k palette, cs *chatState) {
-	empty := modelValue(cs.a, func() bool { return cs.shown == nil || len(cs.shown.Messages) == 0 })
 	chatTitleBar(t, k, cs)
+	chatBody(t, k, cs, true)
+}
+
+// chatBody is what the dialog and the side panel share: the messages (or the
+// empty state) and the composer. focus puts the cursor in the composer as it
+// is made.
+func chatBody(t *ui.Theme, k palette, cs *chatState, focus bool) {
+	empty := modelValue(cs.a, func() bool { return cs.shown == nil || len(cs.shown.Messages) == 0 })
 	ui.Show(empty.Get, func() { chatEmptyState(t, k, cs) })
 	ui.Show(func() bool { return !empty.Get() }, func() { chatThreadView(t, k, cs) })
-	chatComposer(t, k, cs)
+	chatComposer(t, k, cs, focus)
 }
 
 // chatListKey is what the list of chats shows: when it or the open chat

@@ -585,7 +585,8 @@ func (a *application) modalOpen() bool {
 }
 
 // typing is whether text is being typed outside a dialog: in the search,
-// or a name for a list, a section, a template or a workspace.
+// or a name for a list, a section, a template or a workspace, or a message
+// to the AI in the side panel.
 func (a *application) typing() bool {
-	return a.symSearch && a.qb.focused || a.naming.what != "" || a.tplNaming || a.wsNaming
+	return a.symSearch && a.qb.focused || a.naming.what != "" || a.tplNaming || a.wsNaming || a.chat.focused
 }

@@ -73,6 +73,9 @@ type settings struct {
 	NotesAll     bool    `json:",omitempty"`
 	AlertsEvery  bool    `json:",omitempty"`
 	ReplaySpeed  float64 `json:",omitempty"`
+	// WatchTab is what the panel right of the charts shows: "" the
+	// watchlist, "ai" the AI chat.
+	WatchTab string `json:",omitempty"`
 	// Chat is the provider, model and effort picked last in the AI chat.
 	Chat chatPrefs `json:",omitzero"`
 	// WatchCols are the watchlist's columns of numbers as set from its
@@ -352,6 +355,9 @@ func parseSettings(data []byte) settings {
 	}
 	s.Active = min(max(s.Active, 0), len(s.Charts)-1)
 	s.Chart.fix()
+	if s.WatchTab != watchTabAI {
+		s.WatchTab = watchTabList
+	}
 	for sym, ds := range s.Drawings { // what a damaged file holds that cannot be drawn
 		s.Drawings[sym] = slices.DeleteFunc(ds, func(d drawing) bool {
 			t, ok := toolOf(d.Kind)

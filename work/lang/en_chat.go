@@ -54,12 +54,17 @@ func init() {
 		"快速的主力模型，适合编程和日常工作":  "Fast, go-to model for coding and everyday work",
 		"高效，擅长看图和操作电脑":       "Efficient, strong at images and computer use",
 		"快速又便宜，适合较简单的任务":     "Fast and affordable, for easier tasks",
-		"旧版模型": "Older model",
-		"低强度":  "Low",
-		"中强度":  "Medium",
-		"高强度":  "High",
-		"超高强度": "Extra high",
-		"最高强度": "Max",
+		"旧版模型":         "Older model",
+		"对话已在完整窗口中打开。": "The chat is open in the full window.",
+		"在完整窗口中打开":     "Open in the full window",
+		"返回自选列表":       "Back to the watchlist",
+		"切换对话":         "Switch chat",
+		"右侧面板":         "Side panel",
+		"低强度":          "Low",
+		"中强度":          "Medium",
+		"高强度":          "High",
+		"超高强度":         "Extra high",
+		"最高强度":         "Max",
 	} {
 		en[zh] = enText
 	}

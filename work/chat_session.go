@@ -66,7 +66,9 @@ type chatState struct {
 	// a thread sets them from it; a new thread starts from the settings'.
 	provider, model, effort string
 	draft                   string
-	fills                   int // bumps when the draft is set from outside the composer
+	fills                   int  // bumps when the draft is set from outside the composer
+	asks                    int  // bumps when the composer is asked to take the cursor
+	focused                 bool // the cursor is in the composer
 
 	status   map[string]providerStatus
 	probed   bool
@@ -76,7 +78,20 @@ type chatState struct {
 	notice string // the last thing that went wrong, said under the transcript
 }
 
+// openChat is Alt+C and the Tools menu's entry: the right-hand panel's AI tab
+// where there is one, the full window where there is not.
 func (a *application) openChat() {
+	defer a.publishUI()
+	if a.aiTabAvailable() {
+		a.setWatchTab(watchTabAI)
+		a.chat.asks++
+		return
+	}
+	a.chat.show()
+}
+
+// openChatDialog is the chat in the full window, on the thread the panel shows.
+func (a *application) openChatDialog() {
 	defer a.publishUI()
 	a.chat.show()
 }
@@ -156,10 +171,11 @@ func (cs *chatState) run(f func()) {
 	cs.a.spawn(f)
 }
 
-// show opens the screen: on the thread it showed last, or a new one.
-func (cs *chatState) show() {
+// prepare gets the chat ready to be shown, in the panel or the window: the
+// saved chats, which CLIs are here and a thread to write in. Nothing is
+// redone once it has been.
+func (cs *chatState) prepare() {
 	cs.wire()
-	cs.open = true
 	cs.refreshList()
 	if !cs.probed && !cs.checking {
 		cs.checkProviders()
@@ -167,6 +183,12 @@ func (cs *chatState) show() {
 	if cs.live == nil {
 		cs.newChat()
 	}
+}
+
+// show opens the window: on the thread shown last, or a new one.
+func (cs *chatState) show() {
+	cs.prepare()
+	cs.open = true
 }
 
 func (cs *chatState) close() { cs.open = false }
