@@ -8,6 +8,7 @@ import (
 	"time"
 
 	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
 
 	"candle/market"
 )
@@ -161,6 +162,25 @@ func TestMetalDayLines(t *testing.T) {
 	}
 }
 
+// clickScrolling clicks the element labeled label, wheeling the dialog's page
+// up the screen until the element can be reached. How far down the page the
+// 时间 section sits depends on the fonts' line heights, so on some machines
+// it is under the dialog's edge until the page is scrolled.
+func clickScrolling(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	for range 8 {
+		if err := tt.Click(label); err == nil {
+			tt.Frame()
+			tt.Frame()
+			return
+		}
+		tt.Wheel(testPoint(660, 500), 0, 150, false, 0)
+		tt.Frame()
+		tt.Frame()
+	}
+	click(t, tt, label) // fails with the tester's own message
+}
+
 // The settings: the lines on with their color, style and width, and when
 // a day begins, as the dialog sets them: beside the time zone, lines or
 // none, since the watchlist's moves count from it too.
@@ -173,7 +193,7 @@ func TestDayLineSettings(t *testing.T) {
 	click(t, tt, "1 像素")
 	click(t, tt, "3 像素")
 	click(t, tt, "坐标")
-	click(t, tt, "图表时区 0 点")
+	clickScrolling(t, tt, "图表时区 0 点")
 	click(t, tt, "UTC 0 点（图表时间 08:00，币安日线开盘）")
 	click(t, tt, "确认")
 	if st := a.set.Chart; !st.Breaks || st.BreakWidth != 3 || st.BreakZone != "utc" {
