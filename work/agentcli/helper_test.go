@@ -1,6 +1,7 @@
 package agentcli
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"io"
@@ -22,6 +23,10 @@ func TestMain(m *testing.M) {
 
 func helperMain() {
 	if os.Getenv("AGENTCLI_HELPER") == "" {
+		return
+	}
+	if f := os.Getenv("AGENTCLI_CONTROL"); f != "" {
+		controlHelper(f)
 		return
 	}
 	fmt.Fprint(os.Stdout, os.Getenv("AGENTCLI_STDOUT"))
@@ -66,3 +71,26 @@ func (f fake) Command(req Request) (*exec.Cmd, error) {
 type lineParser struct{}
 
 func (lineParser) Feed(line []byte) []Event { return []Event{{Kind: KindText, Text: string(line)}} }
+
+// controlHelper plays Claude Code's stream-json control channel: it logs
+// every line it is sent (AGENTCLI_LOG), answers the first with the line in
+// file, after a line of noise, and keeps listening until stdin closes.
+// AGENTCLI_SILENT answers nothing, to be timed out.
+func controlHelper(file string) {
+	log, _ := os.OpenFile(os.Getenv("AGENTCLI_LOG"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	in := bufio.NewReader(os.Stdin)
+	n := 0
+	for {
+		line, err := in.ReadString('\n')
+		if err != nil {
+			os.Exit(0)
+		}
+		n++
+		fmt.Fprintf(log, "%d %s", n, line)
+		if n == 1 && os.Getenv("AGENTCLI_SILENT") == "" {
+			body, _ := os.ReadFile(file)
+			fmt.Fprintln(os.Stdout, `{"type":"system","subtype":"hook_started"}`)
+			os.Stdout.Write(body)
+		}
+	}
+}
