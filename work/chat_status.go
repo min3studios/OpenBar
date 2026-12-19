@@ -100,6 +100,7 @@ func (cs *chatState) checkProviders() {
 				return
 			}
 			cs.status, cs.probed, cs.checking = st, true, false
+			defer cs.loadModels(cs.provider)                // after the provider is settled below
 			if !st[cs.provider].Installed && cs.canEdit() { // not remembered: only the user's pick is
 				if found := cs.detected(); len(found) > 0 {
 					cs.provider, cs.model, cs.effort = found[0].name, "", ""

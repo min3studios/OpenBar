@@ -153,8 +153,3 @@ func (c chatCatalog) legacyHas(id string) bool {
 	m, ok := c.find(id)
 	return ok && m.Legacy
 }
-
-// catalog is what the named CLI is offered now.
-func (cs *chatState) catalog(provider string) chatCatalog {
-	return chatCatalog{models: defaultCatalogs[provider]}
-}

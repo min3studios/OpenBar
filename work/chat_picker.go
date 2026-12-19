@@ -22,13 +22,14 @@ import (
 type chatPickerKey struct {
 	provider, model, effort string
 	busy                    bool
+	rev                     int // the lists changed
 }
 
 // chatPicker is the button and its panel.
 func chatPicker(t *ui.Theme, k palette, cs *chatState) {
 	a := cs.a
 	open := ui.NewSignal(false)
-	key := modelValue(a, func() chatPickerKey { return chatPickerKey{cs.provider, cs.model, cs.effort, cs.busy} })
+	key := modelValue(a, func() chatPickerKey { return chatPickerKey{cs.provider, cs.model, cs.effort, cs.busy, cs.modelsRev} })
 	b := ui.ButtonBase().Key("chat-picker").Style(mygostyle.Height(28), mygostyle.MinWidth(0), mygostyle.Shrink(1), mygostyle.Padding(0, 8), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("选择模型和推理强度")).Tooltip(lang.T("选择模型和推理强度")).Disabled(func() bool { return key.Get().busy })
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
@@ -37,8 +38,20 @@ func chatPicker(t *ui.Theme, k palette, cs *chatState) {
 			ui.Text(func() string { c := key.Get(); return cs.choice(c.provider, c.model, c.effort) }).Style(mygostyle.FontSize(12), mygostyle.FontWeight(500), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true), mygostyle.MinWidth(0), mygostyle.Shrink(1))
 			ui.Icon(chevronIcon).Style(mygostyle.Width(9), mygostyle.Height(9), mygostyle.NoShrink(true), mygostyle.TextColor(t.TextMuted), mygostyle.Rotate(90))
 		})
-	}).OnClick(func() { open.Set(!open.Peek()) })
+	}).OnClick(func() {
+		if !open.Peek() {
+			cs.loadModels(cs.provider)
+		}
+		open.Set(!open.Peek())
+		a.publishUI()
+	})
 	ui.Popover(b, open, func(panel ui.Element) { chatPickerPanel(t, k, cs, open) }, ui.Placement{Side: ui.SideTop})
+}
+
+// chatTabKey is what the panel's models are made of: the tab and the lists.
+type chatTabKey struct {
+	name string
+	rev  int
 }
 
 // chatStateText is the line a CLI's tab says about its account.
@@ -60,9 +73,10 @@ func (cs *chatState) stateText(name string) (text string, ink func(*ui.Theme, pa
 func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool]) {
 	a := cs.a
 	browsing := ui.NewSignal(cs.provider)
-	pending := ui.NewSignal("") // an effort picked before the model of another CLI
+	tabKey := modelValue(a, func() chatTabKey { return chatTabKey{browsing.Peek(), cs.modelsRev} }) // clicks publish
+	pending := ui.NewSignal("")                                                                     // an effort picked before the model of another CLI
 	takes := ui.NewMemo(func() bool {
-		name := browsing.Get()
+		name := tabKey.Get().name
 		model := ""
 		if name == cs.provider {
 			model = cs.model
@@ -93,12 +107,13 @@ func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool
 							return t.Text
 						}))
 						ui.Box().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(5), mygostyle.Top(5), mygostyle.Width(6), mygostyle.Height(6), mygostyle.Radius(3), mygostyle.Background(ink(t, k)))
-					}).OnClick(func() { browsing.Set(p.name); pending.Set("") })
+					}).OnClick(func() { browsing.Set(p.name); pending.Set(""); cs.loadModels(p.name); a.publishUI() })
 				}
 			})
 			ui.ScrollView().Key("chat-models").Style(mygostyle.Grow(1), mygostyle.MinWidth(0)).Children(func() {
 				ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(6), mygostyle.Gap(2)).Children(func() {
-					ui.DynamicOn(func() string { return browsing.Get() }, func(name string) {
+					ui.DynamicOn(tabKey.Get, func(tk chatTabKey) {
+						name := tk.name
 						c := cs.catalog(name)
 						state, ink := cs.stateText(name)
 						ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(4, 8, 6, 8), mygostyle.Align(mygostyle.Center)).Children(func() {
@@ -177,7 +192,8 @@ func chatPickerPanel(t *ui.Theme, k palette, cs *chatState, open *ui.Signal[bool
 			ui.Row().Key("chat-efforts").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8, 12), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.BorderWidth(1, 0, 0, 0), mygostyle.BorderColor(k.line)).Children(func() {
 				ui.Text(lang.T("推理强度")).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.NoShrink(true))
 				ui.Row().Style(mygostyle.Grow(1), mygostyle.Gap(2), mygostyle.Justify(mygostyle.End), mygostyle.Wrap(true)).Children(func() {
-					ui.DynamicOn(func() string { return browsing.Get() }, func(name string) {
+					ui.DynamicOn(tabKey.Get, func(tk chatTabKey) {
+						name := tk.name
 						c := cs.catalog(name)
 						model := func() string {
 							if name == cs.provider {
