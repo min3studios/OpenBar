@@ -328,6 +328,24 @@ Claude Code is the first agent the chat panel drives. The design follows Anthrop
 
 **Open question for the owner.** Anthropic’s pages say a product that runs Claude Code on behalf of its users may need Anthropic’s Commercial Terms rather than the consumer terms. We have not resolved whether Flow, which only launches the user’s own installed binary, falls under that. This needs a decision, and ideally Anthropic’s written answer, before Claude Code is enabled in a release.
 
+#### Findings from Anthropic’s pages (checked 2026-12-19)
+
+- Allowed: nothing stops “an end user from signing in to the unmodified Claude Code binary with their own Claude subscription” (code.claude.com legal-and-compliance).
+- Not allowed: “third-party developers [may not] offer Claude.ai login into their own applications, or … route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users”, and developers “may not collect, store, or intermediate Claude.ai credentials or session tokens”.
+- Agent SDK: “Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK.” Developers should use API-key authentication.
+- Usage Policy: no “services that route requests through consumer subscriptions”.
+- Today’s practice: a support article says “Claude Agent SDK, `claude -p`, and third-party app usage still draw from your subscription limits” and that a change was paused. That is tolerated, not permitted, and may change.
+- No page covers our exact case: a desktop app that launches the user’s own `claude -p` after the user signed in themselves.
+- Naming: “runs Claude Code” in plain text is fine; Anthropic names or logos in our product name or logo are not.
+
+OpenChart and the cancelled charthacker-agent-charts fork use the same route (own `claude auth login`, credentials stay with the CLI) but through the Agent SDK and a pinned `claude` they download from npm. That is closer to the restricted category than Flow’s design, and their doing it is not evidence that it is allowed.
+
+**Decision gate before any public release.**
+
+1. Ask Anthropic (sales, as their legal page says) to confirm the design in writing.
+2. Without that, ship the API-key route as the documented default (`ANTHROPIC_API_KEY` in the user’s environment, which `claude` reads itself; `claude auth status` reports it as signed in) and make the signed-out card instruction-only: show `claude auth login` to run in the user’s own terminal, with no in-app sign-in button and no marketing of subscription use.
+3. Check Codex and Grok sign-in terms before building their adapters.
+
 ## MVP scope and milestones
 
 The MVP proves the loop on two of your own setups, on Binance perpetuals, before anything else is added.
