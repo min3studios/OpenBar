@@ -99,6 +99,7 @@ type Info struct {
 	Path      string
 	Version   string
 	Installed bool
+	Auth      *AuthState // sign-in state, only filled by DetectWithAuth and only for Claude Code
 }
 
 // Parser turns one line of a CLI's stdout into events. It may keep state, so
