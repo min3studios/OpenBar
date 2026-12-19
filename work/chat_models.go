@@ -45,7 +45,7 @@ var chatCatalogs = map[string]chatCatalog{
 			{id: "opus", name: "Opus", note: "深度推理，适合长时间的复杂工作"},
 			{id: "sonnet", name: "Sonnet", note: "速度与能力均衡，适合日常使用"},
 		},
-		efforts: []chatEffort{{"low", "低强度"}, {"medium", "中强度"}, {"high", "高强度"}, {"xhigh", "超高强度"}, {"max", "最高强度"}},
+		efforts: []chatEffort{{"low", "低档"}, {"medium", "中档"}, {"high", "高档"}, {"xhigh", "超高档"}, {"max", "最高档"}},
 	},
 	"codex": {
 		models: []chatModel{
@@ -55,7 +55,7 @@ var chatCatalogs = map[string]chatCatalog{
 			{id: "gpt-6-luna", name: "GPT-6 Luna", note: "快速又便宜，适合较简单的任务"},
 			{id: "gpt-5.5", name: "GPT-5.5", note: "旧版模型", more: true},
 		},
-		efforts: []chatEffort{{"low", "低强度"}, {"medium", "中强度"}, {"high", "高强度"}, {"xhigh", "超高强度"}},
+		efforts: []chatEffort{{"low", "低档"}, {"medium", "中档"}, {"high", "高档"}, {"xhigh", "超高档"}},
 	},
 	"opencode": {},
 }

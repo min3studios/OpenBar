@@ -1,7 +1,6 @@
 package main
 
 import (
-	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -166,81 +165,7 @@ func chatTitleBar(t *ui.Theme, k palette, cs *chatState) {
 				ui.Icon(editIcon).Style(mygostyle.Width(13), mygostyle.Height(13), mygostyle.TextColor(t.TextMuted))
 			}).OnClick(func() { editing.Set(true) })
 		})
-		ui.Box().Style(mygostyle.Grow(1))
-		chatProviderPicker(t, k, cs)
-		chatModelField(t, k, cs)
 	})
-}
-
-// chatProviderPicker chooses which CLI answers a chat that has no messages
-// yet: the ones found on this machine, and a line naming the ones not.
-func chatProviderPicker(t *ui.Theme, k palette, cs *chatState) {
-	a := cs.a
-	open := ui.NewSignal(false)
-	label := modelValue(a, func() string {
-		if cs.live == nil {
-			return ""
-		}
-		return chatProviderOf(cs.live.Provider).label
-	})
-	canEdit := modelValue(a, cs.canEdit)
-	found := modelValue(a, func() string {
-		var names []string
-		for _, p := range cs.detected() {
-			names = append(names, p.name)
-		}
-		return strings.Join(names, ",")
-	})
-	b := ui.ButtonBase().Key("chat-provider").Style(mygostyle.Height(28), mygostyle.Padding(0, 8), mygostyle.Gap(6), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Cursor(mygostyle.CursorPointer)).
-		Label(lang.T("选择 AI 命令行")).Tooltip(lang.T("选择 AI 命令行")).Disabled(func() bool { return !canEdit.Get() })
-	b.Group().Style(mygostyle.Hover(mygostyle.Background(k.hover)))
-	b.Children(func() {
-		ui.Text(label.Get).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(t.Text), mygostyle.SingleLine(true))
-		ui.Icon(chevronIcon).Style(mygostyle.Width(9), mygostyle.Height(9), mygostyle.TextColor(t.TextMuted), mygostyle.Rotate(90))
-	}).OnClick(func() { open.Set(!open.Peek()) })
-	ui.Popover(b, open, func(panel ui.Element) {
-		ui.Column().Style(mygostyle.Width(230), mygostyle.Padding(4)).Children(func() {
-			ui.DynamicOn(found.Get, func(string) {
-				var missing []string
-				for _, p := range chatProviders {
-					if !cs.status[p.name].Installed {
-						missing = append(missing, p.label)
-						continue
-					}
-					row := ui.ButtonBase().Key("chat-provider-"+p.name).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(30), mygostyle.Padding(0, 10), mygostyle.Radius(4), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(p.label)
-					row.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
-					row.Children(func() {
-						ui.Text(p.label).Style(mygostyle.FontSize(13), mygostyle.TextColor(t.Text), mygostyle.Grow(1))
-						if cs.live != nil && cs.live.Provider == p.name {
-							ui.Icon(checkIcon).Style(mygostyle.Width(13), mygostyle.Height(13), mygostyle.TextColor(k.accent))
-						}
-					}).OnClick(func() { cs.setProvider(p.name); open.Set(false); a.publishUI() })
-				}
-				if len(missing) > 0 {
-					ui.Text(lang.F("未安装：%s", strings.Join(missing, " / "))).Key("chat-provider-missing").Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.Padding(8, 10, 6, 10), mygostyle.Width(mygostyle.Fill))
-				}
-			})
-		})
-	})
-}
-
-// chatModelField is the model the CLI is asked for; empty is its own default.
-func chatModelField(t *ui.Theme, k palette, cs *chatState) {
-	a := cs.a
-	model := ui.NewSignal(cs.model)
-	shown := modelValue(a, func() string { return cs.model })
-	ui.Watch(shown.Get, func(v, _ string) {
-		if v != model.Peek() {
-			model.Set(v)
-		}
-	})
-	apply := func() { cs.setModel(model.Peek()); a.publishUI() } // kept in the settings: not at every key
-	ui.TextInput(model).Placeholder(lang.T("默认模型")).OnSubmit(apply).OnFocus(func(on bool) {
-		if !on {
-			apply()
-		}
-	}).
-		Key("chat-model").Style(mygostyle.Width(140), mygostyle.Height(28), mygostyle.FontSize(12.5), mygostyle.Background(k.field)).Label(lang.T("模型"))
 }
 
 // chatProviderOf is how the screen names a provider.

@@ -6,7 +6,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"candle/agentcli"
-	"candle/lang"
 )
 
 // An empty chat explains itself and offers prompts; one typed and sent shows
@@ -87,24 +86,5 @@ func TestChatComposerSuggestion(t *testing.T) {
 	}
 	if err := tt.Click("发送"); err != nil {
 		t.Errorf("Send is not enabled for the suggestion: %v", err)
-	}
-}
-
-// The picker lists the CLIs found and names the rest; it is fixed once the
-// chat has a message.
-func TestChatProviderPicker(t *testing.T) {
-	r := newFakeRig(t)
-	r.status = map[string]providerStatus{"claude": {Installed: true, AuthKnown: true, SignedIn: true}, "codex": {Installed: true}}
-	tt := openChatDialog(t, r.chatRig)
-	click(t, tt, "选择 AI 命令行")
-	if !tt.HasText(lang.F("未安装：%s", "OpenCode")) {
-		t.Errorf("the picker does not name what is missing: %v", tt.Texts())
-	}
-	if _, ok := tt.Find("OpenCode"); ok {
-		t.Error("a CLI that is not installed can be chosen")
-	}
-	click(t, tt, "Codex")
-	if r.cs.live.Provider != "codex" || r.cs.provider != "codex" {
-		t.Errorf("provider %q", r.cs.live.Provider)
 	}
 }

@@ -16,12 +16,13 @@ import (
 type chatProvider struct {
 	name, label string
 	install     string // the command that installs it
+	mark        string // its two letters on the picker's rail
 }
 
 var chatProviders = []chatProvider{
-	{"claude", "Claude Code", "npm install -g @anthropic-ai/claude-code"},
-	{"codex", "Codex", "npm install -g @openai/codex"},
-	{"opencode", "OpenCode", "npm install -g opencode-ai"},
+	{"claude", "Claude Code", "npm install -g @anthropic-ai/claude-code", "CC"},
+	{"codex", "Codex", "npm install -g @openai/codex", "CX"},
+	{"opencode", "OpenCode", "npm install -g opencode-ai", "OC"},
 }
 
 // providerStatus is what a probe found of one CLI.

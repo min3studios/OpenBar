@@ -14,6 +14,11 @@ import (
 
 var chatIcon = svg("<path d='M3 3h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7.5L4.5 13.5V11H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z'/>")
 
+var (
+	sendIcon = svg("<path d='M8 13V3.5M4 7.5l4-4 4 4'/>")
+	stopIcon = svg("<rect x='4.5' y='4.5' width='7' height='7' rx='1.2' fill='currentColor'/>")
+)
+
 // chatSuggestions are the prompts the empty chat offers; a click puts one in
 // the composer.
 var chatSuggestions = []string{"解释这个指标的作用", "写一个 Pine Script 的 RSI 背离指标", "检查我的策略是否过拟合"}
@@ -49,18 +54,23 @@ func chatComposer(t *ui.Theme, k palette, cs *chatState, focus bool) {
 			case gateSignedOut:
 				chatSignInCard(t, k, cs)
 			}
+			if g.gate != gateReady { // another CLI can still be picked
+				ui.Row().Style(mygostyle.Width(mygostyle.Fill)).Children(func() { chatPicker(t, k, cs) })
+			}
 		})
 	})
 }
 
-// chatInput is the multi-line field, Enter sending and Shift+Enter a new
-// line, with Send, which is Stop while a turn runs.
+// chatInput is the multi-line field in a rounded card with its footer: the
+// picker of the model, and Send, which is Stop while a turn runs. Enter
+// sends and Shift+Enter is a new line.
 func chatInput(t *ui.Theme, k palette, cs *chatState, focus bool) {
 	a := cs.a
 	draft := ui.NewSignal(cs.draft)
 	ui.Watch(draft.Get, func(v, _ string) { cs.draft = v })
 	busy := modelValue(a, func() bool { return cs.busy })
 	fills := modelValue(a, func() int { return cs.fills })
+	asks := modelValue(a, func() int { return cs.asks })
 	var field *ui.TextAreaElement
 	send := func() {
 		if cs.send(draft.Peek()) {
@@ -68,39 +78,50 @@ func chatInput(t *ui.Theme, k palette, cs *chatState, focus bool) {
 		}
 		a.publishUI()
 	}
-	field = ui.TextArea(draft).Lines(2, 8).Placeholder(lang.T("向 AI 提问…")).OnTextKey(func(key ui.TextKey) bool {
-		if key.Key != ui.KeyEnter || key.Mods&(ui.Shift|ui.Alt) != 0 || field.Composing() {
-			return false
-		}
-		send()
-		return true
-	})
-	field.Key("chat-input").Style(mygostyle.Width(mygostyle.Fill), mygostyle.FontSize(13.5), mygostyle.MinHeight(0), mygostyle.Background(k.field)).Label(lang.T("消息"))
-	// The chart's keys stay quiet while the cursor is here.
-	field.OnFocus(func(on bool) { cs.focused = on; a.publishUI() })
-	ui.OnCleanup(func() { cs.focused = false })
-	if focus {
-		field.Focus()
-	}
-	// The cursor goes to the composer when a prompt is put in it or Alt+C asks
-	// for it, not as the panel is made.
-	asks := modelValue(a, func() int { return cs.asks })
-	made := false
-	ui.Watch(func() [2]int { return [2]int{fills.Get(), asks.Get()} }, func(_, _ [2]int) {
-		if made {
-			draft.Set(cs.draft)
+	ui.Column().Key("chat-card").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8, 8, 8, 12), mygostyle.Gap(4), mygostyle.Radius(14), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).Children(func() {
+		field = ui.TextArea(draft).Lines(2, 8).Placeholder(lang.T("向 AI 提问…")).OnTextKey(func(key ui.TextKey) bool {
+			if key.Key != ui.KeyEnter || key.Mods&(ui.Shift|ui.Alt) != 0 || field.Composing() {
+				return false
+			}
+			send()
+			return true
+		})
+		field.Key("chat-input").Style(mygostyle.Width(mygostyle.Fill), mygostyle.FontSize(13.5), mygostyle.MinHeight(0), mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0)), mygostyle.BorderWidth(0)).Label(lang.T("消息"))
+		// The chart's keys stay quiet while the cursor is here.
+		field.OnFocus(func(on bool) { cs.focused = on; a.publishUI() })
+		ui.OnCleanup(func() { cs.focused = false })
+		if focus {
 			field.Focus()
 		}
-		made = true
-	})
-	ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
-		ui.Text(lang.T("Enter 发送，Shift+Enter 换行")).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.Grow(1), mygostyle.SingleLine(true))
-		ui.DynamicOn(busy.Get, func(running bool) {
-			if running {
-				ui.Button(lang.T("停止")).Key("chat-stop").Label(lang.T("停止")).OnClick(func() { cs.stop(); a.publishUI() })
-				return
+		// The cursor goes to the composer when a prompt is put in it or Alt+C
+		// asks for it, not as the panel is made.
+		made := false
+		ui.Watch(func() [2]int { return [2]int{fills.Get(), asks.Get()} }, func(_, _ [2]int) {
+			if made {
+				draft.Set(cs.draft)
+				field.Focus()
 			}
-			ui.PrimaryButton(lang.T("发送")).Key("chat-send").Label(lang.T("发送")).Disabled(func() bool { return strings.TrimSpace(draft.Get()) == "" }).OnClick(send)
+			made = true
+		})
+		ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
+			chatPicker(t, k, cs)
+			ui.Box().Style(mygostyle.Grow(1))
+			ui.DynamicOn(busy.Get, func(running bool) {
+				round := func(key, label string, icon *ui.SVG, do func()) *ui.Element {
+					b := ui.ButtonBase().Key(key).Style(mygostyle.Width(30), mygostyle.Height(30), mygostyle.NoShrink(true), mygostyle.Radius(15), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Background(k.accent)).Label(label).Tooltip(label)
+					b.Children(func() {
+						ui.Icon(icon).Style(mygostyle.Width(15), mygostyle.Height(15), mygostyle.TextColor(k.onLabel))
+					}).OnClick(do)
+					return &b
+				}
+				if running {
+					round("chat-stop", lang.T("停止"), stopIcon, func() { cs.stop(); a.publishUI() })
+					return
+				}
+				b := round("chat-send", lang.T("发送"), sendIcon, send)
+				b.Disabled(func() bool { return strings.TrimSpace(draft.Get()) == "" })
+				b.Style(mygostyle.Disabled(mygostyle.Background(k.chip)))
+			})
 		})
 	})
 }
