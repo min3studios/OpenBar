@@ -20,7 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
+        # macOS runners queue for a long time, so they gate main, not each PR (deferred).
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-15","windows-latest"]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -78,9 +79,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            platform: darwin/arm64
-            name: pr-preview-macos-arm64
           - os: ubuntu-latest
             platform: windows/amd64
             name: pr-preview-windows-x64
