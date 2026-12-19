@@ -39,6 +39,14 @@ func init() {
 		"未安装：%s":                     "Not installed: %s",
 		"默认模型":                       "Default model",
 		"模型":                         "Model",
+		"正在检查这台电脑上的 AI 命令行…":         "Checking the AI command-line tools on this computer…",
+		"正在检查…":                      "Checking…",
+		"重新检查":                       "Check again",
+		"没有找到 %s":                    "%s was not found",
+		"安装后点“重新检查”。Flow 只会用你自己安装的命令行工具，不会替你安装。": "After installing, click Check again. Flow only uses command-line tools you installed yourself and never installs one for you.",
+		"登录你的 Claude 账户": "Sign in to your Claude account",
+		"登录在 Claude Code 自己的终端窗口里完成，Flow 不会看到你的账号凭据。登录好后点“重新检查”。": "Sign-in happens in Claude Code's own terminal window; Flow never sees your credentials. When you are signed in, click Check again.",
+		"打开终端登录": "Open a terminal to sign in",
 	} {
 		en[zh] = enText
 	}
