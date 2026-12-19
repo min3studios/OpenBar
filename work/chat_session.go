@@ -304,41 +304,40 @@ func (cs *chatState) rename(title string) {
 	cs.refreshList()
 }
 
-// setProvider chooses which CLI answers a chat with no messages yet. The
-// model and effort of another CLI mean nothing to it, so they go back to its
-// defaults.
-func (cs *chatState) setProvider(name string) {
-	if !cs.canEdit() || name == cs.provider {
+// choose sets what the shown thread asks of its CLI and keeps it for new
+// chats. The CLI may change only while the chat has no messages, and nothing
+// changes while a turn runs; a model and an effort that mean nothing to the
+// CLI go back to its defaults.
+func (cs *chatState) choose(provider, model, effort string) {
+	model = strings.TrimSpace(model)
+	if cs.live == nil || cs.busy || (provider != cs.provider && !cs.canEdit()) {
 		return
 	}
-	cs.provider, cs.model, cs.effort = name, "", ""
-	cs.live.Provider, cs.live.Model, cs.live.Effort = name, "", ""
+	if _, ok := chatCatalogs[provider]; !ok {
+		return
+	}
+	if !chatCatalogOf(provider).takesEffort(effort) {
+		effort = ""
+	}
+	if provider == cs.provider && model == cs.model && effort == cs.effort {
+		return
+	}
+	cs.provider, cs.model, cs.effort = provider, model, effort
+	cs.live.Provider, cs.live.Model, cs.live.Effort = provider, model, effort
 	cs.syncShown()
 	cs.remember()
 }
 
-// setModel asks for another model from the next message on; "" is the CLI's
-// own.
-func (cs *chatState) setModel(model string) {
-	model = strings.TrimSpace(model)
-	if cs.live == nil || cs.busy || model == cs.model {
-		return
-	}
-	cs.model = model
-	cs.live.Model = model
-	cs.remember()
-}
+// setProvider chooses which CLI answers a chat with no messages yet, on its
+// own defaults.
+func (cs *chatState) setProvider(name string) { cs.choose(name, "", "") }
+
+// setModel asks for another model from the next message on; "" is the CLI's own.
+func (cs *chatState) setModel(model string) { cs.choose(cs.provider, model, cs.effort) }
 
 // setEffort asks for another reasoning effort from the next message on; ""
 // is the CLI's own.
-func (cs *chatState) setEffort(effort string) {
-	if cs.live == nil || cs.busy || effort == cs.effort || !chatCatalogOf(cs.provider).takesEffort(effort) {
-		return
-	}
-	cs.effort = effort
-	cs.live.Effort = effort
-	cs.remember()
-}
+func (cs *chatState) setEffort(effort string) { cs.choose(cs.provider, cs.model, effort) }
 
 // send starts a turn of the shown thread with text and reports whether it
 // did; the thread, or a CLI that is not ready, may refuse.

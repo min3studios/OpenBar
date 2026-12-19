@@ -60,7 +60,7 @@ func TestChatCatalogEnglish(t *testing.T) {
 
 func TestChatChoiceLabel(t *testing.T) {
 	for _, c := range []struct{ provider, model, effort, want string }{
-		{"claude", "opus", "high", "Claude Code · Opus · 高强度"},
+		{"claude", "opus", "high", "Claude Code · Opus · 高档"},
 		{"claude", "", "", "Claude Code · 默认"},
 		{"claude", "my-model", "", "Claude Code · my-model"},
 		{"opencode", "anthropic/x", "high", "OpenCode · anthropic/x"}, // an effort it cannot take is not shown
