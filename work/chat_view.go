@@ -1,9 +1,13 @@
 package main
 
 import (
+	"time"
+	"unicode/utf8"
+
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"candle/chat"
 	"candle/lang"
 )
 
@@ -25,10 +29,154 @@ func (a *application) chatDialog(t *ui.Theme, k palette) {
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "AI 助手", "关闭 AI 助手", closeChat)
 			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.BorderWidth(1, 0, 0, 0), mygostyle.BorderColor(k.line)).Children(func() {
+				chatSidebar(t, k, cs)
 				ui.Column().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Height(mygostyle.Fill)).Children(func() {
+					chatTitleBar(t, k, cs)
 					chatThreadView(t, k, cs)
 				})
 			})
 		})
 	}, closeChat)
+}
+
+// chatListKey is what the list of chats shows: when it or the open chat
+// changes, it is made again.
+type chatListKey struct {
+	rev    int
+	active string
+}
+
+func (cs *chatState) activeID() string {
+	if cs.live == nil {
+		return ""
+	}
+	return cs.live.ID
+}
+
+func chatSidebar(t *ui.Theme, k palette, cs *chatState) {
+	a := cs.a
+	key := modelValue(a, func() chatListKey { return chatListKey{cs.listRev, cs.activeID()} })
+	ui.Column().Style(mygostyle.Width(240), mygostyle.NoShrink(true), mygostyle.Height(mygostyle.Fill), mygostyle.BorderWidth(0, 1, 0, 0), mygostyle.BorderColor(k.line)).Children(func() {
+		ui.Box().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(12)).Children(func() {
+			ui.PrimaryButton(lang.T("新对话")).Key("chat-new").Label(lang.T("新对话")).Style(mygostyle.Width(mygostyle.Fill)).OnClick(func() { cs.newChat(); a.publishUI() })
+		})
+		ui.ScrollView().Key("chat-list").Style(mygostyle.Grow(1), mygostyle.Width(mygostyle.Fill), mygostyle.MinHeight(0)).Children(func() {
+			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(0, 8, 12, 8), mygostyle.Gap(2)).Children(func() {
+				ui.DynamicOn(key.Get, func(chatListKey) {
+					if len(cs.list) == 0 {
+						ui.Text(lang.T("还没有对话")).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.Padding(8))
+					}
+					for _, s := range cs.list {
+						chatListRow(t, k, cs, s)
+					}
+				})
+			})
+		})
+	})
+}
+
+func chatListRow(t *ui.Theme, k palette, cs *chatState, s chat.Summary) {
+	a := cs.a
+	title := s.Title
+	if title == "" {
+		title = lang.T("新对话")
+	}
+	row := ui.Row().Key("chat-row-"+s.ID).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center))
+	row.Group()
+	if s.ID == cs.activeID() {
+		row.Style(mygostyle.Background(k.chosen))
+	} else {
+		row.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
+	}
+	row.Children(func() {
+		ui.ButtonBase().Key("chat-thread-"+s.ID).Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Padding(7, 4, 7, 10), mygostyle.Cursor(mygostyle.CursorPointer)).Label(title).Children(func() {
+			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Gap(2)).Children(func() {
+				ui.Text(title).Style(mygostyle.FontSize(13), mygostyle.FontWeight(500), mygostyle.TextColor(t.Text), mygostyle.SingleLine(true))
+				ui.Text(chatProviderOf(s.Provider).label+" · "+agoText(s.Updated, time.Now())).Style(mygostyle.FontSize(11), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true))
+			})
+		}).OnClick(func() { cs.openThread(s.ID); a.publishUI() })
+		del := ui.ButtonBase().Key("chat-del-"+s.ID).Style(mygostyle.Width(26), mygostyle.Height(26), mygostyle.NoShrink(true), mygostyle.Margin(0, 4, 0, 0), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("删除对话 %s", title)).Tooltip(lang.T("删除对话"))
+		del.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
+		del.Children(func() {
+			ui.Icon(trashIcon).Style(mygostyle.Width(13), mygostyle.Height(13), mygostyle.TextColor(t.TextMuted))
+		}).OnClick(func() { cs.deleteThread(s.ID); a.publishUI() })
+	})
+}
+
+// chatTitle is what the title bar shows: the name, or the field renaming it.
+type chatTitle struct {
+	edit  bool
+	title string
+}
+
+// chatTitleBar is the shown chat's name, which the pencil renames.
+func chatTitleBar(t *ui.Theme, k palette, cs *chatState) {
+	a := cs.a
+	editing := ui.NewSignal(false)
+	title := modelValue(a, func() string {
+		if cs.shown == nil {
+			return ""
+		}
+		return cs.shown.Title
+	})
+	ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(48), mygostyle.NoShrink(true), mygostyle.Padding(0, 16), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.BorderWidth(0, 0, 1, 0), mygostyle.BorderColor(k.line)).Children(func() {
+		ui.DynamicOn(func() chatTitle { return chatTitle{editing.Get(), title.Get()} }, func(st chatTitle) {
+			if st.edit {
+				draft := ui.NewSignal(st.title)
+				commit := func() {
+					if editing.Peek() {
+						editing.Set(false)
+						cs.rename(draft.Peek())
+						a.publishUI()
+					}
+				}
+				in := ui.TextInput(draft).OnSubmit(commit).Placeholder(lang.T("对话名称"))
+				in.Key("chat-title-input").Style(mygostyle.Grow(1), mygostyle.Height(30), mygostyle.FontSize(14), mygostyle.Background(k.field)).Label(lang.T("对话名称")).OnFocus(func(on bool) {
+					if !on {
+						commit()
+					}
+				})
+				in.Focus()
+				in.SetTextSelection(0, utf8.RuneCountInString(st.title))
+				return
+			}
+			shown, ink := st.title, t.Text
+			if shown == "" {
+				shown, ink = lang.T("新对话"), t.TextMuted
+			}
+			ui.Text(shown).Style(mygostyle.FontSize(14), mygostyle.FontWeight(600), mygostyle.TextColor(ink), mygostyle.SingleLine(true), mygostyle.MinWidth(0), mygostyle.Shrink(1))
+			rename := ui.ButtonBase().Key("chat-rename").Style(mygostyle.Width(26), mygostyle.Height(26), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("重命名对话")).Tooltip(lang.T("重命名对话"))
+			rename.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
+			rename.Children(func() {
+				ui.Icon(editIcon).Style(mygostyle.Width(13), mygostyle.Height(13), mygostyle.TextColor(t.TextMuted))
+			}).OnClick(func() { editing.Set(true) })
+		})
+		ui.Box().Style(mygostyle.Grow(1))
+	})
+}
+
+// chatProviderOf is how the screen names a provider.
+func chatProviderOf(name string) chatProvider {
+	for _, p := range chatProviders {
+		if p.name == name {
+			return p
+		}
+	}
+	return chatProvider{name: name, label: name}
+}
+
+// agoText says how long ago ms was, as the list shows it.
+func agoText(ms int64, now time.Time) string {
+	d := now.Sub(time.UnixMilli(ms))
+	switch {
+	case d < time.Minute:
+		return lang.T("刚刚")
+	case d < time.Hour:
+		return lang.F("%d 分钟前", int(d/time.Minute))
+	case d < 24*time.Hour:
+		return lang.F("%d 小时前", int(d/time.Hour))
+	case d < 30*24*time.Hour:
+		return lang.F("%d 天前", int(d/(24*time.Hour)))
+	}
+	return time.UnixMilli(ms).Format("2006-01-02")
 }
